@@ -187,42 +187,34 @@ Git protection, verification/partial-copy failures and disk-space checks. They
 never import or modify real scientific data. Package generation and scientific
 content validation are outside this implementation.
 
-## Global 15-minute map selection
+## Map additional-data selection
 
-The `glb_15min` dataset row uses `source_path=map/glb_15min`,
-`target_path=map/glb_15min`, and `file_pattern=**/*`. The source is relative to
-the external `cmf_v5_package_data/` root, never the local checkout's map copy.
+The `glb_15min` and `TE-Japan_01min` catalog rows each select the current map
+directory as a dataset with `file_pattern=**/*`. The catalog describes each
+map once; individual raster, metadata, or script filenames are not listed. The
+selection includes the current map contents and the map-local `script_*`
+directories containing scripts used to generate that map. These scripts are
+retained as generation provenance. It also
+includes available `.bin` and `.ctl` files, including the intentionally retained
+low-resolution Binary map products. Only build products, caches, logs, and
+temporary files are excluded.
 
-| Include | Exclude |
-| --- | --- |
-| Root-level NetCDF and standard parameter products | Optional legacy Binary products under `binary/` |
-| High-resolution NetCDF under `1min/`, including `location.csv` | Build products and temporary files |
-| `COG/` for immediate visualization | Logs, caches and `.DS_Store` |
-| Generation script/source directories and Makefiles, as provenance snapshots | Git metadata |
-| Observation/station information, bifurcation products, CTL and auxiliary text | Build products, logs, temporary files, caches and `.DS_Store` |
+For the current datasets, `glb_15min` has high-resolution NetCDF under `1min/`,
+while `TE-Japan_01min` has high-resolution NetCDF under `15sec/`. Both include
+`COG/` for immediate visualization. The current Global Binary files are
+low-resolution model-grid products; no high-resolution Binary products are
+present in the inspected map directories. Catalog selection preserves files
+that are present and does not create missing formats.
 
-**Distribution format: NetCDF** for base and high-resolution model maps.
-**Legacy-compatible format: optional Binary under `binary/`, generated on demand.** Use the
-[high-resolution restoration tool](../map/tools/script_format_conv/README.md#restore-high-resolution-binary-working-files-s04)
-when legacy processing needs Binary. The package catalog excludes `binary/` by
-default. Input matrices are distributed as `inpmat_<ROFFTAG>.nc`, with their
-paired `diminfo_<ROFFTAG>.nml` retained at the map root.
+The catalog source is the external `cmf_v5_package_data/` store, not the local
+ignored map copies. The small Mekong sample is tracked in Git and enters the
+package through the clean-source archive; its tracked map data and map-local
+`script_*` directories are not separate Additional Data rows.
 
-### Visualization inputs and generation provenance
-
-For both map datasets, include `COG/` so visualization can start without first
-regenerating those rasters. Also include the scripts, source files, settings,
-README files and Makefiles stored with the authoritative dataset: they record
-how that version of the additional data was generated. These are provenance
-snapshots; active shared development remains under the Git repository's
-`map/tools/`. Inclusion does not imply that every historical recipe is a
-maintained or independently reproducible entry point.
-
-Binary compatibility directories remain excluded by default; create them from
-the root/resolution NetCDF products when a legacy workflow requires them.
-The catalog selects existing files only; it does not generate missing COGs or
-refresh provenance snapshots. Import/Diff and beta assembly enforce the same
-selection; no raster generation is performed.
+Map provenance and generation scripts remain with each map dataset. These
+map-local scripts record how that map was prepared; shared maintained tools
+remain under the Git repository's `map/tools/`. Inclusion does not establish
+that every historical recipe is a supported entry point.
 
 ### Exclusion semantics and implementation boundary
 
@@ -233,17 +225,17 @@ or dataset registry is introduced. `file_pattern` selects candidate regular file
 TARGET_ONLY discovery. The map rows use the following policy:
 
 ```text
-/binary/;*.bin;*.ctl;__pycache__/;.git/;*.pyc;*.o;*.mod;*.log;*.tmp;.DS_Store
+__pycache__/;.git/;*.pyc;*.o;*.mod;*.log;*.tmp;.DS_Store
 ```
 
-Split exclusions on `;`. `/binary/` excludes optional compatibility products and `*.bin`/`*.ctl` exclude
-legacy files not yet placed in `binary/`, while preserving high-resolution NetCDF directories such as `1min/` and `15sec/`.
-Other patterns ending in `/` match relative parent directory
-components using case-sensitive shell-style `fnmatch` rules; all descendants are
-excluded and not traversed. Other patterns match a file basename at any depth.
-Empty/absent exclude_patterns means no
-exclusions; six-column catalogs remain readable. Keep the approved map exclusions
-when editing the catalog: `**/*` alone is not the map-selection policy.
+Split exclusions on `;`. These rules exclude build products, caches, logs, and
+temporary files; `.bin`, `.ctl`, and `binary/` are not excluded. Other patterns
+ending in `/` match relative parent directory components using case-sensitive
+shell-style `fnmatch` rules; all descendants are excluded and not traversed.
+Other patterns match a file basename at any depth. Empty/absent
+`exclude_patterns` means no exclusions; six-column catalogs remain readable.
+The map rows' `**/*` patterns select each current map directory, including its
+map-local `script_*` generation-provenance directories.
 
 Resolve the default store as the logical sibling `../cmf_v5_package_data/`
 relative to the checkout, permitting that directory to be a symbolic link.
@@ -274,10 +266,10 @@ not 1 minute.
 
 Apply the same selection policy as the global map above. Include root-level
 NetCDF, `15sec/` NetCDF tiles and `location.csv`, standard parameter products,
-station/bifurcation information and auxiliary text, `COG/`, and generation
-scripts/source snapshots. The catalog excludes optional `binary/` compatibility
-files and build products, logs, caches and temporary files. Restore Binary on
-demand with the shared restoration tool and `HIRES="15sec"`.
+station/bifurcation information and auxiliary text, `COG/`, map-generation
+`script_*` directories, and any Binary/CTL products present. The current Japan
+map has no Binary products. Build products, logs, caches and temporary files
+are excluded.
 
 Generation scripts/source snapshots are selected by both Import and Diff,
 so local edits can appear as MODIFIED or TARGET_ONLY and retain the existing
@@ -480,7 +472,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s package/tests -v
 
 The assembly tests cover package-relative defaults from multiple CWDs, absolute
 and linked root paths, no-write dry-run, missing/version/containment/output errors,
-CSV selection/COGs/raw-Binary exclusions, identical/different collisions,
+CSV selection/COGs/Binary inclusion, identical/different collisions,
 chunked copies, corruption/mutation/space failures, cleanup, executable modes,
 manifest totals/hashes, safe links and unchanged inputs. Real-data dry-run and
 one actual package build are separate integration checks, documented in research.

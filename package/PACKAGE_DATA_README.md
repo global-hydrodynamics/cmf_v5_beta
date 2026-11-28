@@ -16,6 +16,29 @@ work/
 
 The authoritative selection catalog is `cmf_v5_beta/package/package_data.csv`. Its relative source and target paths describe where selected files belong. Local copies in the development checkout are for convenience and are not authoritative inputs for package generation. Original datasets in this store must not be modified by installation or package-building scripts.
 
+## Map dataset inclusion policy
+
+The global and Japan map entries are directory-level datasets, not file-by-file
+registrations. The current approved contents of each map directory are included
+according to its catalog pattern and temporary/build exclusions. This includes
+map-local `script_*` directories that contain the scripts used to generate
+that map's data; retain these beside the corresponding dataset as its
+generation provenance. The catalog therefore has one row per map, not one row
+per script or data file. Shared maintained tools remain in the Git repository
+under `map/tools/`.
+
+Include currently present Binary map products and their CTLs as well as the
+NetCDF and COG products. The selection does not infer that one format is
+redundant because another exists. The small `map/mekong_15min/` reference map,
+including its tracked `script_*` directories and legacy Binary files, remains
+part of the Git source package rather than an external Additional Data catalog
+row.
+
+The local `map/glb_15min/` and `map/TE-Japan_01min/` directories are development
+copies; the external Additional Data store remains the package builder's
+authoritative input. This policy defines what the map dataset contains, but it
+does not itself copy or synchronize files into that store.
+
 ## Available datasets
 
 ### inp/ELSE_GPCC/
@@ -38,18 +61,15 @@ authoritative source is `cmf_v5_package_data/map/glb_15min/`; GitHub holds the
 small Mekong sample and generation/conversion tools. Local checkout copies are
 not authoritative package inputs.
 
-The catalog includes root-level model-grid NetCDF, standard generated
-parameter data, observation/station information, bifurcation products and other
-auxiliary text. High-resolution NetCDF under `1min/` plus its `location.csv` is distributed;
-optional Binary compatibility products under `binary/` are excluded by default and can be restored on demand
-with `cmf_v5_beta/map/tools/script_format_conv/s04-restore_highres_binary.sh`. Do not
-include both high-resolution formats. Include `COG/` for immediate visualization
-and stored generation scripts, source files, settings and Makefiles as provenance
-snapshots. Temporary/build/log files and caches remain excluded by the selection
-policy in `cmf_v5_beta/package/README.md`; the optional final
-`exclude_patterns` CSV column encodes these rules for both Import and Diff. Existing `.bin` products already in the destination are
-not removed by those import exclusions. Input Matrix format and further data pruning
-are governed by the NetCDF-first map architecture.
+The catalog selects the current contents of the map directory at directory
+level: root-level model-grid data, `1min/` NetCDF and `location.csv`, COGs,
+parameters, observation/station and bifurcation products, auxiliary metadata,
+available Binary/CTL products, and the map-local `script_*` directories used
+to generate that map dataset. The current Binary products are low-resolution model-grid data.
+No high-resolution Binary files are present in the inspected map inventory.
+Temporary/build/log files and caches are excluded by the map row's
+`exclude_patterns`; Binary and CTL files are included. Do not remove an existing
+format merely because an equivalent product in another format is available.
 
 This registration does not alter the stored data or establish scientific
 validation. Map-product provenance, redistribution permissions and required
@@ -60,14 +80,14 @@ package's contents alone do not establish redistribution permission.
 
 Japan 1-minute model maps are additional package data, with authoritative
 source `cmf_v5_package_data/map/TE-Japan_01min/`. The model grid has 1500 × 1320
-cells over 123–148°E, 24–46°N (`params.nml`). Root-level model-grid NetCDF,
-standard parameter products, station/bifurcation information and auxiliary
-text are included. High-resolution NetCDF resides in `15sec/` with
-`location.csv`; optional Binary compatibility files under `binary/` are excluded
-and restored only when needed.
-`COG/` and stored generation scripts/source/settings are included for immediate
-visualization and generation provenance. Build/log/temporary files and caches
-are excluded according to `cmf_v5_beta/package/README.md`. The entire local development copy
+cells over 123–148°E, 24–46°N (`params.nml`). Root-level model-grid NetCDF, standard parameter products, station/bifurcation
+information and auxiliary text are included. High-resolution NetCDF resides in
+`15sec/` with `location.csv`; `COG/` and the map-local `script_*` directories
+used to generate the map data are included as part of the map dataset. The current
+Japan map inventory has no Binary products; if Binary/CTL products are present
+in the selected map directory, the directory-level catalog includes them.
+Build/log/temporary files and caches are excluded according to
+`cmf_v5_beta/package/README.md`. The entire local development copy
 `map/TE-Japan_01min/`, including map-specific script copies, is Git-ignored,
 like `map/glb_15min/`. Shared templates remain tracked under `map/tools/`.
 

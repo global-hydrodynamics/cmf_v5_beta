@@ -46,11 +46,13 @@ class AssemblyTests(unittest.TestCase):
         self.put(self.source, 'inp/ELSE_GPCC/convert.py', b'not selected')
         for name, resolution in [('glb_15min','1min'), ('TE-Japan_01min','15sec')]:
             for path in ('map.nc', resolution+'/tile.nc', 'COG/'+resolution+'/tile.tif',
-                         'binary/map.bin', 'binary/'+resolution+'/tile.bin', 'script_params/run.sh'):
+                         'binary/map.bin', 'binary/map.ctl', 'binary/'+resolution+'/tile.bin',
+                         'binary/'+resolution+'/tile.ctl', 'script_params/run.sh',
+                         'script_format_conv/convert.sh'):
                 f = self.put(self.source, 'map/'+name+'/'+path, b'dataset content')
                 if path.endswith('.sh'):
                     f.chmod(0o755)
-            for path in ('binary/'+resolution+'/raw.bin', '__pycache__/cached.pyc', 'build.o', 'run.log'):
+            for path in ('__pycache__/cached.pyc', 'build.o', 'run.log'):
                 self.put(self.source, 'map/'+name+'/'+path, b'excluded')
 
     @staticmethod
@@ -81,14 +83,20 @@ class AssemblyTests(unittest.TestCase):
         self.assertEqual((self.output/'tools/run.sh').read_bytes(), (self.clean/'tools/run.sh').read_bytes())
         self.assertTrue(os.access(self.output/'tools/run.sh', os.X_OK))
         self.assertTrue(os.access(self.output/'map/glb_15min/script_params/run.sh', os.X_OK))
+        self.assertTrue(os.access(self.output/'map/glb_15min/script_format_conv/convert.sh', os.X_OK))
         self.assertEqual(os.readlink(self.output/'tools/link'), '../src_main')
         self.assertTrue((self.output/'map/glb_15min/COG/1min/tile.tif').is_file())
         self.assertTrue((self.output/'map/TE-Japan_01min/COG/15sec/tile.tif').is_file())
         self.assertTrue((self.output/'map/glb_15min/1min/tile.nc').is_file())
         self.assertTrue((self.output/'map/TE-Japan_01min/15sec/tile.nc').is_file())
-        for path in ('map/glb_15min/binary', 'map/TE-Japan_01min/binary',
-                     'inp/ELSE_GPCC/convert.py', '.git', 'research'):
+        for path in ('map/glb_15min/binary/map.bin', 'map/glb_15min/binary/map.ctl',
+                     'map/glb_15min/binary/1min/tile.bin', 'map/glb_15min/binary/1min/tile.ctl',
+                     'map/TE-Japan_01min/binary/15sec/tile.bin',
+                     'map/TE-Japan_01min/binary/15sec/tile.ctl'):
+            self.assertTrue((self.output/path).is_file(), path)
+        for path in ('inp/ELSE_GPCC/convert.py', '.git', 'research'):
             self.assertFalse((self.output/path).exists(), path)
+        self.assertFalse((self.output/'map/glb_15min/__pycache__').exists())
         self.assertEqual(builder.MANIFEST, 'package/PACKAGE_MANIFEST.json')
         self.assertTrue((self.output/'package/PACKAGE_BUILD_INFO.txt').is_file())
         self.assertFalse((self.output/'PACKAGE_BUILD_INFO.txt').exists())
@@ -98,7 +106,7 @@ class AssemblyTests(unittest.TestCase):
         self.assertEqual(on_disk['source_git_commit'], 'a'*40)
         self.assertEqual(on_disk['additional_data_source']['path'], '../../cmf_v5_package_data')
         self.assertIsNone(on_disk['additional_data_source']['version'])
-        self.assertEqual([x['file_count'] for x in on_disk['datasets']], [1,4,4])
+        self.assertEqual([x['file_count'] for x in on_disk['datasets']], [1,9,9])
         self.assertEqual(on_disk['package_totals']['file_count'], len(self.snapshot(self.output)))
         self.assertEqual(on_disk['package_totals']['bytes'], sum(p.lstat().st_size for p in self.output.rglob('*') if p.is_file() or p.is_symlink()))
         for row in on_disk['files']:
@@ -160,9 +168,9 @@ class AssemblyTests(unittest.TestCase):
             self.plan()
         self.assertFalse(self.output.exists())
 
-    def test_clean_source_cannot_force_excluded_binary_into_distribution(self):
-        self.put(self.clean, 'map/glb_15min/binary/1min/raw.bin', b'not distributable')
-        with self.assertRaisesRegex(data.DataError, 'catalog exclusion'):
+    def test_selected_binary_conflict_with_clean_source_is_rejected(self):
+        self.put(self.clean, 'map/glb_15min/binary/1min/tile.bin', b'conflicting source bytes')
+        with self.assertRaisesRegex(data.DataError, 'Conflicting path: map/glb_15min/binary/1min/tile.bin'):
             self.plan()
         self.assertFalse(self.output.exists())
 
