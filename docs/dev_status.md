@@ -1673,7 +1673,7 @@ Existing changes remain uncommitted for review on feature/package-builder.
 
 
 DT-0180 (2026-11-24), approved bounded documentation follow-up on existing
-feature/package-builder: [English case study](../tutorial/tutorial11-event_evaluation/AI_survey_report/00_scientific_results_en.md)
+feature/package-builder: [English case study](https://github.com/global-hydrodynamics/cmf_v5_beta/blob/d424a4ad2d69745acb7d72e1465c401a52e64d18/tutorial/tutorial11-event_evaluation/AI_survey_report/00_scientific_results_en.md)
 created with6 chapters16 Steps14 original figures17 tables and9 references.
 Scientific uncertainties and five findings/hypotheses/test themes preserved;
 82 local/internal links and13 external URL checks PASS (VR-0224). Japanese

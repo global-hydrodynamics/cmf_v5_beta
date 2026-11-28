@@ -137,7 +137,7 @@ Tick text adapts to configured panel height to avoid overlaps.
 The regional preparation workflow is
 [`map/tools/script_region/s01-regional_map.sh`](../../map/tools/script_region/s01-regional_map.sh),
 documented in the [regional-map guide](../../map/tools/script_region/README.md).
-It calls [`region_set_map.F90`](../../map/tools/code/region_set_map.F90), whose
+It calls [`region_set_map.py`](../../map/tools/code/region_set_map.py), whose
 basin/color section labels network paths, orders basin IDs by upstream-grid
 count, and then assigns a small set of display colors using neighboring-color
 checks. Single-cell basins have a special display color. The plotted `basin`
@@ -145,8 +145,8 @@ values are the original IDs already stored in the prepared map; visualization
 does not perform that preprocessing again. See the source for the full rules,
 rather than interpreting `bsncol` as a separate physical field or basin ID.
 
-The individual-map NetCDF preparation template is
-[`map/tools/script_format_conv/s02-convert_netcdf.sh`](../../map/tools/script_format_conv/s02-convert_netcdf.sh),
+The individual-map Binary-to-NetCDF template is
+[`map/tools/script_format_conv/s12-bin2nc.sh`](../../map/tools/script_format_conv/s12-bin2nc.sh),
 using [`convert_map_binary_to_netcdf.py`](../../map/tools/code/convert_map_binary_to_netcdf.py).
 The three NetCDF inputs are already tracked, so plotting requires neither
 conversion nor map generation.
@@ -154,7 +154,7 @@ conversion nor map generation.
 ### Subbasin preparation and threshold meaning
 
 The reusable [a02 subbasin analysis example](../../map/tools/script_params/a02-sample_subbasin.sh)
-calls [`analysis_subbasin.F90`](../../map/tools/code/analysis_subbasin.F90).
+calls [`analysis_subbasin.py`](../../map/tools/code/analysis_subbasin.py).
 The [Mekong example](../../map/mekong_15min/script_params/a02-sample_subbasin.sh) uses
 editable defaults `AREA_SUBBSN=30000` and `AREA_SMLBSN=5000`,
 and writes `subbsn-sample.nc` / `subcol-sample.nc` NetCDF products. Stage 1

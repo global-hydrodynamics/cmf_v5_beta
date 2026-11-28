@@ -34,7 +34,7 @@ July 2021 Rhine flood and neighbouring affected river systems.
 workflow. Its first execution produced the new English
 [Scientific Results report](AI_survey_report/00_scientific_results.md) and
 [Word edition](AI_survey_report/00_scientific_results.docx), using individual
-Step reports. The [previous English synthesis](AI_survey_report/00_scientific_results_en.md)
+Step reports. The [previous English synthesis](https://github.com/global-hydrodynamics/cmf_v5_beta/blob/d424a4ad2d69745acb7d72e1465c401a52e64d18/tutorial/tutorial11-event_evaluation/AI_survey_report/00_scientific_results_en.md)
 is preserved unchanged for a later researcher comparison. The other original
 syntheses remain linked to their retained Git versions below.
 

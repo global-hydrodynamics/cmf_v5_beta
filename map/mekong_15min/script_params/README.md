@@ -87,7 +87,7 @@ input-grid mappings and are selected downstream with their matching `ROFFTAG`.
 
 Reusable river-network commands (`get_river_point_info.sh`, `calc_upbasin.sh`) and examples (`a01`–`a04`) are kept with map parameter workflows. No `script_analysis/` workflow directory is maintained; Python analysis programs remain under `map/tools/code/`. No `script_allocate/` directory is part of the approved design.
 
-CTL generation is separate from this NetCDF-first workflow; NetCDF products do not need GrADS CTLs. For optional legacy Binary visualization, see the [map-tools CTL guide](../README.md#grads-ctl-files).
+CTL generation is separate from this NetCDF-first workflow; NetCDF products do not need GrADS CTLs. For optional legacy Binary visualization, see the [map-tools CTL guide](../../tools/README.md#grads-ctl-files).
 
 The principal dependency chain is `s01 → s02 → s03`: the standard INPMAT
 supports channel parameterization, and s03 uses channel-height products from

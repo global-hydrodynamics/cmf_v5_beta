@@ -453,10 +453,10 @@ High-resolution `downxy` stores two signed 16-bit relative offsets on the high-r
 ## Evidence and source references
 
 - Variable definitions and common product mappings: [`map_variables.csv`](map_variables.csv).
-- Map-specific geometry and input-matrix workflow: [`params.txt` readers/writers and general input matrix](../map/src/src_param/generate_inpmat.F90), [input-matrix shell configuration](../map/src/src_param/s02-generate_inpmat.sh), [regional default climatology matrix](../map/tools/code/region_default_inpmat.F90), and [regional extraction](../map/src/src_region/cut_domain.F90).
+- Map-specific geometry and input-matrix workflow: [`params.txt` readers/writers and general input matrix](../map/src/src_param/generate_inpmat.F90), [input-matrix shell configuration](../map/src/src_param/s02-generate_inpmat.sh), [regional default climatology matrix](../map/tools/code/legacy_fortran/region_default_inpmat.F90), and [regional extraction](../map/src/src_region/cut_domain.F90).
 - Model binary and NetCDF readers: [`cmf_ctrl_maps_mod.F90`](../legacy/src/cmf_ctrl_maps_mod.F90#L232); dimension config: [`cmf_ctrl_nmlist_mod.F90`](../legacy/src/cmf_ctrl_nmlist_mod.F90#L180).
 - Binary kind definitions: [`parkind1.F90`](../legacy/src/parkind1.F90#L20), including the precision switch for `JPRB`.
-- Channel workflow: [`s02-channel_params.sh`](../map/src/src_param/s02-channel_params.sh), [`calc_outclm.F90`](../map/src/src_param/calc_outclm.F90), [`calc_rivwth.F90`](../map/src/src_param/calc_rivwth.F90), and [`set_gwdlr.F90`](../map/src/src_param/set_gwdlr.F90).
+- Channel workflow: [`s02-channel_params.sh`](../map/tools/script_params/s02-channel_params.sh), [`calc_outclm.F90`](../map/src/src_param/calc_outclm.F90), [`calc_rivwth.F90`](../map/src/src_param/calc_rivwth.F90), and [`set_gwdlr.F90`](../map/src/src_param/set_gwdlr.F90).
 - Historical map-method overview: [Yamazaki et al. (2011)](https://doi.org/10.1029/2010WR009726).
 - Package examples, inspected read-only: `glb_15min/params.txt`, `glb_15min/mapdim.txt`, CTLs, `diminfo*.txt`, channel maps, `map/data/ELSE_GPCC_clm-1981-2010.one`, and `map/data/width.bin`.
 

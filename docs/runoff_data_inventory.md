@@ -28,7 +28,7 @@ Key evidence:
 - Download request and dataset name: `ERA5-Land_download/download_era5land.py` (historical version) and its request builder at lines 259–340.
 - Conversion logic: `ERA5-Land_download/convert_CMF_nc.py` (historical version) and `ERA5-Land_download/convert_CMF_bin.py` (retired historical converter).
 - Model forcing contract: [`cmf_ctrl_forcing_mod.F90`](../legacy/src/cmf_ctrl_forcing_mod.F90#L35) (namelist and defaults), lines 336–490 (input-matrix readers), and lines 790–855 (runoff conversion/interpolation).
-- Channel parameterization: [`s02-channel_params.sh`](../map/tools/script_params/s02-channel_params.sh#L17) and [`param_channel_calc_outclm.F90`](../map/tools/code/param_channel_calc_outclm.F90#L29).
+- Channel parameterization: [`s02-channel_params.sh`](../map/tools/script_params/s02-channel_params.sh#L17) and [`param_channel_calc_outclm.F90`](../map/tools/code/legacy_fortran/param_channel_calc_outclm.F90#L29).
 - Existing lightweight tests: `map/tools/tests/test_channel_params_wrapper.py`, `test_inpmat_naming.py`, `test_bifurcation_migration.py`, and `test_mekong_ctl_integration.py`. No runoff converter-specific tests or `inp/` test directory were found.
 - External temporal definition: [ECMWF ERA5-Land data documentation](https://confluence.ecmwf.int/pages/viewpage.action?pageId=143034781), which states that forecast accumulations build from 00 UTC and a CDS-valid 00 UTC accumulation covers the previous 24 hours.
 
