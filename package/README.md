@@ -24,7 +24,7 @@ The names above describe the intended sibling layout, not hard-coded local paths
 
 - Track Package Builder scripts, configuration and this README in the repository's root `package/` directory. Do not create `tools/package/` at this stage; reconsider that location after the build environment stabilizes.
 - Keep the authoritative additional data outside the development repository in `cmf_v5_package_data/`. It is not Git-managed for now.
-- Match additional-data paths to their package destinations: for example, copy `cmf_v5_package_data/map/glb_15min/` to `cmf_v5b01_pkg/map/glb_15min/`.
+- Match additional-data paths to their package destinations: for example, copy `cmf_v5_package_data/map/glb_15min/` to `cmf_${VER}_pkg/map/glb_15min/`.
 - Allow additional data to be copied or linked into local development `map/` and `inp/` directories for convenience, while excluding those additions from Git tracking. Import creates editable real files excluded through `inp/.gitignore` and `map/.gitignore`; it never installs dataset symlinks.
 - Generate packages from Git-managed source files plus the authoritative external data. Locally installed additional data in the development repository are not authoritative package inputs.
 - Preserve source data and generate the package in an independent output directory.
@@ -297,9 +297,10 @@ Run from any directory using the script path:
 ./package/p01-archive_clean_repo.sh
 ```
 
-Edit `VER="v5b01_$(date +%Y%m%d)"` near the top of the Bash script to use a
-fixed version, for example `v5b01_20261119`. The default uses the execution host's
-local date. Versions must start `v5b01_` and use letters, numbers, `_`, `.` or `-`.
+Edit `VER="v5b02_$(date +%Y%m%d)"` near the top of the Bash script to use a
+fixed version, for example `v5b02-test`. The default uses the execution host's
+local date. A version may start with any letter or number and then contain only
+letters, numbers, `_`, `.` or `-`.
 Output is always `package/repo_clean_${VER}/`. Existing paths, including empty
 directories and symlinks, are errors; there is no overwrite option. macOS or Linux
 (including WSL) with Bash, Git, tar and Python 3.8+ are supported. Atomic no-replace
@@ -377,9 +378,8 @@ must be checked separately; this is not a model-execution validation.
 
 This produces a **CaMa-Flood v5 beta testing package**, not a formal release.
 Set matching `VER` values in both entry points; no automatic synchronization is
-attempted. p01-archive_clean_repo.sh defaults to the local run date, whereas
-p02-make_package.sh initially uses the explicit `v5b01_20261119` setting. To package
-another version, edit the values before running:
+attempted. Both scripts default to the local run date. To package another
+version, edit both values to the same setting before running:
 
 ```bash
 # From the repository root:
@@ -404,7 +404,7 @@ assembly never deletes authoritative clean inputs to resolve it.
 User settings at the top of p02-make_package.sh:
 
 ```bash
-VER="v5b01_20261119"
+VER="v5b02_$(date +%Y%m%d)"
 # Relative to the package/ directory; absolute paths are also permitted.
 PACKAGE_DATA_DIR="../../cmf_v5_package_data"
 ```

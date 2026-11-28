@@ -6,7 +6,7 @@ set -euo pipefail
 # User settings
 # ============================================================
 
-VER="v5b01_20261119"
+VER="v5b02_$(date +%Y%m%d)"
 
 # Relative to the package/ directory; absolute paths are also permitted.
 PACKAGE_DATA_DIR="../../cmf_v5_package_data"

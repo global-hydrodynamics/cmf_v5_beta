@@ -11,7 +11,7 @@ work/
 │   ├── inp/ELSE_GPCC/
 │   ├── map/glb_15min/
 │   └── map/TE-Japan_01min/
-└── cmf_v5b01_pkg/              # Independently generated distribution package
+└── cmf_${VER}_pkg/              # Independently generated distribution package
 ```
 
 The authoritative selection catalog is `cmf_v5_beta/package/package_data.csv`. Its relative source and target paths describe where selected files belong. Local copies in the development checkout are for convenience and are not authoritative inputs for package generation. Original datasets in this store must not be modified by installation or package-building scripts.

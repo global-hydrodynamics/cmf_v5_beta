@@ -26,7 +26,7 @@ class AssemblyTests(unittest.TestCase):
         self.package.mkdir(parents=True)
         for name in ('p02-make_package.sh', 'make_package.py', 'package_data.py', 'archive_clean_repo.py', 'package_data.csv'):
             shutil.copy2(builder.PACKAGE / name, self.package / name)
-        self.version = 'v5b01_20261119'
+        self.version = 'v5b02-test'
         self.clean = self.package / ('repo_clean_' + self.version)
         self.clean.mkdir()
         self.source = self.base / 'cmf_v5_package_data'

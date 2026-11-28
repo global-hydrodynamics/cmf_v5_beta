@@ -98,8 +98,8 @@ def digest_file(path):
 
 
 def plan(package, version, configured_source):
-    if not re.fullmatch(r"v5b01_[A-Za-z0-9][A-Za-z0-9_.-]*", version):
-        raise data.DataError("Invalid VER (expected v5b01_ plus letters/numbers/_.-)")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", version):
+        raise data.DataError("Invalid VER (start with a letter or number; use only letters/numbers/_.-)")
     package = package.resolve()
     clean_path = package / f"repo_clean_{version}"
     clean = clean_path.resolve()
