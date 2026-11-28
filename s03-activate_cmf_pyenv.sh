@@ -214,8 +214,19 @@ printf '==================================================\n\n'
 printf '[OK] Python environment: cmf50\n'
 printf '[OK] Activation alias: cmfpy\n'
 printf '[OK] Registered in: %s\n\n' "$CONFIG_DISPLAY"
-printf 'To activate the environment:\n\n    cmfpy\n\n'
-printf 'Your prompt will change to:\n\n    (cmf50) $\n\n'
-printf 'To deactivate:\n\n    deactivate\n\n'
-printf 'Open a new terminal, or reload your shell configuration\nbefore using the alias.\n'
+echo ""
+echo "To activate the environment NOW,"
+echo "copy and paste the following commands:"
+echo ""
+printf '    source %q\n' "$CONFIG_DISPLAY"
+echo "    cmfpy"
+echo ""
+echo "To activate in a NEW terminal:"
+echo ""
+echo "    cmfpy"
+echo ""
+echo "To deactivate:"
+echo ""
+echo "    deactivate"
+echo ""
 printf '==================================================\n'
