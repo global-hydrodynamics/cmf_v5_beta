@@ -5,11 +5,11 @@ developing tutorials with Chat AI and Agent AI. It is written for contributors
 who may be new to Git branches, repository permissions, or AI coding tools.
 
 > **Current v5 beta:** Use `global-hydrodynamics/cmf_v5_beta`. Its default/base
-> branch is `main`; the current v5b01 tutorial/input updates are on the approved
-> `feature/package-builder` branch. The maintainer plans one merge into `main`
-> when v5b01 package preparation is ready. Use the matching beta branch below
-> until that integration is published, then use default `main`. No merge or
-> formal release is implied by these setup instructions.
+> branch is `main`; the current β02 preparation revision is on the approved
+> `feature/package-builder` branch. The maintainer has not announced publication
+> of that revision to `main` or a formal release. Use matching source and input
+> revisions. Guide01 itself remains under development and is outside the β02
+> acceptance scope.
 
 ## 1. What you need
 
@@ -237,15 +237,16 @@ input matrix used by the examples. From the repository root, check their
 presence:
 
 ```bash
-test -f map/mekong_15min/params.txt
+test -f map/mekong_15min/params.nml
 test -f inp/repo-mek_1deg/runoff2000.nc
-test -f map/mekong_15min/inpmat_repo-mek_1deg.bin
-test -f map/mekong_15min/diminfo_repo-mek_1deg.txt
+test -f map/mekong_15min/inpmat_repo-mek_1deg.nc
+test -f map/mekong_15min/diminfo_repo-mek_1deg.nml
+test -f map/mekong_15min/1min/location.csv
 ```
 
 These checks confirm that expected files are present; they do not validate
 scientific correctness. For a first model smoke test, follow the tested
-40-day [Tutorial01 manual](../tutorial01-get_started/manual_tutorial01-get_started.md):
+40-day [Tutorial01 manual](../tutorial01-get_started/README.md):
 build with `make -C src_main all`, then run the script from its own directory:
 
 ```bash
@@ -259,7 +260,7 @@ validation. The Guide01 worked river-depth tutorial is now a sibling of
 Tutorial01 and Tutorial02 at `tutorial/guide01_workflow_example/`. It uses
 NetCDF inputs and outputs, Python analysis, and one-minute downscaling; after
 setup, reuse the same executable and follow its
-[learner manual](../guide01_workflow_example/manual_workflow_example.md) for
+[learner manual](../guide01_workflow_example/README.md) for
 those additional steps. The repository root [README](../../README.md) distinguishes
 these development samples from the official data-rich distribution package.
 

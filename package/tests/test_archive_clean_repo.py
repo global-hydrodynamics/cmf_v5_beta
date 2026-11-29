@@ -42,8 +42,8 @@ class ArchiveTests(unittest.TestCase):
         self.script = self.repo / "package/p01-archive_clean_repo.sh"
         self.version = self.script.read_text().split('VER="', 1)[1].split('"', 1)[0]
         # Freeze the date in this fixture to avoid midnight-sensitive tests.
-        self.script.write_text(self.script.read_text().replace(self.version, "v5b01_test"))
-        self.output = self.repo / "package/repo_clean_v5b01_test"
+        self.script.write_text(self.script.read_text().replace(self.version, "v5b02-test"))
+        self.output = self.repo / "package/repo_clean_v5b02-test"
 
     def put(self, name, value):
         path = self.repo / name
@@ -91,8 +91,8 @@ class ArchiveTests(unittest.TestCase):
         self.assertIn("Source commit: " + self.commit_id,
                       (self.output / "package/PACKAGE_BUILD_INFO.txt").read_text())
         self.assertFalse((self.output / "PACKAGE_BUILD_INFO.txt").exists())
-        self.assertEqual(self.git("check-ignore", "package/repo_clean_v5b01_test/src_main/model.F90").strip(),
-                         "package/repo_clean_v5b01_test/src_main/model.F90")
+        self.assertEqual(self.git("check-ignore", "package/repo_clean_v5b02-test/src_main/model.F90").strip(),
+                         "package/repo_clean_v5b02-test/src_main/model.F90")
         (self.output / "sentinel").write_text("keep")
         self.assertNotEqual(self.run_archive().returncode, 0)
         self.assertEqual((self.output / "sentinel").read_text(), "keep")
@@ -154,7 +154,7 @@ class ArchiveTests(unittest.TestCase):
         self.assertNotEqual(self.run_archive().returncode, 0)
         self.assertEqual((outside / "sentinel").read_text(), "keep")
         self.output.unlink()
-        self.script.write_text(self.script.read_text().replace('VER="v5b01_test"', 'VER="../../escape"'))
+        self.script.write_text(self.script.read_text().replace('VER="v5b02-test"', 'VER="../../escape"'))
         self.assertNotEqual(self.run_archive("--dry-run").returncode, 0)
         self.assertEqual((outside / "sentinel").read_text(), "keep")
 

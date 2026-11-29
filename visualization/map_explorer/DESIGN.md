@@ -11,6 +11,19 @@ Manual limits, discrete categories, Gallery palette/transfer and River coloring 
 unchanged. This supersedes DT-0120's P3/P97 and Gallery Auto exceptions below, which
 are retained as historical design rationale. See the DT-0122 investigation at the end.
 
+## Current map geometry metadata
+
+`params.nml` is the authoritative v5 map geometry source. `map_reader.py` uses
+the shared `map/tools/code/map_metadata.py` reader for `&GRID` (`NX`, `NY`,
+`NLFP`, `RESOLUTION`) and `&DOMAIN` bounds. Legacy `params.txt` is read only
+when `params.nml` is absent. Discovery, launch validation, map switching,
+coarse-grid coordinates, and high-resolution tile alignment use the same
+resolved geometry.
+
+High-resolution tile inventories use Map's standard `location.csv` contract
+and shared metadata reader. CSV takes precedence when both CSV and legacy
+`location.txt` exist; TXT discovery remains for older Binary-only maps.
+
 ## Historical Inspector/navigation/statistics refinement (DT-0120, 2026-11-17)
 
 Maintainer authorizes implementation, validation, commit and push on the current
@@ -116,7 +129,7 @@ peeling; cycle nodes share component totals excluding themselves. Nonrecursive,
 linear time/space; retain cycle diagnostics and regional external uncertainty.
 Bifurcation incidence reuses Products.bifurcations first-valid directed-pair
  deduplication and valid outlet/width filters. Incoming/outgoing counts per kind
-are explicit; positive first-layer width is Channel, zero is Overland.
+are explicit; positive `riv_width` is Channel, zero is Overland-only.
 
 Native boundary becomes3px#FF7F00 solid; coarse rectangle1px#888888 dashed at.65
 alpha without casing. Selected outlet/link/endpoint head stay yellow. Browser
@@ -496,7 +509,9 @@ Continuous selected-scale mapping and legacy fixed Log1..1e6km² remain separate
 Thin links precede thick links. Direction heads follow stored downstream,
 suppressed above 600 visible segments to avoid crowding (legend reports it).
 
-Bifurcations read integer ix/iy/jx/jy and width(layer,path) in metres. Reject
+Bifurcations read integer ix/iy/jx/jy, `riv_width(path)`, and optional
+`ovl_width(layer,path)` in metres. Internal channel width is layer 1; overland
+widths follow in layers 2 onward. Reject
 invalid indices/nonfinite or negative widths; validate stored end coordinates
 when present. Unique directed endpoint pairs use the first valid record, as
 f04; duplicate/conflicting records are reported, not rewritten. width[0]>0
@@ -529,7 +544,10 @@ autonomous implementation on the existing checkout, without commit/push.
 Researchers need to inspect raster attributes and explicit river connectivity
 without modifying scripts, maps, or running the model. A local Panel/Bokeh app
 accepts only MAP_DIR. It does not import river_map modules or execute map tools.
-The initial scope is coarse regular geographic CaMa-Flood maps with params.txt.
+The initial implementation supported coarse regular geographic CaMa-Flood maps
+with params.txt; current v5 maps use params.nml as described above. The Explorer
+reuses the shared metadata reader only for geometry and does not invoke map
+preprocessing or river-map implementations.
 Bifurcation tables, outlet-coordinate vector maps and high-resolution layers
 are deferred; their geometry and units differ from the coarse grid.
 
@@ -566,7 +584,7 @@ independent records. Reshaping as (record,NY,NX) in C order is equivalent to the
 Fortran (NX,NY,record) layout; never guess dtype from size. nextxy contains two
 Int32 records. Only known filenames are supported. Unexpected sizes are errors.
 
-NetCDF files in netcdf/ (or MAP_DIR itself) must contain named lon/lat axes and
+Standard NetCDF files at MAP_DIR (legacy `netcdf/` files are also accepted) must contain named lon/lat axes and
 the expected variable. Either ascending/descending axis orientation and either
 (lat,lon)/(lon,lat) dimension order can be normalized if coordinates match the
 params centers. Other grids are rejected. Coordinates are checked without
@@ -737,6 +755,35 @@ and static review are not evidence of a successful Windows double-click run.
 Knowledge-gap review: no new scientific-definition questions; this task reuses the
 existing documented attributes, masks, graph/bifurcation conventions and assignment
 geometry. Windows runtime execution is a validation limitation, not a claimed result.
+
+
+## DT-0152 follow-up — Cross-platform Python profile setup (2026-11-28)
+
+This implementation extends the earlier macOS setup work to macOS, native Windows,
+and WSL. On launch, the selected environment is checked with `pip check`, compiled
+imports, and Panel/Bokeh model construction. A missing or incompatible environment
+prompts once, then tries standard requirements, the minimal 2024 Explorer profile,
+and the experimental 2022 profile in that order. A candidate is selected only after
+the dependency/API smoke checks and synthetic-map `Explorer` initialization pass.
+
+Profile environments are isolated by operating system and profile. Native Windows
+uses `Scripts/python.exe`; macOS/Linux use `bin/python`. WSL environments are stored
+under the WSL user's Linux home cache, not alongside or inside Windows/macOS virtual
+environments. WSL retains an explicit no-setup option; its ordinary launcher now
+allows the same consent-based automatic setup as the native launchers. Existing
+working environments, system Python, Conda environments, and the repository root
+`.venv` are not altered. macOS requires binary wheels for every profile and keeps
+the historical NumPy ABI constraint. For 2024 on macOS arm64 with Python <3.13,
+netCDF4 1.6.5 is selected because the 1.7.2 arm64 wheel is not available for the
+supported older macOS range; other platforms retain the historical 1.7.2 pin.
+
+The hidden `--test-setup-profile 2024` launcher option safely exercises the
+standalone 2024 profile without replacing other environments. The full 2022 GUI
+compatibility exercise is deferred to Cloud. On this local checkout, a synthetic
+map successfully initializes and serves through the 2024 profile. The bundled
+The Mekong map's `params.nml` geometry is now accepted by startup validation,
+map discovery, and the internal reader. Native Windows/WSL execution remains
+unverified on this macOS host.
 
 
 ## DT-0122 — All-background Auto P5/P95 (2026-11-17)
@@ -966,6 +1013,10 @@ Geometry/orientation/types/band metadata/units/source filename and freshness are
 checked; optional absent products have reasoned fallback. Metadata stat calls to
 an NC source are not native NC reads. No rendered RGB or assignment overview is
 ever a scientific input. Coarse/model-grid readers retain their original contract.
+For current maps, the paired NetCDF source is resolved from the same resolution
+directory declared by `location.csv` (for example `1min/1min.catmxy.nc`), while
+the cached COG resides under `COG/1min/`. Legacy `_nc`-suffixed tile directories
+remain discoverable from their own location metadata.
 
 `Sampling` records native window edges, output shape, overview factor, both pixel
 screen scales and actual native/decimated state. Screen size is the fitted Bokeh

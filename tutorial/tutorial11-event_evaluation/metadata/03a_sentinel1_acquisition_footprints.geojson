@@ -1,0 +1,1296 @@
+{
+  "type": "FeatureCollection",
+  "name": "Copernicus Sentinel-1 acquisition footprints",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "S1A_IW_GRDH_1SDV_20210715T054937_20210715T055002_038784_049389",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                8.436128,
+                53.691898
+              ],
+              [
+                8.976969,
+                55.181759
+              ],
+              [
+                4.863722,
+                55.601681
+              ],
+              [
+                4.469674,
+                54.108009
+              ],
+              [
+                8.436128,
+                53.691898
+              ]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "source_product_id": "S1A_IW_GRDH_1SDV_20210715T054937_20210715T055002_038784_049389",
+        "catalogue_product_name": "S1A_IW_GRDH_1SDV_20210715T054937_20210715T055002_038784_049389_14DA.SAFE",
+        "product_type": "IW_GRDH_1S",
+        "acquisition_start_utc": "2021-07-15T05:49:37.397000Z",
+        "acquisition_end_utc": "2021-07-15T05:50:02.396000Z",
+        "satellite": "S1A",
+        "absolute_orbit": 38784,
+        "relative_orbit": 37,
+        "orbit_direction": "DESCENDING",
+        "geometry_source": "Copernicus Data Space OData Products.GeoFootprint (SRID 4326)",
+        "source_item_href": "https://stac.eodc.eu/api/v1/collections/SENTINEL1_GRD/items/S1A_IW_GRDH_1SDV_20210715T054937_20210715T055002_038784_049389"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "S1A_IW_GRDH_1SDV_20210715T055002_20210715T055027_038784_049389",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                7.920334,
+                52.200443
+              ],
+              [
+                8.436096,
+                53.691811
+              ],
+              [
+                4.471164,
+                54.107788
+              ],
+              [
+                4.089767,
+                52.613396
+              ],
+              [
+                7.920334,
+                52.200443
+              ]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "source_product_id": "S1A_IW_GRDH_1SDV_20210715T055002_20210715T055027_038784_049389",
+        "catalogue_product_name": "S1A_IW_GRDH_1SDV_20210715T055002_20210715T055027_038784_049389_9A21.SAFE",
+        "product_type": "IW_GRDH_1S",
+        "acquisition_start_utc": "2021-07-15T05:50:02.398000Z",
+        "acquisition_end_utc": "2021-07-15T05:50:27.396000Z",
+        "satellite": "S1A",
+        "absolute_orbit": 38784,
+        "relative_orbit": 37,
+        "orbit_direction": "DESCENDING",
+        "geometry_source": "Copernicus Data Space OData Products.GeoFootprint (SRID 4326)",
+        "source_item_href": "https://stac.eodc.eu/api/v1/collections/SENTINEL1_GRD/items/S1A_IW_GRDH_1SDV_20210715T055002_20210715T055027_038784_049389"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "S1A_IW_GRDH_1SDV_20210715T055027_20210715T055052_038784_049389",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                7.426427,
+                50.707634
+              ],
+              [
+                7.920304,
+                52.200356
+              ],
+              [
+                4.091205,
+                52.613174
+              ],
+              [
+                3.72058,
+                51.118118
+              ],
+              [
+                7.426427,
+                50.707634
+              ]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "source_product_id": "S1A_IW_GRDH_1SDV_20210715T055027_20210715T055052_038784_049389",
+        "catalogue_product_name": "S1A_IW_GRDH_1SDV_20210715T055027_20210715T055052_038784_049389_5004.SAFE",
+        "product_type": "IW_GRDH_1S",
+        "acquisition_start_utc": "2021-07-15T05:50:27.398000Z",
+        "acquisition_end_utc": "2021-07-15T05:50:52.397000Z",
+        "satellite": "S1A",
+        "absolute_orbit": 38784,
+        "relative_orbit": 37,
+        "orbit_direction": "DESCENDING",
+        "geometry_source": "Copernicus Data Space OData Products.GeoFootprint (SRID 4326)",
+        "source_item_href": "https://stac.eodc.eu/api/v1/collections/SENTINEL1_GRD/items/S1A_IW_GRDH_1SDV_20210715T055027_20210715T055052_038784_049389"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "S1A_IW_GRDH_1SDV_20210715T055052_20210715T055117_038784_049389",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                6.95202,
+                49.21365
+              ],
+              [
+                7.426398,
+                50.707546
+              ],
+              [
+                3.721971,
+                51.117897
+              ],
+              [
+                3.361044,
+                49.622269
+              ],
+              [
+                6.95202,
+                49.21365
+              ]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "source_product_id": "S1A_IW_GRDH_1SDV_20210715T055052_20210715T055117_038784_049389",
+        "catalogue_product_name": "S1A_IW_GRDH_1SDV_20210715T055052_20210715T055117_038784_049389_2074.SAFE",
+        "product_type": "IW_GRDH_1S",
+        "acquisition_start_utc": "2021-07-15T05:50:52.398000Z",
+        "acquisition_end_utc": "2021-07-15T05:51:17.396000Z",
+        "satellite": "S1A",
+        "absolute_orbit": 38784,
+        "relative_orbit": 37,
+        "orbit_direction": "DESCENDING",
+        "geometry_source": "Copernicus Data Space OData Products.GeoFootprint (SRID 4326)",
+        "source_item_href": "https://stac.eodc.eu/api/v1/collections/SENTINEL1_GRD/items/S1A_IW_GRDH_1SDV_20210715T055052_20210715T055117_038784_049389"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "S1A_IW_GRDH_1SDV_20210715T055117_20210715T055142_038784_049389",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                6.497469,
+                47.718063
+              ],
+              [
+                6.951993,
+                49.213562
+              ],
+              [
+                3.362528,
+                49.622032
+              ],
+              [
+                3.012448,
+                48.125439
+              ],
+              [
+                6.497469,
+                47.718063
+              ]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "source_product_id": "S1A_IW_GRDH_1SDV_20210715T055117_20210715T055142_038784_049389",
+        "catalogue_product_name": "S1A_IW_GRDH_1SDV_20210715T055117_20210715T055142_038784_049389_ACA6.SAFE",
+        "product_type": "IW_GRDH_1S",
+        "acquisition_start_utc": "2021-07-15T05:51:17.397000Z",
+        "acquisition_end_utc": "2021-07-15T05:51:42.396000Z",
+        "satellite": "S1A",
+        "absolute_orbit": 38784,
+        "relative_orbit": 37,
+        "orbit_direction": "DESCENDING",
+        "geometry_source": "Copernicus Data Space OData Products.GeoFootprint (SRID 4326)",
+        "source_item_href": "https://stac.eodc.eu/api/v1/collections/SENTINEL1_GRD/items/S1A_IW_GRDH_1SDV_20210715T055117_20210715T055142_038784_049389"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "S1A_IW_GRDH_1SDV_20210716T174041_20210716T174106_038806_049431",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                1.067389,
+                47.529991
+              ],
+              [
+                4.503781,
+                47.933739
+              ],
+              [
+                4.155232,
+                49.430565
+              ],
+              [
+                0.616525,
+                49.025818
+              ],
+              [
+                1.067389,
+                47.529991
+              ]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "source_product_id": "S1A_IW_GRDH_1SDV_20210716T174041_20210716T174106_038806_049431",
+        "catalogue_product_name": "S1A_IW_GRDH_1SDV_20210716T174041_20210716T174106_038806_049431_2FA1.SAFE",
+        "product_type": "IW_GRDH_1S",
+        "acquisition_start_utc": "2021-07-16T17:40:41.820000Z",
+        "acquisition_end_utc": "2021-07-16T17:41:06.817000Z",
+        "satellite": "S1A",
+        "absolute_orbit": 38806,
+        "relative_orbit": 59,
+        "orbit_direction": "ASCENDING",
+        "geometry_source": "Copernicus Data Space OData Products.GeoFootprint (SRID 4326)",
+        "source_item_href": "https://stac.eodc.eu/api/v1/collections/SENTINEL1_GRD/items/S1A_IW_GRDH_1SDV_20210716T174041_20210716T174106_038806_049431"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "S1A_IW_GRDH_1SDV_20210716T174106_20210716T174131_038806_049431",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                0.616498,
+                49.025906
+              ],
+              [
+                4.156712,
+                49.430801
+              ],
+              [
+                3.795961,
+                50.926697
+              ],
+              [
+                0.144693,
+                50.520145
+              ],
+              [
+                0.616498,
+                49.025906
+              ]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "source_product_id": "S1A_IW_GRDH_1SDV_20210716T174106_20210716T174131_038806_049431",
+        "catalogue_product_name": "S1A_IW_GRDH_1SDV_20210716T174106_20210716T174131_038806_049431_6F93.SAFE",
+        "product_type": "IW_GRDH_1S",
+        "acquisition_start_utc": "2021-07-16T17:41:06.819000Z",
+        "acquisition_end_utc": "2021-07-16T17:41:31.818000Z",
+        "satellite": "S1A",
+        "absolute_orbit": 38806,
+        "relative_orbit": 59,
+        "orbit_direction": "ASCENDING",
+        "geometry_source": "Copernicus Data Space OData Products.GeoFootprint (SRID 4326)",
+        "source_item_href": "https://stac.eodc.eu/api/v1/collections/SENTINEL1_GRD/items/S1A_IW_GRDH_1SDV_20210716T174106_20210716T174131_038806_049431"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "S1A_IW_GRDH_1SDV_20210716T174131_20210716T174156_038806_049431",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                0.144664,
+                50.520233
+              ],
+              [
+                3.797487,
+                50.926933
+              ],
+              [
+                3.430871,
+                52.422417
+              ],
+              [
+                -0.0,
+                52.050705910375
+              ],
+              [
+                -0.342633,
+                52.013584
+              ],
+              [
+                -0.0,
+                50.963564539213
+              ],
+              [
+                0.144664,
+                50.520233
+              ]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "source_product_id": "S1A_IW_GRDH_1SDV_20210716T174131_20210716T174156_038806_049431",
+        "catalogue_product_name": "S1A_IW_GRDH_1SDV_20210716T174131_20210716T174156_038806_049431_5B0F.SAFE",
+        "product_type": "IW_GRDH_1S",
+        "acquisition_start_utc": "2021-07-16T17:41:31.819000Z",
+        "acquisition_end_utc": "2021-07-16T17:41:56.817000Z",
+        "satellite": "S1A",
+        "absolute_orbit": 38806,
+        "relative_orbit": 59,
+        "orbit_direction": "ASCENDING",
+        "geometry_source": "Copernicus Data Space OData Products.GeoFootprint (SRID 4326)",
+        "source_item_href": "https://stac.eodc.eu/api/v1/collections/SENTINEL1_GRD/items/S1A_IW_GRDH_1SDV_20210716T174131_20210716T174156_038806_049431"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "S1B_IW_GRDH_1SDV_20210714T055740_20210714T055805_027786_0350E0",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                5.772313,
+                51.833801
+              ],
+              [
+                6.282386,
+                53.325584
+              ],
+              [
+                2.318225,
+                53.744743
+              ],
+              [
+                1.940798,
+                52.250095
+              ],
+              [
+                5.772313,
+                51.833801
+              ]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "source_product_id": "S1B_IW_GRDH_1SDV_20210714T055740_20210714T055805_027786_0350E0",
+        "catalogue_product_name": "S1B_IW_GRDH_1SDV_20210714T055740_20210714T055805_027786_0350E0_4BA4.SAFE",
+        "product_type": "IW_GRDH_1S",
+        "acquisition_start_utc": "2021-07-14T05:57:40.160000Z",
+        "acquisition_end_utc": "2021-07-14T05:58:05.159000Z",
+        "satellite": "S1B",
+        "absolute_orbit": 27786,
+        "relative_orbit": 110,
+        "orbit_direction": "DESCENDING",
+        "geometry_source": "Copernicus Data Space OData Products.GeoFootprint (SRID 4326)",
+        "source_item_href": "https://stac.eodc.eu/api/v1/collections/SENTINEL1_GRD/items/S1B_IW_GRDH_1SDV_20210714T055740_20210714T055805_027786_0350E0"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "S1B_IW_GRDH_1SDV_20210714T055805_20210714T055830_027786_0350E0",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                5.280736,
+                50.340946
+              ],
+              [
+                5.772283,
+                51.833714
+              ],
+              [
+                1.942224,
+                52.249874
+              ],
+              [
+                1.572488,
+                50.754822
+              ],
+              [
+                5.280736,
+                50.340946
+              ]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "source_product_id": "S1B_IW_GRDH_1SDV_20210714T055805_20210714T055830_027786_0350E0",
+        "catalogue_product_name": "S1B_IW_GRDH_1SDV_20210714T055805_20210714T055830_027786_0350E0_6900.SAFE",
+        "product_type": "IW_GRDH_1S",
+        "acquisition_start_utc": "2021-07-14T05:58:05.160000Z",
+        "acquisition_end_utc": "2021-07-14T05:58:30.159000Z",
+        "satellite": "S1B",
+        "absolute_orbit": 27786,
+        "relative_orbit": 110,
+        "orbit_direction": "DESCENDING",
+        "geometry_source": "Copernicus Data Space OData Products.GeoFootprint (SRID 4326)",
+        "source_item_href": "https://stac.eodc.eu/api/v1/collections/SENTINEL1_GRD/items/S1B_IW_GRDH_1SDV_20210714T055805_20210714T055830_027786_0350E0"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "S1B_IW_GRDH_1SDV_20210714T055830_20210714T055855_027786_0350E0",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                4.81351,
+                48.846149
+              ],
+              [
+                5.280708,
+                50.340855
+              ],
+              [
+                1.574008,
+                50.754585
+              ],
+              [
+                1.218851,
+                49.258377
+              ],
+              [
+                4.81351,
+                48.846149
+              ]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "source_product_id": "S1B_IW_GRDH_1SDV_20210714T055830_20210714T055855_027786_0350E0",
+        "catalogue_product_name": "S1B_IW_GRDH_1SDV_20210714T055830_20210714T055855_027786_0350E0_D08A.SAFE",
+        "product_type": "IW_GRDH_1S",
+        "acquisition_start_utc": "2021-07-14T05:58:30.160000Z",
+        "acquisition_end_utc": "2021-07-14T05:58:55.159000Z",
+        "satellite": "S1B",
+        "absolute_orbit": 27786,
+        "relative_orbit": 110,
+        "orbit_direction": "DESCENDING",
+        "geometry_source": "Copernicus Data Space OData Products.GeoFootprint (SRID 4326)",
+        "source_item_href": "https://stac.eodc.eu/api/v1/collections/SENTINEL1_GRD/items/S1B_IW_GRDH_1SDV_20210714T055830_20210714T055855_027786_0350E0"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "S1B_IW_GRDH_1SDV_20210714T055855_20210714T055920_027786_0350E0",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                4.360958,
+                47.350471
+              ],
+              [
+                4.813482,
+                48.846062
+              ],
+              [
+                1.220324,
+                49.258141
+              ],
+              [
+                0.871065,
+                47.761517
+              ],
+              [
+                4.360958,
+                47.350471
+              ]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "source_product_id": "S1B_IW_GRDH_1SDV_20210714T055855_20210714T055920_027786_0350E0",
+        "catalogue_product_name": "S1B_IW_GRDH_1SDV_20210714T055855_20210714T055920_027786_0350E0_2649.SAFE",
+        "product_type": "IW_GRDH_1S",
+        "acquisition_start_utc": "2021-07-14T05:58:55.161000Z",
+        "acquisition_end_utc": "2021-07-14T05:59:20.159000Z",
+        "satellite": "S1B",
+        "absolute_orbit": 27786,
+        "relative_orbit": 110,
+        "orbit_direction": "DESCENDING",
+        "geometry_source": "Copernicus Data Space OData Products.GeoFootprint (SRID 4326)",
+        "source_item_href": "https://stac.eodc.eu/api/v1/collections/SENTINEL1_GRD/items/S1B_IW_GRDH_1SDV_20210714T055855_20210714T055920_027786_0350E0"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "S1B_IW_GRDH_1SDV_20210714T170707_20210714T170732_027793_03510C",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                9.239958,
+                47.652679
+              ],
+              [
+                12.684191,
+                48.05703
+              ],
+              [
+                12.327277,
+                49.553185
+              ],
+              [
+                8.780014,
+                49.147526
+              ],
+              [
+                9.239958,
+                47.652679
+              ]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "source_product_id": "S1B_IW_GRDH_1SDV_20210714T170707_20210714T170732_027793_03510C",
+        "catalogue_product_name": "S1B_IW_GRDH_1SDV_20210714T170707_20210714T170732_027793_03510C_AB21.SAFE",
+        "product_type": "IW_GRDH_1S",
+        "acquisition_start_utc": "2021-07-14T17:07:07.013000Z",
+        "acquisition_end_utc": "2021-07-14T17:07:32.011000Z",
+        "satellite": "S1B",
+        "absolute_orbit": 27793,
+        "relative_orbit": 117,
+        "orbit_direction": "ASCENDING",
+        "geometry_source": "Copernicus Data Space OData Products.GeoFootprint (SRID 4326)",
+        "source_item_href": "https://stac.eodc.eu/api/v1/collections/SENTINEL1_GRD/items/S1B_IW_GRDH_1SDV_20210714T170707_20210714T170732_027793_03510C"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "S1B_IW_GRDH_1SDV_20210714T170732_20210714T170757_027793_03510C",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                8.779986,
+                49.147614
+              ],
+              [
+                12.328759,
+                49.553421
+              ],
+              [
+                11.969114,
+                51.049507
+              ],
+              [
+                8.308583,
+                50.64204
+              ],
+              [
+                8.779986,
+                49.147614
+              ]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "source_product_id": "S1B_IW_GRDH_1SDV_20210714T170732_20210714T170757_027793_03510C",
+        "catalogue_product_name": "S1B_IW_GRDH_1SDV_20210714T170732_20210714T170757_027793_03510C_F777.SAFE",
+        "product_type": "IW_GRDH_1S",
+        "acquisition_start_utc": "2021-07-14T17:07:32.013000Z",
+        "acquisition_end_utc": "2021-07-14T17:07:57.011000Z",
+        "satellite": "S1B",
+        "absolute_orbit": 27793,
+        "relative_orbit": 117,
+        "orbit_direction": "ASCENDING",
+        "geometry_source": "Copernicus Data Space OData Products.GeoFootprint (SRID 4326)",
+        "source_item_href": "https://stac.eodc.eu/api/v1/collections/SENTINEL1_GRD/items/S1B_IW_GRDH_1SDV_20210714T170732_20210714T170757_027793_03510C"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "S1B_IW_GRDH_1SDV_20210714T170757_20210714T170822_027793_03510C",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                8.308555,
+                50.642132
+              ],
+              [
+                11.970503,
+                51.049732
+              ],
+              [
+                11.595443,
+                52.544621
+              ],
+              [
+                7.811962,
+                52.13456
+              ],
+              [
+                8.308555,
+                50.642132
+              ]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "source_product_id": "S1B_IW_GRDH_1SDV_20210714T170757_20210714T170822_027793_03510C",
+        "catalogue_product_name": "S1B_IW_GRDH_1SDV_20210714T170757_20210714T170822_027793_03510C_B380.SAFE",
+        "product_type": "IW_GRDH_1S",
+        "acquisition_start_utc": "2021-07-14T17:07:57.013000Z",
+        "acquisition_end_utc": "2021-07-14T17:08:22.011000Z",
+        "satellite": "S1B",
+        "absolute_orbit": 27793,
+        "relative_orbit": 117,
+        "orbit_direction": "ASCENDING",
+        "geometry_source": "Copernicus Data Space OData Products.GeoFootprint (SRID 4326)",
+        "source_item_href": "https://stac.eodc.eu/api/v1/collections/SENTINEL1_GRD/items/S1B_IW_GRDH_1SDV_20210714T170757_20210714T170822_027793_03510C"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "S1B_IW_GRDH_1SDV_20210714T170822_20210714T170847_027793_03510C",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                7.811932,
+                52.134647
+              ],
+              [
+                11.597023,
+                52.544857
+              ],
+              [
+                11.212235,
+                54.039192
+              ],
+              [
+                7.294709,
+                53.625885
+              ],
+              [
+                7.811932,
+                52.134647
+              ]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "source_product_id": "S1B_IW_GRDH_1SDV_20210714T170822_20210714T170847_027793_03510C",
+        "catalogue_product_name": "S1B_IW_GRDH_1SDV_20210714T170822_20210714T170847_027793_03510C_9099.SAFE",
+        "product_type": "IW_GRDH_1S",
+        "acquisition_start_utc": "2021-07-14T17:08:22.013000Z",
+        "acquisition_end_utc": "2021-07-14T17:08:47.011000Z",
+        "satellite": "S1B",
+        "absolute_orbit": 27793,
+        "relative_orbit": 117,
+        "orbit_direction": "ASCENDING",
+        "geometry_source": "Copernicus Data Space OData Products.GeoFootprint (SRID 4326)",
+        "source_item_href": "https://stac.eodc.eu/api/v1/collections/SENTINEL1_GRD/items/S1B_IW_GRDH_1SDV_20210714T170822_20210714T170847_027793_03510C"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "S1B_IW_GRDH_1SDV_20210714T170847_20210714T170900_027793_03510C",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                7.294677,
+                53.625973
+              ],
+              [
+                11.213721,
+                54.039417
+              ],
+              [
+                10.996445,
+                54.865242
+              ],
+              [
+                6.999064,
+                54.449787
+              ],
+              [
+                7.294677,
+                53.625973
+              ]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "source_product_id": "S1B_IW_GRDH_1SDV_20210714T170847_20210714T170900_027793_03510C",
+        "catalogue_product_name": "S1B_IW_GRDH_1SDV_20210714T170847_20210714T170900_027793_03510C_04F2.SAFE",
+        "product_type": "IW_GRDH_1S",
+        "acquisition_start_utc": "2021-07-14T17:08:47.013000Z",
+        "acquisition_end_utc": "2021-07-14T17:09:00.832000Z",
+        "satellite": "S1B",
+        "absolute_orbit": 27793,
+        "relative_orbit": 117,
+        "orbit_direction": "ASCENDING",
+        "geometry_source": "Copernicus Data Space OData Products.GeoFootprint (SRID 4326)",
+        "source_item_href": "https://stac.eodc.eu/api/v1/collections/SENTINEL1_GRD/items/S1B_IW_GRDH_1SDV_20210714T170847_20210714T170900_027793_03510C"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "S1B_IW_GRDH_1SDV_20210715T174755_20210715T174820_027808_03517A",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                -0.672163,
+                46.427551
+              ],
+              [
+                0.0,
+                46.5080967451
+              ],
+              [
+                2.700496,
+                46.831699
+              ],
+              [
+                2.357666,
+                48.32906
+              ],
+              [
+                0.0,
+                48.05397404903
+              ],
+              [
+                -1.111674,
+                47.924267
+              ],
+              [
+                -0.672163,
+                46.427551
+              ]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "source_product_id": "S1B_IW_GRDH_1SDV_20210715T174755_20210715T174820_027808_03517A",
+        "catalogue_product_name": "S1B_IW_GRDH_1SDV_20210715T174755_20210715T174820_027808_03517A_3888.SAFE",
+        "product_type": "IW_GRDH_1S",
+        "acquisition_start_utc": "2021-07-15T17:47:55.114000Z",
+        "acquisition_end_utc": "2021-07-15T17:48:20.112000Z",
+        "satellite": "S1B",
+        "absolute_orbit": 27808,
+        "relative_orbit": 132,
+        "orbit_direction": "ASCENDING",
+        "geometry_source": "Copernicus Data Space OData Products.GeoFootprint (SRID 4326)",
+        "source_item_href": "https://stac.eodc.eu/api/v1/collections/SENTINEL1_GRD/items/S1B_IW_GRDH_1SDV_20210715T174755_20210715T174820_027808_03517A"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "S1B_IW_GRDH_1SDV_20210715T174820_20210715T174845_027808_03517A",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                -1.111701,
+                47.924355
+              ],
+              [
+                -0.0,
+                48.054058799007
+              ],
+              [
+                2.359113,
+                48.3293
+              ],
+              [
+                2.006023,
+                49.82576
+              ],
+              [
+                -0.0,
+                49.597888092191
+              ],
+              [
+                -1.569575,
+                49.419594
+              ],
+              [
+                -1.111701,
+                47.924355
+              ]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "source_product_id": "S1B_IW_GRDH_1SDV_20210715T174820_20210715T174845_027808_03517A",
+        "catalogue_product_name": "S1B_IW_GRDH_1SDV_20210715T174820_20210715T174845_027808_03517A_0112.SAFE",
+        "product_type": "IW_GRDH_1S",
+        "acquisition_start_utc": "2021-07-15T17:48:20.114000Z",
+        "acquisition_end_utc": "2021-07-15T17:48:45.112000Z",
+        "satellite": "S1B",
+        "absolute_orbit": 27808,
+        "relative_orbit": 132,
+        "orbit_direction": "ASCENDING",
+        "geometry_source": "Copernicus Data Space OData Products.GeoFootprint (SRID 4326)",
+        "source_item_href": "https://stac.eodc.eu/api/v1/collections/SENTINEL1_GRD/items/S1B_IW_GRDH_1SDV_20210715T174820_20210715T174845_027808_03517A"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "S1B_IW_GRDH_1SDV_20210715T174845_20210715T174910_027808_03517A",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                -1.569602,
+                49.419685
+              ],
+              [
+                0.0,
+                49.597972122345
+              ],
+              [
+                2.007377,
+                49.825985
+              ],
+              [
+                1.648996,
+                51.322113
+              ],
+              [
+                0.0,
+                51.139837640166
+              ],
+              [
+                -2.041699,
+                50.914154
+              ],
+              [
+                -1.569602,
+                49.419685
+              ]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "source_product_id": "S1B_IW_GRDH_1SDV_20210715T174845_20210715T174910_027808_03517A",
+        "catalogue_product_name": "S1B_IW_GRDH_1SDV_20210715T174845_20210715T174910_027808_03517A_EA3A.SAFE",
+        "product_type": "IW_GRDH_1S",
+        "acquisition_start_utc": "2021-07-15T17:48:45.114000Z",
+        "acquisition_end_utc": "2021-07-15T17:49:10.112000Z",
+        "satellite": "S1B",
+        "absolute_orbit": 27808,
+        "relative_orbit": 132,
+        "orbit_direction": "ASCENDING",
+        "geometry_source": "Copernicus Data Space OData Products.GeoFootprint (SRID 4326)",
+        "source_item_href": "https://stac.eodc.eu/api/v1/collections/SENTINEL1_GRD/items/S1B_IW_GRDH_1SDV_20210715T174845_20210715T174910_027808_03517A"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "S1B_IW_GRDH_1SDV_20210715T174910_20210715T174935_027808_03517A",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                -2.041728,
+                50.914246
+              ],
+              [
+                0.0,
+                51.139917015675
+              ],
+              [
+                1.650393,
+                51.322334
+              ],
+              [
+                1.279898,
+                52.81757
+              ],
+              [
+                0.0,
+                52.679900145262
+              ],
+              [
+                -2.535935,
+                52.407127
+              ],
+              [
+                -2.041728,
+                50.914246
+              ]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "source_product_id": "S1B_IW_GRDH_1SDV_20210715T174910_20210715T174935_027808_03517A",
+        "catalogue_product_name": "S1B_IW_GRDH_1SDV_20210715T174910_20210715T174935_027808_03517A_8726.SAFE",
+        "product_type": "IW_GRDH_1S",
+        "acquisition_start_utc": "2021-07-15T17:49:10.114000Z",
+        "acquisition_end_utc": "2021-07-15T17:49:35.112000Z",
+        "satellite": "S1B",
+        "absolute_orbit": 27808,
+        "relative_orbit": 132,
+        "orbit_direction": "ASCENDING",
+        "geometry_source": "Copernicus Data Space OData Products.GeoFootprint (SRID 4326)",
+        "source_item_href": "https://stac.eodc.eu/api/v1/collections/SENTINEL1_GRD/items/S1B_IW_GRDH_1SDV_20210715T174910_20210715T174935_027808_03517A"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "S1B_IW_GRDH_1SDV_20210715T174935_20210715T175000_027808_03517A",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                -2.535966,
+                52.407219
+              ],
+              [
+                -0.0,
+                52.679975239967
+              ],
+              [
+                1.281489,
+                52.817806
+              ],
+              [
+                0.899044,
+                54.312271
+              ],
+              [
+                0.0,
+                54.218175591764
+              ],
+              [
+                -3.053331,
+                53.898609
+              ],
+              [
+                -2.535966,
+                52.407219
+              ]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "source_product_id": "S1B_IW_GRDH_1SDV_20210715T174935_20210715T175000_027808_03517A",
+        "catalogue_product_name": "S1B_IW_GRDH_1SDV_20210715T174935_20210715T175000_027808_03517A_CEF3.SAFE",
+        "product_type": "IW_GRDH_1S",
+        "acquisition_start_utc": "2021-07-15T17:49:35.114000Z",
+        "acquisition_end_utc": "2021-07-15T17:50:00.112000Z",
+        "satellite": "S1B",
+        "absolute_orbit": 27808,
+        "relative_orbit": 132,
+        "orbit_direction": "ASCENDING",
+        "geometry_source": "Copernicus Data Space OData Products.GeoFootprint (SRID 4326)",
+        "source_item_href": "https://stac.eodc.eu/api/v1/collections/SENTINEL1_GRD/items/S1B_IW_GRDH_1SDV_20210715T174935_20210715T175000_027808_03517A"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "S1B_IW_GRDH_1SDV_20210716T054037_20210716T054102_027815_0351B0",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                10.624618,
+                53.96862
+              ],
+              [
+                11.172349,
+                55.457951
+              ],
+              [
+                6.991658,
+                55.883087
+              ],
+              [
+                6.594573,
+                54.389706
+              ],
+              [
+                10.624618,
+                53.96862
+              ]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "source_product_id": "S1B_IW_GRDH_1SDV_20210716T054037_20210716T054102_027815_0351B0",
+        "catalogue_product_name": "S1B_IW_GRDH_1SDV_20210716T054037_20210716T054102_027815_0351B0_E546.SAFE",
+        "product_type": "IW_GRDH_1S",
+        "acquisition_start_utc": "2021-07-16T05:40:37.085000Z",
+        "acquisition_end_utc": "2021-07-16T05:41:02.082000Z",
+        "satellite": "S1B",
+        "absolute_orbit": 27815,
+        "relative_orbit": 139,
+        "orbit_direction": "DESCENDING",
+        "geometry_source": "Copernicus Data Space OData Products.GeoFootprint (SRID 4326)",
+        "source_item_href": "https://stac.eodc.eu/api/v1/collections/SENTINEL1_GRD/items/S1B_IW_GRDH_1SDV_20210716T054037_20210716T054102_027815_0351B0"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "S1B_IW_GRDH_1SDV_20210716T054102_20210716T054127_027815_0351B0",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                10.103587,
+                52.477455
+              ],
+              [
+                10.624585,
+                53.968529
+              ],
+              [
+                6.596073,
+                54.389484
+              ],
+              [
+                6.212903,
+                52.895199
+              ],
+              [
+                10.103587,
+                52.477455
+              ]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "source_product_id": "S1B_IW_GRDH_1SDV_20210716T054102_20210716T054127_027815_0351B0",
+        "catalogue_product_name": "S1B_IW_GRDH_1SDV_20210716T054102_20210716T054127_027815_0351B0_E4FA.SAFE",
+        "product_type": "IW_GRDH_1S",
+        "acquisition_start_utc": "2021-07-16T05:41:02.084000Z",
+        "acquisition_end_utc": "2021-07-16T05:41:27.083000Z",
+        "satellite": "S1B",
+        "absolute_orbit": 27815,
+        "relative_orbit": 139,
+        "orbit_direction": "DESCENDING",
+        "geometry_source": "Copernicus Data Space OData Products.GeoFootprint (SRID 4326)",
+        "source_item_href": "https://stac.eodc.eu/api/v1/collections/SENTINEL1_GRD/items/S1B_IW_GRDH_1SDV_20210716T054102_20210716T054127_027815_0351B0"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "S1B_IW_GRDH_1SDV_20210716T054127_20210716T054152_027815_0351B0",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                9.5978,
+                50.985825
+              ],
+              [
+                10.103557,
+                52.477364
+              ],
+              [
+                6.214351,
+                52.894978
+              ],
+              [
+                5.835085,
+                51.400684
+              ],
+              [
+                9.5978,
+                50.985825
+              ]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "source_product_id": "S1B_IW_GRDH_1SDV_20210716T054127_20210716T054152_027815_0351B0",
+        "catalogue_product_name": "S1B_IW_GRDH_1SDV_20210716T054127_20210716T054152_027815_0351B0_37E7.SAFE",
+        "product_type": "IW_GRDH_1S",
+        "acquisition_start_utc": "2021-07-16T05:41:27.084000Z",
+        "acquisition_end_utc": "2021-07-16T05:41:52.083000Z",
+        "satellite": "S1B",
+        "absolute_orbit": 27815,
+        "relative_orbit": 139,
+        "orbit_direction": "DESCENDING",
+        "geometry_source": "Copernicus Data Space OData Products.GeoFootprint (SRID 4326)",
+        "source_item_href": "https://stac.eodc.eu/api/v1/collections/SENTINEL1_GRD/items/S1B_IW_GRDH_1SDV_20210716T054127_20210716T054152_027815_0351B0"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "S1B_IW_GRDH_1SDV_20210716T054152_20210716T054217_027815_0351B0",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                9.125757,
+                49.491257
+              ],
+              [
+                9.597774,
+                50.985733
+              ],
+              [
+                5.836628,
+                51.400448
+              ],
+              [
+                5.480758,
+                49.904331
+              ],
+              [
+                9.125757,
+                49.491257
+              ]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "source_product_id": "S1B_IW_GRDH_1SDV_20210716T054152_20210716T054217_027815_0351B0",
+        "catalogue_product_name": "S1B_IW_GRDH_1SDV_20210716T054152_20210716T054217_027815_0351B0_7AC8.SAFE",
+        "product_type": "IW_GRDH_1S",
+        "acquisition_start_utc": "2021-07-16T05:41:52.085000Z",
+        "acquisition_end_utc": "2021-07-16T05:42:17.082000Z",
+        "satellite": "S1B",
+        "absolute_orbit": 27815,
+        "relative_orbit": 139,
+        "orbit_direction": "DESCENDING",
+        "geometry_source": "Copernicus Data Space OData Products.GeoFootprint (SRID 4326)",
+        "source_item_href": "https://stac.eodc.eu/api/v1/collections/SENTINEL1_GRD/items/S1B_IW_GRDH_1SDV_20210716T054152_20210716T054217_027815_0351B0"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "S1B_IW_GRDH_1SDV_20210716T054217_20210716T054242_027815_0351B0",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                8.661607,
+                47.996666
+              ],
+              [
+                9.125729,
+                49.491165
+              ],
+              [
+                5.482251,
+                49.904095
+              ],
+              [
+                5.125216,
+                48.40818
+              ],
+              [
+                8.661607,
+                47.996666
+              ]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "source_product_id": "S1B_IW_GRDH_1SDV_20210716T054217_20210716T054242_027815_0351B0",
+        "catalogue_product_name": "S1B_IW_GRDH_1SDV_20210716T054217_20210716T054242_027815_0351B0_A1FE.SAFE",
+        "product_type": "IW_GRDH_1S",
+        "acquisition_start_utc": "2021-07-16T05:42:17.084000Z",
+        "acquisition_end_utc": "2021-07-16T05:42:42.083000Z",
+        "satellite": "S1B",
+        "absolute_orbit": 27815,
+        "relative_orbit": 139,
+        "orbit_direction": "DESCENDING",
+        "geometry_source": "Copernicus Data Space OData Products.GeoFootprint (SRID 4326)",
+        "source_item_href": "https://stac.eodc.eu/api/v1/collections/SENTINEL1_GRD/items/S1B_IW_GRDH_1SDV_20210716T054217_20210716T054242_027815_0351B0"
+      }
+    }
+  ]
+}

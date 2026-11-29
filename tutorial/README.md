@@ -1,6 +1,6 @@
 # CaMa-Flood v5 Tutorials
 
-Each tutorial is a reproducible model experiment paired with an educational manual. Its specifications define the scientific workflow and the intended learning; the manual guides learners through the executable materials and helps them check their progress. Operational success is not, by itself, scientific validation.
+Each tutorial is a reproducible model experiment paired with an educational manual. The tutorial directory's `README.md` is the complete learner manual; its specifications define the scientific workflow and intended learning. The manual guides learners through the executable materials and helps them check their progress. Operational success is not, by itself, scientific validation.
 
 This is the primary learning environment for general CaMa-Flood users. The repository's [`gosh_test/`](../gosh_test/) directory is for developers who need to run model examples and perform operational checks; tutorials should not depend on outputs created there.
 
@@ -50,7 +50,7 @@ one tutorial per row.
 
 ### 6. Developer references and learner packages
 
-The [development and distribution design](../docs/development_and_distribution_design.md) separates the GitHub developer environment, Package Additional Data and generated user package. The learner-file selections below are an educational package profile, not instructions to remove developer references or research history from Git. V5 package assembly is still planned.
+The [development and distribution design](../docs/development_and_distribution_design.md) separates the GitHub developer environment, Package Additional Data and generated beta package. The beta Package Builder is implemented; the learner-file selections below are a separate educational profile, not instructions to remove developer references or research history from Git.
 
 Keep complete runnable reference solutions and developer records in each
 tutorial's `design/` directory. Keep figures used as examples under
@@ -60,18 +60,22 @@ without generated images in a learner package. A learner package excludes
 and other completed learner artifacts. It includes starting materials,
 required shared inputs, manuals, approved reference figures, and an empty
 generated-output location where appropriate. A GitHub checkout is a developer
-repository, not automatically a prepared learner package. There is currently
-no tutorial package assembler; the v4-oriented `doc/make_package.sh` is not a
-tutorial packager. Until a suitable tutorial package workflow exists, stage
-and inspect the intended learner files explicitly rather than treating a
-repository ZIP as the package.
+repository, not automatically a prepared learner package. The general beta
+assembler does not apply this learner-specific file profile, and there is no
+dedicated tutorial learner-package assembler. The v4-oriented
+`doc/make_package.sh` is not a tutorial packager; stage and inspect learner
+files explicitly rather than treating a repository ZIP or the general beta
+package as a prepared tutorial package.
 
 ## Available Tutorials
 
 | Tutorial | Learning objective | Manual |
 | --- | --- | --- |
-| [Tutorial01 — Get Started](tutorial01-get_started/tutorial_design.md) | Navigate the v5 repository, locate GOSH inputs, build and run a short Mekong example, and find its outputs. | [Beginner manual](tutorial01-get_started/manual_tutorial01-get_started.md) |
-| [Tutorial02 — Mekong NetCDF four-experiment comparison](tutorial02-mekong_netcdf_4exp/tutorial_design.md) | Run annual NetCDF experiments and compare model configurations through hydrograph and spatial output analyses. | Manual not yet prepared. |
+| [Tutorial01 — Get Started](tutorial01-get_started/tutorial_design.md) | Navigate the v5 repository, locate GOSH inputs, build and run a short Mekong example, and find its outputs. | [Beginner manual](tutorial01-get_started/README.md) |
+| [Tutorial02 — Mekong NetCDF four-experiment comparison](tutorial02-mekong_netcdf_4exp/tutorial_design.md) | Run annual NetCDF experiments and compare model configurations through hydrograph and spatial output analyses; the maintainer reports the intended workflow was operationally exercised for β02. | Manual not yet prepared. |
+
+Tutorial11 and Guide01 are advanced workflows under active development and are
+outside the β02 acceptance scope.
 
 ## Contributor learning resource
 
@@ -92,7 +96,7 @@ validated Tutorial03 package.
 | [`how_to_develop_tutorials.md`](how_to_develop_tutorials.md) | Human-facing development and review workflow. |
 | [`agent_tutorial_development.md`](agent_tutorial_development.md), [`agent_manual_authoring.md`](agent_manual_authoring.md) | Reusable AI instructions for executable tutorials and learner manuals. |
 | `<tutorial>/tutorial_design.md`, `<tutorial>/design/manual_design.md` | Tutorial-specific experiment and educational design, including required learner actions and completion criteria. |
-| `<tutorial>/manual_*.md` | Learner-facing guide to performing the experiment and checking its learning goals. |
+| `<tutorial>/README.md` | Complete learner-facing manual for performing the experiment and checking its learning goals. |
 | [`tutorial_requirements.csv`](tutorial_requirements.csv) | One-row-per-tutorial summary and design review of learner objectives, required operations, provided materials, intentionally absent artifacts, learner results, and compliance checks. It is a review aid, not a replacement for the individual specifications. |
 
 The registry columns group as follows:

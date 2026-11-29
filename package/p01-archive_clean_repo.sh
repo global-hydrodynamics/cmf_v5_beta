@@ -6,7 +6,7 @@ set -euo pipefail
 # User settings
 # ============================================================
 
-VER="v5b01_$(date +%Y%m%d)"  # Local execution date; a fixed version is also allowed.
+VER="v5b02_$(date +%Y%m%d)"  # Local execution date; a fixed version is also allowed.
 
 # Output: package/repo_clean_${VER}/
 

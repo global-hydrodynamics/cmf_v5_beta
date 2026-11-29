@@ -1,6 +1,6 @@
 # CaMa-Flood v5 model source and simulation workflow modernization
 
-> Current naming: simulation dimension descriptors are `diminfo_<TAG>.txt`, paired with `inpmat_<TAG>.bin`; historical milestone/inventory spellings below are preserved. See [the maintained metadata specification](../variable_table/map_metadata_spec.md#diminfo_rofftagtxt--simulation-dimension-information).
+> Current naming: simulation dimension descriptors are `diminfo_<TAG>.nml`, paired with `inpmat_<TAG>.bin`; historical milestone/inventory spellings below are preserved. See [the maintained metadata specification](../variable_table/map_metadata_spec.md#diminfo_rofftagtxt--simulation-dimension-information).
 
 > Migration note (2026-11-15): Historical branch names, v4 Issue/PR references and dated approvals below are preserved evidence, not current branch assignments. Current v5 development uses cmf_v5_beta/main, src_main/, config/, gosh_test/ and tools/; old root model/build/run files are under legacy/. See [current status](dev_status.md) and [the migration audit](migration_consistency_audit.md).
 
@@ -9,7 +9,7 @@
 Current repository forcing is `inp/repo-mek_1deg_bin/` (January–February 2000,
 monthly files containing daily records) and `inp/repo-mek_1deg/` (annual NetCDF,
 1979–2010). Both use the current `repo-mek_1deg` Input Matrix tag:
-`map/mekong_15min/diminfo_repo-mek_1deg.txt` and
+`map/mekong_15min/diminfo_repo-mek_1deg.nml` and
 `map/mekong_15min/inpmat_repo-mek_1deg.bin`. The pair was renamed from the old
 tag without changing the runoff grid or matrix values. Current workflows use
 the shared `src_main/MAIN_cmf` executable, with NetCDF enabled when required.
@@ -91,7 +91,7 @@ The first v5 model run uses the committed Mekong map and runoff sample:
 - Outputs: daily binary `outflw`, `storge`, `sfcelv`, and `flddph`; bifurcation `pthflw`; final restart.
 - Run directory: ignored `out/mek01-default_run/`.
 
-The map-local [`mek03-generate_inpmat-mek1deg.sh`](../map/mekong_15min/script_params/mek03-generate_inpmat-mek1deg.sh) generated `inpdim_test-mek_1deg.txt` and `inpmat_test-mek_1deg.bin` with the existing `param_inpmat_generate` utility. The descriptor records 80 × 120 map cells, 10 floodplain layers, a 20 × 30 runoff grid, maximum input count 4, and bounds 90–110°E / 5–35°N. The binary matrix is 460,800 bytes: 12 32-bit direct-access records (four x-index, four y-index, four overlap-area records). Both products are retained with the GitHub-tracked Mekong sample.
+The historical map-local `mek03-generate_inpmat-mek1deg.sh` generated `inpdim_test-mek_1deg.txt` and `inpmat_test-mek_1deg.bin` with the existing `param_inpmat_generate` utility. The descriptor records 80 × 120 map cells, 10 floodplain layers, a 20 × 30 runoff grid, maximum input count 4, and bounds 90–110°E / 5–35°N. The binary matrix is 460,800 bytes: 12 32-bit direct-access records (four x-index, four y-index, four overlap-area records). Both products are retained with the GitHub-tracked Mekong sample.
 
 [`gosh_test/mek01-default_run.sh`](../gosh_test/mek01-default_run.sh) writes the namelist and runs `src_main/MAIN_cmf` from the experiment directory. The successful model log reports the requested dimensions and interval, reads the binary matrix and all 366 runoff files from `Roff____20000101.one` through `Roff____20001231.one`, and reports `LPTHOUT=T`. `cmf_ctrl_maps_mod.F90` reads the configured bifurcation table when that flag is true. The source namelist initializer remains false; this sample explicitly enables bifurcation as the maintainer directed. No Fortran algorithm or model default was changed.
 
@@ -105,7 +105,7 @@ A subsequent run used four OpenMP threads and exercised the script's runtime sum
 
 ### Binary output CTLs
 
-The standalone standard-library tool [`tools/generate_output_ctl.py`](../tools/generate_output_ctl.py) now reads the run namelist, the referenced map's `params.txt`, and [`variable_table/output_variables.csv`](../variable_table/output_variables.csv). `mek01-default_run.sh` invokes it in `planned` mode before model execution when binary output is selected. `existing` mode can describe complete records currently present and reports incomplete files; it does not alter binary data. Synthetic checks cover the 40-day month boundary, leap-year record count, partial records, and malformed file sizes. No live GrADS application or model simulation was used to validate the generated descriptor. Vector, NetCDF, uncertain-registry, and special-dimension outputs remain unsupported; combined multi-year CTLs are deferred. See [`tools/README.md`](../tools/README.md).
+The standalone standard-library tool [`tools/scripts/generate_output_ctl.py`](../tools/scripts/generate_output_ctl.py) reads the run namelist, the referenced map's `params.txt`, and [`variable_table/output_variables.csv`](../variable_table/output_variables.csv). `mek01-default_run.sh` invokes it in `planned` mode before model execution when binary output is selected. `existing` mode can describe complete records currently present and reports incomplete files; it does not alter binary data. Synthetic checks cover the 40-day month boundary, leap-year record count, partial records, and malformed file sizes. No live GrADS application or model simulation was used to validate the generated descriptor. Vector, NetCDF, uncertain-registry, and special-dimension outputs remain unsupported; combined multi-year CTLs are deferred. See [`tools/README.md`](../tools/README.md).
 
 ## Incremental feature migration order
 

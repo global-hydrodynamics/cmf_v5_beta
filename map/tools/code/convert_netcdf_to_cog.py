@@ -45,6 +45,16 @@ class Unsupported(ValueError):
     """A registered product cannot be represented without changing its contract."""
 
 
+def excluded_input_reason(source):
+    if source.name in EXCLUDED_INPUTS:
+        return EXCLUDED_INPUTS[source.name]
+    if source.name.startswith('inpmat_'):
+        return 'input-grid mapping matrix; not a geographic raster'
+    if source.stem in {'subbsn-sample', 'subcol-sample'}:
+        return 'sample Binary-to-NetCDF variant; not a registered map raster'
+    return ''
+
+
 @dataclass
 class Task:
     source: Path
@@ -73,7 +83,7 @@ def resolve_resolutions(map_dir, requested):
     """Choose the first available standard NetCDF directory, coarse to fine."""
     if requested == ['auto']:
         selected = next((tag for tag in ('1min', '30sec', '15sec')
-                         if (map_dir / f'{tag}_nc').is_dir()), None)
+                         if (map_dir / tag / 'location.csv').is_file()), None)
         resolutions = ['base', selected] if selected else ['base']
         print('AUTO resolutions: ' + ' '.join(resolutions))
         return resolutions
@@ -90,7 +100,7 @@ def rows_for_base_variant(source, groups):
     guess it from suffixes or infer a choice among multi-variable/alias groups.
     Metadata only is opened here. Full storage/geometry checks remain in inspect.
     """
-    standard = base.standard_binary_filename(source.stem + '.bin')[:-4]
+    standard = Path(base.standard_binary_filename(source.stem + '.bin')).stem
     if standard != source.stem:
         return groups.get(standard, [])
     if source.stem.startswith('mpireg-'):
@@ -120,15 +130,15 @@ def plan(map_dir, resolutions, variables, registry):
         if resolution == 'base':
             groups = {}
             for row in rows:
-                for filename in row['binary_filename'].split(';'):
+                if row.get('product_kind') not in {'binary_map', 'binary_mult'}:
+                    continue
+                for filename in row['filename'].split(';'):
                     filename = filename.strip()
-                    if '/' not in filename and filename.endswith('.bin') and '<' not in filename:
-                        groups.setdefault(filename[:-4], []).append(row)
-            directory = map_dir / 'netcdf'
-            if not directory.is_dir():
-                print(f'SKIP missing NetCDF directory: {directory}')
-                continue
-            geometry = base_geometry(map_dir / 'params.txt')
+                    if (not filename.startswith('inpmat_') and '/' not in filename
+                            and filename.endswith('.nc') and '<' not in filename):
+                        groups.setdefault(Path(filename).stem, []).append(row)
+            directory = map_dir
+            geometry = base_geometry(map_dir)
             matched = set()
             for stem, selected in groups.items():
                 if requested is not None and stem not in requested:
@@ -140,7 +150,11 @@ def plan(map_dir, resolutions, variables, registry):
                                    if base.standard_binary_filename(source.stem + '.bin') == 'mpireg.bin')
                 sources = sorted(sources)
                 if not sources:
-                    print(f'SKIP missing registered NetCDF: {directory / (stem + ".nc")}')
+                    registered_path = directory / (stem + '.nc')
+                    if any(char in stem for char in '*?[]'):
+                        print(f'SKIP no NetCDF files match registered pattern: {registered_path}')
+                    else:
+                        print(f'SKIP missing registered NetCDF: {registered_path}')
                 for source in sources:
                     if source in matched:
                         continue
@@ -150,23 +164,23 @@ def plan(map_dir, resolutions, variables, registry):
             # Known non-target tables/containers are normal skips, not failed conversions.
             for source in sorted(directory.glob('*.nc')):
                 if source not in matched and (requested is None or source.stem in requested):
-                    reason = EXCLUDED_INPUTS.get(source.name, '')
+                    reason = excluded_input_reason(source)
                     selected = [] if reason else rows_for_base_variant(source, groups)
                     if reason or selected:
                         found.add(source.stem)
                     tasks.append(Task(source, map_dir / 'COG' / source.with_suffix('.tif').name,
                                       selected, geometry, skip_reason=reason))
         else:
-            directory = map_dir / f'{resolution}_nc'
+            directory = map_dir / resolution
             if not directory.is_dir():
                 print(f'SKIP missing NetCDF directory: {directory}')
                 continue
             products = hires.registered_variables(rows)
             selected_products = products if requested is None else [x for x in products if x in requested]
             found.update(selected_products)
-            for area in hires.read_location(directory / 'location.txt'):
+            for area in hires.read_location(directory / 'location.csv'):
                 if Path(str(area['carea'])).name != area['carea'] or area['carea'] in ('.', '..'):
-                    raise ValueError('location.txt carea must be a filename component')
+                    raise ValueError('location.csv carea must be a filename component')
                 for product in selected_products:
                     source = directory / f'{area["carea"]}.{product}.nc'
                     if not source.is_file():
@@ -194,7 +208,10 @@ def axis(ds, candidates, size, origin, step):
     units = str(getattr(var, 'units', '')).lower()
     allowed = ('degrees_east', 'degree_east', 'degrees_e', 'degree_e') if candidates[0] == 'lon' else (
         'degrees_north', 'degree_north', 'degrees_n', 'degree_n')
-    if units not in allowed:
+    # Some legacy auxiliary rasters have coordinate vectors without CF units.
+    # Their values are still accepted only if every center matches the
+    # authoritative map geometry below; an explicit incompatible unit fails.
+    if units and units not in allowed:
         raise Unsupported(f'{name}: expected geographic degree coordinate units')
     first, last = float(var[0]), float(var[-1])
     reverse = size > 1 and (last - first) * step < 0
@@ -210,7 +227,7 @@ def axis(ds, candidates, size, origin, step):
         expected = origin + (logical + .5) * step
         regular = (last if reverse else first) + logical * actual_step
         if not np.all(np.isfinite(values)) or not np.allclose(values, expected, rtol=0, atol=tolerance):
-            raise Unsupported(f'{name}: coordinates conflict with params.txt/location.txt')
+            raise Unsupported(f'{name}: coordinates conflict with map/location metadata')
         if not np.allclose(values, regular, rtol=0, atol=max(abs(step) * 1e-6, tolerance / 4)):
             raise Unsupported(f'{name}: irregular coordinate grid cannot use an affine GeoTIFF')
     edge = (last if reverse else first) - actual_step / 2
@@ -238,6 +255,31 @@ def nodata_value(var, row):
     return cast[0].item()
 
 
+def registered_source_variable(ds, task, row):
+    """Resolve the stored NetCDF variable without confusing it with its file name."""
+    registered_name = (row.get('netcdf_variable') or '').strip()
+    if ':' in registered_name:
+        name = registered_name.rsplit(':', 1)[1].strip()
+    elif registered_name and registered_name not in ('not_applicable', 'optional MPI runtime'):
+        name = registered_name
+    else:
+        name = row['name']
+    if name in ds.variables:
+        return name
+
+    # Older map NetCDF files sometimes name a single raster after the file
+    # (for example, nxtdst_grid.nc contains nxtdst_grid), while the registry's
+    # canonical map variable is nxtdst. Accept only an exact registered file
+    # and a matching, unambiguous spatial variable.
+    filenames = {Path(value.strip()).name for value in (row.get('filename') or '').split(';')}
+    if (len(task.rows) == 1
+            and task.source.name in filenames and task.source.stem in ds.variables):
+        var = ds[task.source.stem]
+        if len(var.dimensions) >= 2:
+            return task.source.stem
+    return name
+
+
 def inspect(ds, task):
     """Resolve registered planes before allocating buffers; never silently drop a variable."""
     if not task.rows:
@@ -248,13 +290,13 @@ def inspect(ds, task):
     transform = from_origin(west, north, dx, -dy)
     tolerance = max(2e-5, g['resolution'] * 1e-3)
     if abs((west + g['nx'] * dx) - g['east']) > tolerance or abs((north + g['ny'] * dy) - g['south']) > tolerance:
-        raise Unsupported('NetCDF edges conflict with params.txt/location.txt bounds')
+        raise Unsupported('NetCDF edges conflict with map/location metadata bounds')
     rows = sorted(task.rows, key=lambda r: int(r['record_index'] or 1))
     bands, dtypes, fills, names = [], set(), [], set()
     for row in rows:
         if row['dimensions'] not in ('NX,NY', 'NX,NY,NLFP', 'NX_HIRES,NY_HIRES'):
             raise Unsupported(f'{row["name"]}: unsupported registered dimensions {row["dimensions"]}')
-        name = row['name']
+        name = registered_source_variable(ds, task, row)
         if name not in ds.variables and name in ('nextx_noedge', 'nexty_noedge'):
             name = name.replace('_noedge', '')
         if name not in ds.variables and name in ('catmxx', 'catmyy'):
@@ -351,7 +393,7 @@ def verify(ds, path, bands, dtype, fill, transform, axes, nx, ny, edge, levels):
                     raise ValueError(f'{band.name}: NoData mask differs at {window}')
 
 
-def convert(task, blocksize=512, compression='DEFLATE', overviews=(2, 4, 8, 16, 32), force=False):
+def convert(task, blocksize=512, compression='DEFLATE', overviews=(2, 4, 8, 16, 32), force=True):
     """Stage tiled TIFF/overviews then COG, verify every native block, atomically publish."""
     if task.skip_reason:
         return f'SKIP excluded input: {task.source} ({task.skip_reason})'
@@ -410,7 +452,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--map-dir', type=Path)
     parser.add_argument('--resolutions', default='auto',
-                        help='auto: base plus first available 1min_nc, 30sec_nc, 15sec_nc; '
+                        help='auto: base plus first available 1min, 30sec, 15sec; '
                              'or explicit tags, e.g. "base 1min"')
     parser.add_argument('--variables', default='all', help='registered or resolved variant file stems separated by spaces; mpireg selects its numbered family')
     parser.add_argument('--registry', type=Path, default=DEFAULT_REGISTRY)
@@ -418,7 +460,9 @@ def main(argv=None):
     parser.add_argument('--compression', choices=['DEFLATE', 'LZW', 'ZSTD', 'NONE'], default='DEFLATE')
     parser.add_argument('--overviews', default='2 4 8 16 32')
     parser.add_argument('--jobs', type=int, default=4)
-    parser.add_argument('--force', action='store_true')
+    parser.add_argument('--force', action='store_true', default=True, help=argparse.SUPPRESS)
+    parser.add_argument('--no-overwrite', dest='force', action='store_false',
+                        help='keep existing COG outputs')
     args = parser.parse_args(argv)
     try:
         levels = [int(n) for n in args.overviews.split()]

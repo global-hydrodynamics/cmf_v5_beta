@@ -1,0 +1,28 @@
+#!/bin/sh
+# Write the registered base-map Binary conversion list in this directory.
+# Run from this map's script_format_conv/ directory.
+set -eu
+
+# CaMa-Flood general setting (check CMF root, import CMF common shell functions)
+PYTHON_CMD="python3"
+: "${CMF_V50_ROOT:?CMF_V50_ROOT is not set. Run s00-configure_cama_root.sh first.}"
+. "$CMF_V50_ROOT/tools/cmf_shell_functions.sh"
+
+# ----------------------------------------------------------------------
+# User settings
+# ----------------------------------------------------------------------
+OUTPUT="bin2nc_list.txt"
+
+# ----------------------------------------------------------------------
+# User settings end here. Program paths and processing steps follow.
+# ----------------------------------------------------------------------
+CODE_DIR="$CMF_V50_ROOT/map/tools/code"
+REGISTRY="$CMF_V50_ROOT/variable_table/map_variables.csv"
+
+cmf_check_init "List registered Binary map inputs"
+
+cmf_check_step 1 1 "Create the local Binary-to-NetCDF conversion list"
+"$PYTHON_CMD" "$CODE_DIR/list_map_conversion_sources.py" \
+    --map-dir .. --format binary --output "$OUTPUT"
+
+cmf_check_success

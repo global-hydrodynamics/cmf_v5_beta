@@ -9,6 +9,11 @@ Use this Skill for CaMa-Flood v5 development planning, Codex handoffs, and
 direct implementation. Its job is to find and apply the right project rules,
 not to create a second policy.
 
+For tasks explicitly designated L0, apply the repository-root
+[`AGENTS.md` L0 rule](../../../AGENTS.md#explicit-l0--local-fix--user-validation)
+and the `large-model-refactoring` Skill: keep the fix local, leave functional
+validation to the user, and do not add tests or fixtures.
+
 ## Find current authority first
 
 1. Read the repository-root `AGENTS.md`. It controls repository boundaries,
@@ -34,6 +39,7 @@ component rather than expanding into a repository-wide audit.
 
 | Work | Read and apply |
 | --- | --- |
+| Python development across components | `docs/python_design.md` and relevant `docs/python_style.md` sections, plus the owning component guidance below. For a dedicated formatting pass, use Style and the target file; consult Design only for a concrete semantic issue. |
 | Model Fortran in `src_main/` | `src_main/AGENTS.md`, `FORTRAN_DESIGN.md`, and the relevant `FORTRAN_STYLE.md` sections. Preserve scientific and runtime contracts. |
 | Map or runoff preprocessing | `map/AGENTS.md` or `inp/AGENTS.md`, shared preprocessing conventions, relevant metadata/NetCDF contracts and component README. |
 | GOSH sample workflow | `gosh_test/AGENTS.md` and README. Treat its style notes as working recommendations; retain experiment settings and behavior. |

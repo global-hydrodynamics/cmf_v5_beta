@@ -4,7 +4,7 @@ For maintained code and workflow changes, see the [shared preprocessing code con
 
 The `inp/` directory contains tools for preparing runoff forcing used by CaMa-Flood. Runoff supplies water per unit land area over time; CaMa-Flood converts it to a flow rate for routing through the river network. The GitHub repository includes an ERA5-Land download and conversion workflow with global two-day and Japan hourly examples. Distribution packages also include sample forcing for selected `gosh/` runs. Obtain or prepare additional forcing when the chosen experiment requires data beyond those supplied with the package.
 
-The GitHub repository also tracks the Binary `repo-mek_1deg_bin/` and annual NetCDF `repo-mek_1deg/` samples for minimal Mekong development runs; these do not require the larger additional-data package. The current v5 execution examples are under `gosh_test/`. Package Additional Data and the generated user package have distinct roles in [the maintained design](../docs/development_and_distribution_design.md); v5 assembly is planned, not an existing download/build procedure.
+The GitHub repository also tracks the Binary `repo-mek_1deg_bin/` and annual NetCDF `repo-mek_1deg/` samples for minimal Mekong development runs; these do not require the larger additional-data package. The current v5 execution examples are under `gosh_test/`. Package Additional Data and the generated beta package have distinct roles in [the maintained design](../docs/development_and_distribution_design.md); the beta Package Builder assembles a package directory, but it does not grant data redistribution rights or establish scientific validity.
 
 For format and compression settings used by NetCDF files generated with v5 tools, see the shared [NetCDF output conventions](../docs/netcdf_output_conventions.md). External NetCDF forcing inputs are not required to use those output settings.
 
@@ -18,10 +18,11 @@ cells, longitude centers −179.5…179.5° and latitude centers 89.5…−89.5�
 - `map/data/ELSE_GPCC_clm-1981-2010.one`: annual-mean runoff climatology,
   `mm/s`, for mean discharge and channel-parameter estimation.
 
-Each CaMa-Flood model map needs its own `diminfo_test-1deg.txt` and
-`inpmat_test-1deg.bin`; matching tags do not make matrices interchangeable
-between model maps. The tag is independent of period, units and file format;
-keep the corresponding unit conversion appropriate to each input. See the
+Each CaMa-Flood model map needs its own `diminfo_test-1deg.nml` and standard
+`inpmat_test-1deg.nc`; the optional Binary compatibility matrix is stored as
+`binary/inpmat_test-1deg.bin`. Matching tags do not make matrices
+interchangeable between model maps. The tag is independent of period, units and
+file format; keep the corresponding unit conversion appropriate to each input. See the
 [map workflow explanation](../map/tools/script_params/README.md#standard-else_gpcc-grid-tag)
 and the `ELSE_GPCC` row in [the registry](runoff_datasets.csv).
 
@@ -33,7 +34,7 @@ retains its own grid tag.
 
 1. Prepare runoff files in a supported [Binary or NetCDF layout](#supported-input-formats-and-simulation-settings).
 2. Identify the input-grid resolution and geographic boundaries, latitude row order, temporal resolution, runoff units and accumulation meaning, missing-value encoding, and filename pattern from the source data and documentation.
-3. Copy the shared [`s03-generate_inpmat.sh` template](../map/tools/script_params/s03-generate_inpmat.sh) into the target map's `script_params/`, configure its settings, and [generate the Input Matrix](#preparing-the-input-matrix). The runoff grid may have a different spatial resolution and extent from the CaMa-Flood river map.
+3. Copy the shared [`s01-inpmat_default.sh` template](../map/tools/script_params/s01-inpmat_default.sh) into the target map's `script_params/`, configure its settings, and [generate the Input Matrix](#preparing-the-input-matrix). The runoff grid may have a different spatial resolution and extent from the CaMa-Flood river map.
 4. Configure the relevant v5 `gosh_test/` or tutorial simulation script with matching file paths and format, `IFRQ_INP`, `DROFUNIT`, and the matching `CDIMINFO`/`CINPMAT` pair; see [simulation settings](#supported-input-formats-and-simulation-settings).
 5. Run a short simulation and check the log, dates, and runoff/discharge values for correct loading and reasonable magnitudes.
 6. Optionally document the dataset and its provenance in [`runoff_datasets.csv`](runoff_datasets.csv) when sharing it with other users.
@@ -87,9 +88,9 @@ Package-only data are not added by cloning the GitHub repository. Obtain the v4.
 
 ## Preparing the Input Matrix
 
-The runoff input grid and CaMa-Flood river map are separate grids. They may have different resolution, dimensions, and geographic extent. Use the runoff product's own regular latitude/longitude grid geometry to configure [the map-local `s03-generate_inpmat.sh` workflow](../map/tools/script_params/s03-generate_inpmat.sh). The workflow maps high-resolution map-pixel centers into runoff cells and accumulates overlap area for each map catchment. If the runoff grid does not cover part of the map, some catchments may have incomplete or no runoff coverage.
+The runoff input grid and CaMa-Flood river map are separate grids. They may have different resolution, dimensions, and geographic extent. Use the runoff product's own regular latitude/longitude grid geometry to configure [the map-local `s01-inpmat_default.sh` workflow](../map/tools/script_params/s01-inpmat_default.sh). The workflow maps high-resolution map-pixel centers into runoff cells and accumulates overlap area for each map catchment. If the runoff grid does not cover part of the map, some catchments may have incomplete or no runoff coverage.
 
-The standard s03 example matches the converted global ERA5-Land sample:
+The alternative i01 example matches the converted global ERA5-Land sample:
 
 ```sh
 ROFFTAG="ERA5land_global"
@@ -108,8 +109,7 @@ The shown boundaries extend half a cell beyond the centers. `ERA5land_global`
 labels that spatial grid, not the sample's two-day period or the target model
 map (such as `glb_15min`). Longer forcing can reuse the same matrix only when
 its coordinates/order and target model map are unchanged; each different model
-map needs its own matrix. The dedicated Mekong regional settings remain in
-[`mek03-generate_inpmat-mek1deg.sh`](../map/mekong_15min/script_params/mek03-generate_inpmat-mek1deg.sh).
+map needs its own matrix. The earlier dedicated Mekong script (`mek03-generate_inpmat-mek1deg.sh`) is not present in the current tree. Use the maintained [default-matrix wrapper](../map/tools/script_params/s01-inpmat_default.sh) or [ERA5-Land example](../map/tools/script_params/i01-inpmat_ERA5land.sh), and review its user settings for the intended runoff grid and target map.
 
 All settings remain user-editable for other regular runoff grids. `GRSIZEIN`
 is cell spacing and the four bounds are edges, not centers; `OLAT` must match
@@ -119,9 +119,9 @@ NetCDF coordinates. No ERA5-Land matrix is generated or model-tested by this
 settings update. Global-map matrix data are intended for the external
 `cmf_v5_package_data/map/glb_15min/` store, which is unchanged here.
 
-Copy the workflow into the target map's `script_params/` directory, edit the settings, then run it there (or invoke the copied script by path). It writes `diminfo_<ROFFTAG>.txt` and `inpmat_<ROFFTAG>.bin` in the map root. Set `CINPMAT` in the simulation's `NFORCE` group to the map-root path for `inpmat_<ROFFTAG>.bin`. Keep the dataset's actual coordinates and longitude convention consistent between the forcing file and matrix; the model does not compare NetCDF coordinate values against the matrix.
+Copy the workflow into the target map's `script_params/` directory, edit the settings, then run it there (or invoke the copied script by path). It writes `diminfo_<ROFFTAG>.nml` and the standard `inpmat_<ROFFTAG>.nc` in the map root. Set `LITRPCDF=.TRUE.` and `CINPMAT` in the simulation's `NFORCE` group to the NetCDF matrix path. The optional Binary compatibility matrix is `binary/inpmat_<ROFFTAG>.bin`; select it with `LITRPCDF=.FALSE.`. Keep the dataset's actual coordinates and longitude convention consistent between the forcing file and matrix; the model does not compare NetCDF coordinate values against the matrix.
 
-The generated pair is linked: set `CDIMINFO` in `NDIMTIME` to `diminfo_<ROFFTAG>.txt` and `CINPMAT` in `NFORCE` to `inpmat_<ROFFTAG>.bin`. The descriptor supplies the map/input dimensions and geographic bounds used with the matrix. Both files are map-specific and must be regenerated for another target map. See the [Map Tools guide](../map/tools/README.md) and [parameter workflow guide](../map/tools/script_params/README.md) for build and map-local setup details. If you optionally add a registry row, check its CSV structure and grid arithmetic with the standard-library-only checker:
+The generated pair is linked: set `CDIMINFO` in `NDIMTIME` to `diminfo_<ROFFTAG>.nml`, `LITRPCDF=.TRUE.`, and `CINPMAT` in `NFORCE` to `inpmat_<ROFFTAG>.nc`. The descriptor supplies the map/input dimensions and geographic bounds used with the matrix. Both files are map-specific and must be regenerated for another target map. See the [Map Tools guide](../map/tools/README.md) and [parameter workflow guide](../map/tools/script_params/README.md) for build and map-local setup details. If you optionally add a registry row, check its CSV structure and grid arithmetic with the standard-library-only checker:
 
 ```sh
 python3 inp/tools/validate_runoff_datasets.py
@@ -169,7 +169,7 @@ See the [map overview](../map/README.md) and [Map Tools parameter workflow guide
 
 ## ERA5-Land source and conversion workflow
 
-The ERA5-Land [standard workflow](download_ERA5-Land/README.md) is Product Shell → Download → Convert. Edit `sample-global_2day.sh` or `sample-japan_hourly.sh` and run it to produce CaMa-Flood `runoff_*.nc` and `runoff_info_CaMaFlood.txt`. Normally use the converted files, not `original/`, as model input. `DOWNLOAD_UNIT`, `OUTPUT_UNIT` and `TSTEP` are independent; file grouping does not imply averaging. `repo-ERA5land-glb_2day/` and `repo-ERA5land-jpn_hourly/` contain converted repository samples; raw downloads, logs and generated reports stay ignored. Binary conversion is retired; the separate `ERA5_land/Roff/` laboratory series is not regenerated here.
+The ERA5-Land [standard workflow](download_ERA5-Land/README.md) is Product Shell → Download → Convert. Edit `sample-global_2day.sh` or `sample-japan_hourly.sh` and run it to produce CaMa-Flood `runoff_*.nc` and `runoff_info_CaMaFlood.txt`. Normally use the converted files, not `original/`, as model input. `DOWNLOAD_UNIT`, `OUTPUT_UNIT` and `TSTEP` are independent; file grouping does not imply averaging. `repo-ERA5land-glb_2day/` and `repo-ERA5land-jpn_hourly/` contain converted repository samples; raw downloads, logs and generated reports stay ignored. Tutorial 11 also has an event-specific [Rhine 2021 Product Shell](../tutorial/tutorial11-event_evaluation/run_script/s12-prepare_runoff.sh) and [Step 12 handoff](../tutorial/tutorial11-event_evaluation/p12-era5land_runoff_preparation.md); its generated data remain local and are not part of the shared registry. Binary conversion is retired; the separate `ERA5_land/Roff/` laboratory series is not regenerated here.
 
 **Advanced usage:** s01 may be run independently. Direct use of its original NetCDF is only an advanced option where the model supports that source layout: verify accumulation/time meaning, variable and coordinate names, units and `DROFUNIT`, the input grid and a matching Input Matrix. See the [advanced workflow notes](download_ERA5-Land/README.md#advanced-usage). Format readability does not establish scientific validity or resolve KG-0019.
 
@@ -217,7 +217,7 @@ For NetCDF `SEQ`, set `CROFCDF` to the file containing the series. When `SYEARIN
 
 | Setting | Group | Role |
 | --- | --- | --- |
-| `CDIMINFO` | `NDIMTIME` | Path to `diminfo_<ROFFTAG>.txt`, the map and input-grid dimensions/bounds for the matrix. |
+| `CDIMINFO` | `NDIMTIME` | Path to `diminfo_<ROFFTAG>.nml`, the map and input-grid dimensions/bounds for the matrix. |
 | `IFRQ_INP` | `NDIMTIME` | Runoff record interval in hours; independent of file grouping and units. |
 | `LINPCDF` | `NFORCE` | `.FALSE.` selects Binary; `.TRUE.` selects NetCDF and requires a NetCDF-enabled executable. |
 | `CROFFREQ` | `NFORCE` | Required: `DAY`, `MON`, `YEAR`, or advanced `SEQ`. |
@@ -228,13 +228,13 @@ For NetCDF `SEQ`, set `CROFCDF` to the file containing the series. When `SYEARIN
 | `CVNTIME` | `NFORCE` | NetCDF time dimension name; auto-CF mode also requires a same-named coordinate variable. |
 | `SYEARIN`, `SMONIN`, `SDAYIN`, `SHOURIN` | `NFORCE` | Use only with `SEQ`. All four are required for Binary `SEQ`; NetCDF `SEQ` uses CF time when `SYEARIN<=0`, or all four for an explicit first-record time. |
 | `LINPEND` | `NFORCE` | Binary byte-order conversion; false means native order. |
-| `LINTERP`, `CINPMAT` | `NFORCE` | Enable Input Matrix mapping and select `inpmat_<ROFFTAG>.bin`. |
+| `LINTERP`, `LITRPCDF`, `CINPMAT` | `NFORCE` | Enable Input Matrix mapping; set `LITRPCDF=.TRUE.` and select `inpmat_<ROFFTAG>.nc` for the standard NetCDF matrix. Binary compatibility uses `LITRPCDF=.FALSE.` and a Binary matrix path. |
 
 `ROFFTAG` is a preprocessing-script setting used in matrix filenames; it is not a model Namelist parameter. For example, the recommended annual NetCDF configuration is:
 
 ```text
 &NDIMTIME
-  CDIMINFO = "/data/map/diminfo_my-runoff.txt"
+  CDIMINFO = "/data/map/diminfo_my-runoff.nml"
   IFRQ_INP = 24
 /
 &NFORCE
@@ -247,7 +247,8 @@ For NetCDF `SEQ`, set `CROFCDF` to the file containing the series. When `SYEARIN
   CVNROF   = "runoff"
   CVNTIME  = "time"
   LINTERP  = .TRUE.
-  CINPMAT  = "/data/map/inpmat_my-runoff.bin"
+  LITRPCDF = .TRUE.
+  CINPMAT  = "/data/map/inpmat_my-runoff.nc"
 /
 ```
 
@@ -296,7 +297,7 @@ These checks distinguish configuration mismatches from software defects; a suspi
 
 - [ERA5-Land download and conversion guide](download_ERA5-Land/README.md)
 - [Map and Input Matrix overview](../map/README.md)
-- [v5 Input Matrix generation workflow](../map/tools/script_params/s03-generate_inpmat.sh)
+- [v5 Input Matrix generation workflow](../map/tools/script_params/s01-inpmat_default.sh)
 - [V5 execution guide](../gosh_test/README.md)
 - [V5 forcing implementation](../src_main/cmf_ctrl_forcing_mod.F90)
 

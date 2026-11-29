@@ -14,7 +14,7 @@ class MekMaintenance(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix='cmf mek maintenance ')
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name).resolve()
-        for folder in ('gosh_test', 'src_main', 'tools', 'inp/repo-mek_1deg'):
+        for folder in ('gosh_test', 'src_main', 'tools/scripts', 'inp/repo-mek_1deg'):
             (self.root/folder).mkdir(parents=True)
         for year in (2000, 2001):
             (self.root/f'inp/repo-mek_1deg/runoff{year}.nc').touch()
@@ -22,7 +22,7 @@ class MekMaintenance(unittest.TestCase):
         model.write_text('#!/bin/sh\ncp input_cmf.nam "captured_$(sed -n \'s/^COUTTAG *= *"\\([^"]*\\)".*/\\1/p\' input_cmf.nam).nam"\nprintf "stub model\\n" > log_CaMa.txt\n')
         model.chmod(0o755)
         for tool in ('generate_output_ctl.py', 'generate_restart_ctl.py'):
-            (self.root/'tools'/tool).write_text('# isolated no-op CTL stub\n')
+            (self.root/'tools/scripts'/tool).write_text('# isolated no-op CTL stub\n')
 
     def run_script(self, script, source, cwd):
         path = self.root/'gosh_test'/script
@@ -46,10 +46,10 @@ class MekMaintenance(unittest.TestCase):
                 self.assertEqual(self.run_script(script, after, self.root), baseline)
                 self.assertEqual(self.run_script(script, after, self.root/'src_main'), baseline)
                 text = b'\n'.join(baseline.values()).decode()
-                suffix = 'nextxy_noedge.bin' if script.startswith('mek01') else 'netcdf/nextxy.nc'
+                suffix = 'nextxy_noedge.nc' if script.startswith('mek01') else 'nextxy.nc'
                 self.assertIn(f'{self.root}/map/mekong_15min/{suffix}', text)
-                self.assertIn('diminfo_repo-mek_1deg.txt', text)
-                self.assertIn('inpmat_repo-mek_1deg.bin', text)
+                self.assertIn('diminfo_repo-mek_1deg.nml', text)
+                self.assertIn('inpmat_repo-mek_1deg.nc', text)
 
     def test_cleanup_exact_current_and_added_variables(self):
         source = (REPO/'gosh_test'/SCRIPTS[1]).read_text()

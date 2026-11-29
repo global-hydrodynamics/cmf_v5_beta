@@ -12,6 +12,7 @@ import array
 import ctypes
 import ctypes.util
 import csv
+import fnmatch
 import os
 import re
 from pathlib import Path
@@ -19,6 +20,11 @@ import shutil
 import subprocess
 import sys
 import tempfile
+
+try:
+    from .map_metadata import read_map_geometry
+except ImportError:  # Direct execution from the map-local Shell workflows.
+    from map_metadata import read_map_geometry
 
 
 NC_CLOBBER = 0
@@ -75,11 +81,7 @@ def check(lib: ctypes.CDLL, status: int, operation: str) -> None:
 
 
 def read_params(path: Path) -> tuple[int, int, int, float, float, float, float, float]:
-    lines = path.read_text(encoding="utf-8").splitlines()
-    if len(lines) < 8:
-        raise ValueError(f"{path} must contain NX, NY, NLFP, resolution, west, east, south, north")
-    values = [line.split()[0] for line in lines[:8]]
-    return (int(values[0]), int(values[1]), int(values[2]), *(float(v) for v in values[3:8]))
+    return read_map_geometry(path).values()
 
 
 def registry_rows(path: Path) -> list[dict[str, str]]:
@@ -88,24 +90,41 @@ def registry_rows(path: Path) -> list[dict[str, str]]:
 
 
 def registered_base_filenames(row: dict[str, str]) -> list[str]:
-    """Return literal binary filenames that can occur in a map root."""
-    value = (row.get("binary_filename") or "").strip()
+    """Return Binary names or patterns derived from standard registry filenames."""
+    if row.get("product_kind") not in {"binary_map", "binary_mult"}:
+        return []
+    value = (row.get("filename") or "").strip()
     filenames = []
     for item in value.split(";"):
         item = item.strip()
-        if not item or Path(item).name != item or any(char in item for char in "*?<>[]"):
+        if not item or Path(item).name != item or any(char in item for char in "*?[]"):
             continue
+        item = item[:-3] + ".bin" if item.endswith(".nc") else item
         if item.endswith(".bin"):
             filenames.append(item)
     return filenames
 
 
-def standard_binary_filename(filename: str) -> str:
-    """Map only positive numbered MPI-region products to their standard row.
+def registered_binary_match(filename: str, row: dict[str, str]) -> bool:
+    """Match a Binary name against the registry's logical NetCDF filename."""
+    return any(fnmatch.fnmatchcase(filename, pattern.replace("<ROFFTAG>", "*"))
+               for pattern in registered_base_filenames(row))
 
-    Leading zeros are allowed; an all-zero count is not positive. This is a
-    filename convention only, never an inference about array size or values.
+
+def registered_binary_rows(filename: str, rows: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Prefer a concrete registry entry over a matching generic template."""
+    exact = [row for row in rows if filename in registered_base_filenames(row)]
+    return exact or [row for row in rows if registered_binary_match(filename, row)]
+
+
+def standard_binary_filename(filename: str) -> str:
+    """Resolve a NetCDF or numbered MPI filename to its Binary registry name.
+
+    Leading zeros are allowed; an all-zero count is not positive. NetCDF to
+    Binary extension mapping is a filename convention, not a data conversion.
     """
+    if filename.endswith(".nc"):
+        filename = filename[:-3] + ".bin"
     if re.fullmatch(r"mpireg-0*[1-9][0-9]*\.bin", filename):
         return "mpireg.bin"
     return filename
@@ -130,15 +149,14 @@ def conversion_support(rows: list[dict[str, str]]) -> tuple[bool, str]:
 def generate_conversion_list(map_dir: Path, registry_path: Path, list_path: Path) -> int:
     """Write supported registered base-map binaries in registry workflow order."""
     rows = registry_rows(registry_path)
-    rows_by_filename: dict[str, list[tuple[int, dict[str, str]]]] = {}
-    for row_index, row in enumerate(rows):
-        for filename in registered_base_filenames(row):
-            rows_by_filename.setdefault(filename, []).append((row_index, row))
-
-    binary_files = {path.name for path in map_dir.glob("*.bin") if path.is_file()}
+    binary_root = map_dir / "binary"
+    binary_root = binary_root if binary_root.is_dir() else map_dir
+    binary_files = {path.name for path in binary_root.glob("*.bin") if path.is_file()}
     candidates = []
     for filename in sorted(binary_files):
-        file_rows = rows_by_filename.get(standard_binary_filename(filename), [])
+        definition = standard_binary_filename(filename)
+        registered = registered_binary_rows(definition, rows)
+        file_rows = [(row_index, row) for row_index, row in enumerate(rows) if row in registered]
         if not file_rows:
             print(f"WARNING: {filename} is not registered; it will not be listed.")
             continue
@@ -185,18 +203,22 @@ def select_variables(
     """
     definition = reference_binary if reference_binary is not None else standard_binary_filename(filename)
     if reference_binary is not None:
-        matches = [dict(row) for row in rows if reference_binary in registered_base_filenames(row)]
+        matches = [dict(row) for row in registered_binary_rows(reference_binary, rows)]
         if not matches:
             raise ValueError(f"reference Binary {reference_binary!r} is not registered as an exact base filename")
     else:
-        matches = [dict(row) for row in rows if Path(row.get("binary_filename", "")).name == definition]
+        matches = [dict(row) for row in registered_binary_rows(definition, rows)]
     if not matches and requested and reference_binary is None:
         # Keep legacy name selection, but validate companion records as well.
-        filenames = {row.get("binary_filename") for row in rows if row.get("name") in requested}
-        matches = [dict(row) for row in rows if row.get("binary_filename") in filenames]
+        filenames = {
+            filename for row in rows if row.get("name") in requested
+            for filename in registered_base_filenames(row)
+        }
+        matches = [dict(row) for row in rows
+                   if any(registered_binary_match(filename, row) for filename in filenames)]
     if not matches:
         raise ValueError(f"{filename} is not registered in variable_table/map_variables.csv; use --variables with a registered variable")
-    if definition.startswith("nextxy"):
+    if definition == "nextxy.bin":
         for row in matches:
             row["_individual_name"] = "nextx" if row.get("record_index") == "1" else "nexty"
     else:
@@ -258,7 +280,7 @@ def put_text(lib: ctypes.CDLL, ncid: int, varid: int, name: str, value: str) -> 
 
 
 def convert(args: argparse.Namespace) -> None:
-    params = read_params(args.map_dir / "params.txt")
+    params = read_params(args.map_dir)
     nx, ny, nlfp, *_ = params
     # select_variables validates the complete definition before output filtering.
     rows = select_variables(
@@ -270,11 +292,12 @@ def convert(args: argparse.Namespace) -> None:
     expected_bytes = nx * ny * records * 4
     actual_bytes = args.input.stat().st_size
     if actual_bytes != expected_bytes:
-        raise ValueError(f"{args.input} has {actual_bytes} bytes; registry and params.txt require {expected_bytes}")
+        raise ValueError(f"{args.input} has {actual_bytes} bytes; registry and map geometry require {expected_bytes}")
     if args.output.resolve() == args.input.resolve():
         raise ValueError("output path must not be the input Binary file")
-    if args.output.exists() and not args.force:
-        raise FileExistsError(f"{args.output} exists; pass --force to replace it")
+    no_overwrite = getattr(args, "no_overwrite", False)
+    if args.output.exists() and no_overwrite:
+        raise FileExistsError(f"{args.output} exists; remove it or rerun without --no-overwrite")
     args.output.parent.mkdir(parents=True, exist_ok=True)
 
     # Publish only a closed, fully read-back-verified file. Forced failures retain
@@ -285,10 +308,10 @@ def convert(args: argparse.Namespace) -> None:
     try:
         write_netcdf(args, rows, params, staged)
         staged.chmod(0o644)
-        if args.force:
-            os.replace(staged, args.output)
-        else:
+        if no_overwrite:
             os.link(staged, args.output)
+        else:
+            os.replace(staged, args.output)
     finally:
         staged.unlink(missing_ok=True)
     print(f"Converted and verified {', '.join(row['_individual_name'] for row in rows)}: {args.output}")
@@ -306,7 +329,8 @@ def write_netcdf(args: argparse.Namespace, rows: list[dict[str, str]], params: t
         lon_dim, lat_dim, layer_dim = ci(), ci(), ci()
         check(lib, lib.nc_def_dim(ncid.value, b"lon", nx, ctypes.byref(lon_dim)), "define lon dimension")
         check(lib, lib.nc_def_dim(ncid.value, b"lat", ny, ctypes.byref(lat_dim)), "define lat dimension")
-        check(lib, lib.nc_def_dim(ncid.value, b"layer", nlfp, ctypes.byref(layer_dim)), "define layer dimension")
+        if any(row.get("dimensions") == "NX,NY,NLFP" for row in rows):
+            check(lib, lib.nc_def_dim(ncid.value, b"layer", nlfp, ctypes.byref(layer_dim)), "define layer dimension")
         lon_var, lat_var = ci(), ci()
         check(
             lib,
@@ -467,13 +491,13 @@ def write_netcdf(args: argparse.Namespace, rows: list[dict[str, str]], params: t
 def main() -> int:
     root = Path(__file__).resolve().parents[3]
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--map-dir", type=Path, required=True, help="map directory containing params.txt")
+    parser.add_argument("--map-dir", type=Path, required=True, help="map directory containing params.nml or legacy params.txt")
     parser.add_argument("--input", type=Path, help="registered Binary map file")
     parser.add_argument("--reference-binary", help="exact registered base Binary filename whose full definition describes the input")
     parser.add_argument("--output", type=Path, help="destination NetCDF file")
     parser.add_argument("--registry", type=Path, default=root / "variable_table/map_variables.csv", help="map variable registry")
     parser.add_argument("--generate-list", action="store_true", help="write a human-editable base-map conversion list")
-    parser.add_argument("--list-file", type=Path, help="conversion-list path; defaults to <map-dir>/netcdf/bin2nc_list.txt")
+    parser.add_argument("--list-file", type=Path, help="conversion-list path; defaults to <map-dir>/script_format_conv/bin2nc_list.txt")
     parser.add_argument("--variables", help="comma-separated registry variable names; defaults to all variables in the file")
     parser.add_argument(
         "--byte-order",
@@ -481,15 +505,16 @@ def main() -> int:
         default="little",
         help="Binary byte order (standard distributed maps are little-endian)",
     )
-    parser.add_argument("--force", action="store_true", help="replace an existing NetCDF output file")
+    parser.add_argument("--force", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--no-overwrite", action="store_true", help="keep an existing NetCDF output file")
     args = parser.parse_args()
     args.map_dir = args.map_dir.resolve()
 
     if args.generate_list:
-        if args.input or args.output or args.variables or args.force or args.reference_binary:
+        if args.input or args.output or args.variables or args.no_overwrite or args.reference_binary:
             parser.error("--generate-list cannot be combined with conversion options")
         args.registry = args.registry.resolve()
-        args.list_file = (args.list_file or args.map_dir / "netcdf/bin2nc_list.txt").resolve()
+        args.list_file = (args.list_file or args.map_dir / "script_format_conv/bin2nc_list.txt").resolve()
         try:
             generate_conversion_list(args.map_dir, args.registry, args.list_file)
         except (OSError, ValueError) as error:

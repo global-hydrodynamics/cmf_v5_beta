@@ -101,7 +101,8 @@ enter **Map Directory**, then press **Load Map**. Click **Map dataset** again to
 hide the controls. This drawer is independent of Visualization/Inspector mode
 and the Settings panel, and opening it preserves the plot, extent and selection.
 Dropdown/path edits alone do not switch.
-Candidate maps are immediate children of repository `map/`, with valid params.txt
+Candidate maps are immediate children of repository `map/`, with valid `params.nml`
+(or legacy `params.txt`)
 and at least one supported readable core raster; tools/src, hidden/temporary and
 invalid map directories are omitted. The name, native dimensions and spacing
 come from metadata. The installed datasets currently include Mekong15min,
@@ -109,7 +110,7 @@ TE-Japan1min and global15min; the list is discovered, not hardcoded.
 
 Custom server-side directories may be absolute or relative to the **repository
 root**, independently of the terminal/browser working directory. Select the map
-root containing params.txt, not its netcdf subdirectory. In WSL, custom GUI paths
+root containing `params.nml`, not its netcdf subdirectory. In WSL, custom GUI paths
 are Linux paths such as `/mnt/d/maps/TE-Japan_01min`.
 
 Loading shows status and disables repeated requests. A complete new Explorer is
@@ -135,10 +136,13 @@ directory. No source data are written, restored or converted when switching.
 Existing numeric `MAP_DIR/COG/RESOLUTION/AREA.FIELD.tif` files supply both display
 and native inspection. Discovery validates COG layout, EPSG:4326, native dimensions,
 pixel edges, signed dtype, band variable names, units and source filename.
-Compatible COGs are preferred regardless of the associated NetCDF's modification
-time, which can change during data copying. These compatibility checks do not
-prove content equivalence. Compatible COGs prevent opening that field's high-res
-NetCDF; only filesystem metadata may be checked. No conversion runs in Explorer.
+`location.csv` declares the native tile and matching NetCDF products in the same
+resolution directory (for example, `1min/1min.catmxy.nc`); COGs remain under
+`COG/1min/`. Compatible COGs are preferred regardless of the associated NetCDF's
+modification time, which can change during data copying. These compatibility
+checks do not prove content equivalence. Compatible COGs prevent opening that
+field's high-res NetCDF; only filesystem metadata may be checked. No conversion
+runs in Explorer.
 Missing/incompatible COGs show diagnostics and preserve the existing NetCDF/Binary
 fallback display; fallback does not enable native Catchment interaction.
 
@@ -336,18 +340,43 @@ executed checks and current limits; no model simulation equivalence is claimed.
 
 ## Install and launch
 
-Python 3.10+ with NumPy, netCDF4, Matplotlib, Panel, Bokeh and rasterio is required.
-macOS automatic setup has the narrower supported combinations below.
-Activate the usual CaMa-Flood Python environment if it already contains them.
-If dependencies are missing, an interactive launcher asks **[y/N]** before
-creating/updating the isolated `visualization/map_explorer/.venv/` and installing
-its requirements. Enter `y` or `yes` to continue; Enter, `n`, or no terminal
-means no environment changes. Downloads require network access. After successful
-installation, the launcher restarts using that environment with the same map,
-port and browser options. Failed setup stops with an error and can be retried.
-Conda, system Python and the shared repository `.venv/` are not modified.
-For macOS use the dedicated instructions below. An independent Linux installation,
-run from the repository root, is:
+Map Explorer requires CPython 3.10 or later and its NumPy, netCDF4, Matplotlib,
+Panel, Bokeh, rasterio, Pillow and param dependencies. Launchers validate the
+selected environment with `pip check`, compiled-package imports and the Panel /
+Bokeh model APIs; checking only whether a package can be found is insufficient.
+An already working environment is used directly and is not upgraded.
+
+If the selected environment fails validation, an interactive launcher asks once
+before creating a **separate** environment for the current platform. It attempts
+the standard requirements first, then the verified 2024 compatibility profile,
+then the experimental 2022 profile, stopping at the first profile that passes
+validation. Enter `y` or `yes` to allow setup; Enter, `n`, or no interactive
+terminal leaves environments unchanged. Installation requires network access to
+PyPI. The new environment is validated before it becomes selectable; an existing
+valid environment is preserved if setup fails. The launcher retries with the
+same map, port and browser arguments. It does not change system Python, Conda,
+the repository `.venv`, or another platform's environment.
+
+Profile environments are named `.venv-<platform>-<profile>` beside this
+application (`macos`, `windows`, or `linux`). WSL keeps its Linux virtual
+environment in `~/.cache/cmf-map-explorer/<application-id>/`, never in a Windows
+or macOS environment. `visualization/map_explorer/.venv/` remains usable as an
+existing manually managed environment, but is not overwritten by automatic
+setup.
+
+**Profile scope:** the standard profile follows the current `requirements.txt`.
+The 2024 profile uses `config/requirements_2024.txt` and is supported on
+CPython 3.10–3.12. The 2022 profile uses `config/requirements_2022.txt` and is
+an experimental dependency snapshot limited to CPython 3.10; full GUI behavior
+with this older stack is not claimed. The 2022 profile is tried only after the
+2024 profile and is never an automatic default when the standard profile works.
+Automatic profiles support CPython 3.10–3.13 where their profile's Python range
+allows it. On macOS, every profile is installed wheel-only, preventing accidental
+Rasterio/GDAL source builds. For macOS arm64 with Python 3.10–3.12, the 2024
+profile uses netCDF4 1.6.5 because the 1.7.2 wheel does not cover the supported
+older macOS range; other platforms use the historical 1.7.2 pin.
+
+For an independent Linux installation, run from the repository root:
 
 ```sh
 python3 -m venv visualization/map_explorer/.venv
@@ -412,12 +441,12 @@ The Windows batch wrapper is supplied but has not been executed on Windows
 in this macOS development session.
 
 
-### macOS first installation and recovery (β05b01 follow-up)
+### macOS first installation and recovery
 
 Install CPython from [python.org](https://www.python.org/downloads/macos/) if it
 is not already installed. Extract the package into a writable local folder, then
 double-click `launch_mac.command`. Answer `y` at the **one setup confirmation**.
-The launcher creates/repairs only this Explorer's `.venv`, installs binary wheels,
+The launcher creates a platform/profile environment, installs binary wheels,
 checks native imports, and starts the bundled Mekong map. Keep Terminal open.
 No Homebrew, GDAL installation, `gdal-config`, compiler, or Tk is required.
 A working Python installation and network access to PyPI/files.pythonhosted.org
@@ -445,27 +474,25 @@ wheels. Rasterio's [binary wheels include GDAL](https://rasterio.readthedocs.io/
 The reported user's exact macOS version was not supplied; the failure was
 reproduced on macOS 13.7.8 arm64 with CPython 3.12.3.
 
-The macOS installer uses **`requirements-macos.txt`**: it includes the shared
-requirements and requires **wheels for every dependency**. Pip can select an
-older compatible release without pinning all platforms to it. For Python before
-3.13 it also requires NumPy <2: macOS 11–13 may select netCDF4 1.6.5 wheels built
-for the NumPy 1.x ABI, which otherwise fail during import with NumPy 2. Newer
-macOS/CPython 3.13 uses newer wheels. Windows/Linux requirements and installer
-commands are unchanged. Installation settings apply only to the child process:
+The macOS standard profile uses **`requirements-macos.txt`**: it includes the
+shared requirements and requires **wheels for every dependency**. The 2024 and
+2022 profiles have pinned requirements of their own and are also wheel-only.
+For standard-profile Python before 3.13, the requirements constrain NumPy <2:
+macOS 11–13 may select netCDF4 wheels built for the NumPy 1.x ABI. Installation
+settings apply only to the child process:
 pip config files and inherited `PIP_*`/Python-path redirections are ignored, using
 the default PyPI index. They are never rewritten. A private-index-only or
 custom-pip-certificate deployment needs a separately managed environment; normal
 system HTTPS proxy/certificate settings remain in effect.
 
-**Restart:** an intact local environment launches without another installation
-prompt. **Failed installation:** correct the reported network/disk problem and
-run the same launcher again, approving the same local setup prompt. A partial
-`.venv` is reused; a module whose native extension cannot import also triggers
-repair. Setup failures keep their pip diagnostic and print Python/macOS/CPU
-information. No source-build retry is attempted and no GDAL installation is
-suggested. If no complete wheel set exists, choose a supported interpreter/OS;
-the launcher cannot make an incompatible wheel run. Symlinked `.venv` targets
-and interpreter-prefix mismatches are refused to protect other environments.
+**Restart:** a validated platform/profile environment launches without another
+installation prompt. **Failed installation:** correct the reported network or
+package issue and run the same launcher again. Incomplete staging environments
+are removed; existing environments remain available. Setup failures retain their
+diagnostic and print Python/macOS/CPU information. No source-build retry is
+attempted and no GDAL installation is suggested. If no compatible profile and
+complete wheel set is available, install a supported CPython interpreter or use
+a manually managed compatible environment.
 
 For a manual **macOS-only** installation from the repository/package root:
 
@@ -475,12 +502,20 @@ visualization/map_explorer/.venv/bin/python -m pip install --only-binary=:all: -
 ./visualization/map_explorer/launch_mac.command
 ```
 
-Validation distinguishes runtime execution from wheel availability: actual clean
-venv installation, server/document startup, restart and failed-install recovery
-are checked on macOS 13.7.8 arm64 / CPython 3.12.3 with `gdal-config` absent from
-PATH. Other supported OS/Python/CPU combinations are checked through pip's
-cross-target wheel resolution, not claimed as runtime or Finder tests on those
-machines. This workstation is not a freshly provisioned macOS installation.
+On macOS, select the standard, 2024, or 2022 profile through the same consent
+flow. A safe profile-specific setup check is available for maintainers:
+
+```sh
+./visualization/map_explorer/launch_mac.command --test-setup-profile 2024 --no-browser
+```
+
+It builds and validates a clean `.venv-macos-2024` environment. If that profile
+already exists, it is preserved as a timestamped `.previous-*` directory after
+the replacement passes validation. Other operating systems use their own tagged
+environment directories. See [VR-0273](../../research/records/validation_runs/VR-0273.md)
+for the local result and limits. Windows/WSL runtime verification must be
+performed on those platforms; repository tests on macOS do not claim native
+Windows/WSL GUI verification.
 
 
 ## Operation and independent layers
@@ -560,7 +595,7 @@ are white. The new menu always uses uparea for this option. Loading older JSON
 that intentionally inherited another field preserves that exact rendering under
 an explicit **Unit-Catchment (legacy inherited VARIABLE)** compatibility choice.
 
-**High-resolution source** uses existing location.txt discovery, with no Mekong
+**High-resolution source** uses standard location.csv discovery, with no Mekong
 or 1min path hardcoding. It also remains accessible when independent native
 assignment inspection/overlays need it, including Coarse Raster or No Background.
 Changing source retains a supported variable; otherwise it selects a named valid
@@ -787,14 +822,14 @@ Each overlay remains independent of the background and main-network style:
   solid boundaries. It never changes the selected catchment's orange solid
   outline, selected computational rectangle, network or bifurcations. Native
   geometry and sampling/performance limits remain as documented above.
-- **Bifurcation Channel** draws **dashed** stored paths whose first-layer width
+- **Bifurcation Channel** draws **dashed** stored paths whose `riv_width`
   is positive. **Bifurcation Overland** draws **dotted** paths with first-layer
   width zero; its separate color and uniform base width remain. Neither style
   redefines endpoints, direction or scientific classification.
 - **Bifurcation Channel Width** replaces the ambiguous Bif Classes checkbox.
   **Uniform** applies **Base Bifurcation Width [px]** directly. **Channel Width**
   multiplies it by the existing four full-reference log-width quantile classes,
-  derived from positive stored first-layer width in metres. This represents
+  derived from positive stored channel width in metres. This represents
   channel geometry, **not discharge or upstream contributing area**. The selector
   is disabled when Channel is off. Overland never inherits these classes.
 - **Outlets** uses actual stored outlon/outlat hollow-circle positions.
@@ -806,7 +841,7 @@ Each overlay remains independent of the background and main-network style:
   not confirmed physical headwaters/channels. They support COG/Global at native
   detail, cache bounded windows, and defer wide/downsampled views without scanning
   the full high-res source. Centroid scope and periodic behavior are detailed above.
-- **Coarse Grid** draws every native computational edge from params.txt only
+- **Coarse Grid** draws every native computational edge from the map geometry
   while both displayed map spans are below30 cells. At30 or more cells on either
   axis, the entire grid overlay is hidden: lines are never thinned. Span is the
   displayed width/height clipped to map bounds divided by native resolution, so
@@ -832,8 +867,12 @@ style metadata: preset loading supplies the new optional defaults.
 Bifurcations use the first valid record of each unique directed endpoint pair,
 following Gallery f04. Reversed pairs remain distinct records. Invalid indices,
 widths, outlets, duplicates and conflicting duplicate widths are reported.
-No stored record is changed. Bifurcation link picking is deferred; rendering,
-class distinctions, unique counts and error diagnostics are implemented.
+Supplementary `bifprm.csv` `end_lon`/`end_lat` values are serialized to three
+decimal places; Explorer checks them at that stored precision. Destination
+indices and the `lonlat` product continue to define the actual connections and
+rendered endpoint coordinates. No stored record is changed. Bifurcation link
+picking is deferred; rendering, class distinctions, unique counts and error
+diagnostics are implemented.
 
 ### Navigation, native inspection and export
 
@@ -974,7 +1013,7 @@ Selection uses the one automatic **Inspector → Point Select** status:
 
 | Point Select | Selection method | Selected river-map Grid |
 | --- | --- | --- |
-| Grid | Coarse Grid geographic containment | params.txt rectangle containing the click |
+| Grid | Coarse Grid geographic containment | params.nml rectangle containing the click |
 | Catchment | Native catmxy assignment | river cell assigned to the exact clicked native pixel |
 
 A high-resolution pixel can lie inside geographic Grid A while its catmxy points
@@ -1005,7 +1044,7 @@ or the profile survives new clicks; panes update without rebuilding the map.
 **River and Floodplain Geometry** uses elevtn/rivwth/rivhgt in metres,
 rivlen/nxtdst converted from metres to kilometres, and ctmare from m² to km².
 Valid negative elevations and zeros are retained. The expandable **fldhgt [m]**
-table lists **all native layers**, using NLFP from params.txt. fldhgt is the
+table lists **all native layers**, using NLFP from `params.nml` (`&GRID`). fldhgt is the
 floodplain height-profile thresholds, not simulated flooded fraction fldfrc.
 Layers are labeled by native layer index; no area percentages are inferred.
 Mekong supplies ten layers; other maps may have a different count. Missing
@@ -1032,7 +1071,7 @@ These products are not added to the Background raster menu.
 - **Channel/Overland bifurcations**: separate **Incoming / Outgoing** counts of
   unique directed paths from Products.bifurcations, using the renderer's first-
   valid-endpoint-pair deduplication and outlet/width validity filters. Positive
-  first-layer width means Channel; zero means Overland. Counts are independent
+  positive `riv_width` means Channel; zero means Overland-only. Counts are independent
   of layer visibility and do not use line color/proximity.
 - **Basin ID** is actual basin. **Subbasin ID** is shown only with a readable
   subbsn or subbsn-sample product; positive integers identify prepared segments,
@@ -1097,9 +1136,12 @@ data stay read-only.
 
 ## Supported data contracts
 
-Only `MAP_DIR/params.txt` and at least one supported raster are required.
-Files may be outside the repository. The runtime does not need the map-variable
-registry or import any existing visualization or preprocessing module.
+`MAP_DIR/params.nml` and at least one supported raster are required for current
+v5 maps. The maintained `map/tools/code/map_metadata.py` reader supplies the
+`&GRID`/`&DOMAIN` geometry contract; a legacy `params.txt` remains readable when
+no `params.nml` is present. Files may be outside the repository. The runtime
+does not need the map-variable registry or import other visualization/workflow
+implementations.
 
 | Product | Meaning / display | Binary dtype | NetCDF variable |
 | --- | --- | --- | --- |
@@ -1113,10 +1155,11 @@ registry or import any existing visualization or preprocessing module.
 | `rivman` | roughness; registry/source units unspecified, shown as such | Float32 | `rivman` |
 | `nextxy`, `nextxy_noedge` | explicit downstream indices; two records | Int32 | `nextx`, `nexty` |
 
-NetCDF files are preferred in `MAP_DIR/netcdf/NAME.nc`, then `MAP_DIR/NAME.nc`,
-then `MAP_DIR/NAME.bin`. Invalid candidates are skipped with a diagnostic;
+NetCDF files are preferred at `MAP_DIR/NAME.nc`, then legacy
+`MAP_DIR/netcdf/NAME.nc`, then Binary at `MAP_DIR/binary/NAME.bin` (with
+legacy `MAP_DIR/NAME.bin` also accepted). Invalid candidates are skipped with a diagnostic;
 valid Binary fallback is allowed and the selected raster source is reported.
-NetCDF must have named one-dimensional lon/lat axes matching params.txt centers,
+NetCDF must have named one-dimensional lon/lat axes matching `params.nml` centers,
 32-bit fields of the declared type, and compatible units. Both axis directions
 and both `(lat,lon)` / `(lon,lat)` orders are normalized. Missing units on
 nextxy are accepted according to the explicit dimensionless index contract.
@@ -1154,10 +1197,13 @@ and [View/palette/preset evidence](../../research/records/validation_runs/VR-016
 and [scientific Inspector evidence](../../research/records/validation_runs/VR-0163.md)
 for scientific conventions, executed checks and limits.
 
-- **Missing GUI dependencies**: check `PYTHON`; install requirements into a
-  chosen virtual environment. Some systems need NetCDF-C/HDF5 headers if pip
-  cannot obtain a netCDF4 wheel. The launcher performs no installation.
-- **Cannot open map / no supported rasters**: check params.txt and the source
+- **Missing GUI dependencies**: approve the launcher's isolated profile setup or
+  prepare a compatible CPython environment manually. Check PyPI/network access
+  and the reported Python version. The macOS automatic profiles require binary
+  wheels and do not request a GDAL/compiler installation. Use `--no-setup` to
+  disable automatic installation where that launcher exposes the option.
+- **Cannot open map / no supported rasters**: check `params.nml` (or legacy
+  `params.txt`) and the source
   diagnostics. A missing optional file is harmless; a known file with wrong
   geometry, units, type or record count is rejected, never guessed.
 - **Log limits**: all Auto paths use positive P5 (otherwise0.01) / P95 from finite values before
@@ -1180,8 +1226,12 @@ certification remain future work.
 
 ### High-resolution and vector input details
 
-`location.txt` uses an area count, one header row, then records of area ID,
-filename prefix, W/E/S/N, NX/NY and spacing in degrees. Each supported named
+`location.csv` is the standard tile inventory and is parsed with the shared Map
+metadata reader. It uses ordered fields
+`iarea,carea,west,east,south,north,nx,ny,csize`; each row describes a tile,
+and aligned field padding is stripped. When a directory contains both formats,
+the CSV is used and its sibling legacy `location.txt` is ignored. TXT discovery
+remains only for older Binary maps with no CSV. Each supported named
 prefix may have `.catmxy.bin` (two little-endian Int16 assignment planes),
 `.visual.bin` (one signed Int8 plane; missing -9), `.elevtn.bin` and `.flddif.bin`
 (one little-endian Float32 plane each; missing -9999). All use X-fastest,
@@ -1190,7 +1240,8 @@ north-first layout. Sizes and geometry are validated without loading fields.
 `lonlat.nc` contains aligned Float32 `outlon/outlat` with geographic-degree
 units; `lonlat.bin` is also supported as two explicit Float32 planes. Bifurcation
 support currently requires NetCDF integer `ix/iy/jx/jy` path arrays and
-`width(layer,path)` in metres. Stored ending coordinates are checked when
+`riv_width(path)` and optional `ovl_width(layer,path)` in metres. Channel width
+is distinct from overland layers; stored ending coordinates are checked when
 present. CSV/TXT bifurcation parsing is deferred; a missing table does not
 prevent unrelated layers from operating.
 
@@ -1208,17 +1259,21 @@ integration is evidence for this sample, not a global performance guarantee.
 
 Use `launch_windows.bat` for **native Windows Python**, or double-click
 `launch_windows_wsl.cmd` for **Linux Python/Panel inside WSL + Windows default browser**.
-`launch_mac.command` and `run.sh` retain their existing behavior. WSL is optional;
-the launcher does not install WSL, distributions, Python or packages automatically.
+WSL is optional; the launcher does not install WSL, distributions, or Linux Python.
 
 Prerequisites: configured WSL distribution (`wsl --list --verbose`), Linux Python
-3.10+, the Explorer requirements installed in a Linux environment, and Windows/WSL
+3.10+, network access when automatic package setup is needed, and Windows/WSL
 executable interop + localhost forwarding enabled. Follow the official
 [WSL commands](https://learn.microsoft.com/en-us/windows/wsl/basic-commands) and
 [localhost networking](https://learn.microsoft.com/en-us/windows/wsl/networking)
 guides if WSL is not ready. No administrator/firewall changes are made by this launcher.
 
-Manual setup, **inside the selected WSL distribution**, from the repository root:
+Normal launch uses the Linux Python in WSL and, when dependencies are missing or
+invalid, offers the same standard → 2024 → 2022 one-confirmation setup sequence.
+The Linux environment is stored under the WSL user's home cache and cannot reuse
+native Windows/macOS environments. To disable automatic installation, pass
+`-NoSetup` to `launch_windows_wsl.ps1`. Manual setup, **inside the selected WSL
+distribution**, from the repository root:
 
 ```sh
 python3 -m venv "$HOME/.venvs/cmf-map-explorer"
@@ -1229,9 +1284,9 @@ Set `CMF_WSL_PYTHON` in **Windows** to that Linux executable path (for example
 `/home/your-name/.venvs/cmf-map-explorer/bin/python`). This is a Linux path, not a
 Windows `Scripts/python.exe`. Without an override the launcher probes, in order,
 repository `.venv/bin/python`, Explorer `.venv/bin/python`, then Linux `python3`.
-A Windows/macOS venv fails the Linux-platform probe and is skipped. The selected
-runtime reports missing packages without installing anything; install requirements
-manually there or set the override to a prepared environment.
+A Windows/macOS venv fails the Linux-platform probe and is skipped. With
+`-NoSetup`, missing or invalid dependencies are reported without installing;
+otherwise the selected Linux interpreter can prepare the isolated WSL profile.
 
 Optional Windows `CMF_WSL_DISTRO` selects an installed distribution; otherwise WSL's
 default is used. A repository/map accessed through `\\wsl.localhost\Distro\...` or
@@ -1244,7 +1299,8 @@ visualization\map_explorer\launch_windows_wsl.cmd "D:\CaMa data\map\mekong_15min
 ```
 
 With no argument WSL starts bundled `map/mekong_15min` without a folder chooser.
-Explicit Windows/Linux map paths remain supported. The map must contain a valid `params.txt`.
+Explicit Windows/Linux map paths remain supported. The map must contain valid
+geometry in `params.nml` (or legacy `params.txt`).
 The minimal CMD delegates to a repository PowerShell helper; its execution-policy
 bypass is process-local and does not change machine/user execution policy.
 
@@ -1258,7 +1314,7 @@ preferred. If startup fails, the CMD retains the error for inspection.
 
 Troubleshooting: check `wsl --list --quiet`, distro initialization and
 `CMF_WSL_DISTRO`; check the chosen Linux Python/version/requirements; check map
-`params.txt`; check Windows-executable interop and WSL localhost forwarding when
+`params.nml` (or legacy `params.txt`); check Windows-executable interop and WSL localhost forwarding when
 Windows cannot reach the printed URL. The server stays in the terminal if browser
 opening fails. No automatic port forwarding or firewall modification is attempted.
 A small OS bind race remains between port reservation and Panel binding; a startup

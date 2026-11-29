@@ -1,141 +1,276 @@
-# Mekong map format conversion
+# Map Format Conversion Workflows
 
-This map-local copy uses the shared templates and converters documented in [`map/tools/script_format_conv/`](../../tools/script_format_conv/README.md). `s01`/`s02` convert registered binaries in the Mekong map root; `s03` converts registered high-resolution tiles from `1min/`.
+These map-local Shell workflows implement the NetCDF-first map layout. Copy the
+required wrappers from this directory to a map's `script_format_conv/` folder,
+then run them from that directory. The Shell and Python programs keep it as
+CWD; map-root products use `../` paths, and list files remain local to
+`script_format_conv/`. The shared converters and
+`variable_table/map_variables.csv` remain in the repository; map products stay
+with the target map.
 
-Run the scripts with this map-local directory as the current directory. The parent map is detected automatically; no map name or `MAP_DIR` edit is needed:
+## Directory layout
 
-```sh
-cd map/mekong_15min/script_format_conv
-./s01-list_binary.sh
+`params.nml` is the authoritative base-map geometry. `params.txt` is retained
+only where a legacy consumer requires a compatibility copy.
+
+```text
+map/<MAPNAME>/
+  *.nc                         # standard NetCDF maps
+  inpmat_<ROFFTAG>.nc
+  diminfo_<ROFFTAG>.nml        # paired Fortran Namelist metadata
+  params.nml                 # authoritative base-map geometry
+  params.txt                  # legacy compatibility copy when required
+  <resolution>/*.nc            # high-resolution products and location.csv
+  binary/*.bin, *.ctl          # optional legacy products
+  binary/<resolution>/*.bin, *.ctl
+  COG/*.tif
+  COG/<resolution>/*.tif
 ```
 
-Review `bin2nc_list.txt` in this directory and comment out files that should not be converted. Then, without changing directories, convert the selected files:
+NetCDF files live at the map root or in resolution directories. Binary and COG
+outputs live in their own directories. The workflow does not create a redundant
+`netcdf/` directory. Conversion outputs are overwritten by default; source
+files and unrelated files are preserved.
+
+The `filename` column in `variable_table/map_variables.csv` records standard
+NetCDF filenames for numerical map products. The conversion tools derive the
+optional Binary compatibility name by changing `.nc` to `.bin`; record order,
+types, dimensions, and special values remain governed by the same registry
+metadata. Non-raster metadata such as `diminfo_<ROFFTAG>.nml` retains its actual
+name. Input matrices use the category-23 generic name
+`inpmat_<ROFFTAG>.nc`, which also covers the existing `test-1deg` pair, with
+the corresponding Binary form under `binary/inpmat_<ROFFTAG>.bin`.
+
+The INPMAT converters always regenerate the destination-side
+`diminfo_<ROFFTAG>.nml` from the source-side descriptor, changing only its
+`INPMAT_FILE` value to the destination matrix filename. An existing destination
+descriptor is atomically replaced; the source descriptor and source matrix are
+left unchanged. This applies to both `s14-bin2nc_inpmat.sh` and
+`s04-nc2bin_inpmat.sh`.
+
+## Workflow scripts
+
+| Script | Operation |
+| --- | --- |
+| `conv_nc2bin.sh INPUT.nc REFERENCE` | Custom map NetCDF → registered Binary layout |
+| `conv_bin2nc.sh INPUT.bin REFERENCE` | Custom Binary map → registered NetCDF layout |
+| `s01-list_nc.sh` | List registered NetCDF products for Binary export |
+| `s02-nc2bin.sh` | Standard map NetCDF → `binary/*.bin` |
+| `s03-nc2bin_highres.sh` | High-resolution NetCDF → `binary/<resolution>/*.bin` |
+| `s04-nc2bin_inpmat.sh` | `inpmat_<ROFFTAG>.nc` → `binary/inpmat_<ROFFTAG>.bin` |
+| `s08-sample_nc2bin.sh` | a02 analysis sample NetCDF maps → `binary/*-sample.bin` |
+| `s09-write_ctl.sh` | Generate registered CTLs beside Binary files |
+| `s11-list_bin.sh` | List registered Binary products for NetCDF migration |
+| `s12-bin2nc.sh` | Standard `binary/*.bin` → map-root NetCDF |
+| `s13-bin2nc_highres.sh` | High-resolution Binary → resolution-directory NetCDF |
+| `s14-bin2nc_inpmat.sh` | Binary INPMAT → `inpmat_<ROFFTAG>.nc` |
+| `s18-sample_bin2nc.sh` | `binary/*-sample.bin` → a02 analysis sample NetCDF maps |
+| `s21-nc2cog.sh` | NetCDF → `COG/` GeoTIFFs |
+| `s31-txt2meta.sh` | Legacy map metadata TXT → standard v5 NML/CSV |
+| `s32-meta2txt.sh` | Standard v5 NML/CSV → legacy map metadata TXT |
+
+Numbering groups reflect workflow: `s0X` covers NetCDF-based operations and
+Binary export, `s1X` covers Binary-to-NetCDF migration, `s2X` covers
+NetCDF-to-COG conversion, and `s3X` covers explicit legacy metadata
+interchange. Listing and conversion scripts use their matching
+numbered list file in the current `script_format_conv/` directory. Wrappers use
+the shared `CMF_V50_ROOT` initialization and `cmf_check_*` reporting functions;
+Python program paths come from `CODE_DIR` and required inputs are visible in
+the direct command calls.
+
+## Typical use
 
 ```sh
-./s02-convert_netcdf.sh
+cd map/<MAPNAME>/script_format_conv
+./s01-list_nc.sh
+./s02-nc2bin.sh
+./s03-nc2bin_highres.sh
+./s04-nc2bin_inpmat.sh
+./s08-sample_nc2bin.sh
+./s09-write_ctl.sh
+
+./s11-list_bin.sh
+./s12-bin2nc.sh
+./s13-bin2nc_highres.sh
+./s14-bin2nc_inpmat.sh
+./s18-sample_bin2nc.sh
+
+./s21-nc2cog.sh
 ```
 
-The candidate list is created in the current directory and follows numeric `category_id` and registry row order. It lists supported, registered `.bin` files directly in the map root once each. Existing lists are not replaced without confirmation; non-interactive use preserves them. The conversion script prompts before replacing each existing NetCDF, skips it in non-interactive mode, and accepts `--force` for an explicit non-interactive overwrite.
+## Legacy metadata conversion (s31 and s32)
 
-The shared template README documents supported raster layouts, warnings, output verification, and configuration for other maps.
-
-## High-resolution tile conversion
-
-Run the map-local `s03` to convert the selected registered `1min/` tile binaries. Its `VARS="all"` reads all high-resolution products from the canonical CSV,
-currently `catmxy catmz100 catmzz downxy elevtn flddif flwdir grdare hand rivwth
-uparea visual`. Present Binary tiles convert; absent products are reported and
-skipped. Preflight lists all selected inputs and existing/new output counts before
-one **Overwrite all** prompt. Yes authorizes all selected existing outputs; No or
-Enter uses individual confirmations. Noninteractive use preserves existing outputs.
+Run either script from the target map's `script_format_conv/` directory. The
+scripts use that directory's parent as the map root and immediately convert all
+recognized metadata files whose source exists:
 
 ```sh
-./s03-convert_highres_netcdf.sh
+cd map/<MAPNAME>/script_format_conv
+./s31-txt2meta.sh
+./s32-meta2txt.sh
 ```
 
-Outputs go to `1min_nc/`, one NetCDF file per area and source binary (for example, `1min.catmxy.nc`); `1min/location.txt` is copied there as geometry metadata. Multi-record files contain all registered records as separate variables. The default compression level is 3 with lossless zlib/shuffle, and `JOBS=8` sets the maximum number of parallel Python workers. Edit `COMPRESSION_LEVEL` (0–9; 0 disables deflate) or `JOBS` at the top of the script. Existing NetCDF files are preserved without overwrite approval; use `./s03-convert_highres_netcdf.sh --force` to rebuild them. Forced conversion preserves the old file unless the replacement completes successfully. `--map-dir PATH` explicitly selects the target map; `--force` allows replacement of existing NetCDF outputs. See the shared guide for configuration and limitations.
+The converters cover `params`, high-resolution `<resolution>/location`,
+bifurcation tables (`bifori` and `bifprm`), and the GRDC, GRanD, and MLIT
+allocation tables. `s31-txt2meta.sh` deliberately skips
+`diminfo_<ROFFTAG>.txt`: the old positional descriptor does not contain
+input-grid bounds or latitude order. Generate its `.nml` together with the
+matrix using the configured Parameter s01 wrapper. `s32-meta2txt.sh` can emit
+the legacy DIMINFO fields from a new descriptor for v4 consumers, but that
+format cannot carry the additional input-grid provenance. Missing source files
+are skipped. Existing destinations are replaced after the source has passed
+format and value validation. Original source files are retained. Each run
+reports converted files and record counts; invalid sources are reported and
+make the command fail after other candidates have been checked. These tools
+only read and write the named metadata files; they do not inspect or modify
+numerical raster data. No options or confirmation prompts are used.
 
-## Legacy consolidated NetCDF files
+Some legacy formats cannot represent every standard CSV field. Reverse
+conversion rejects populated extra fields and non-row-ordered bifurcation IDs.
+For `bifprm.txt`, the v5-only supplementary outlet-coordinate columns
+`end_lat` and `end_lon` are omitted because the v4 reader does not use them;
+the conversion report names the omitted columns. The v4 record's channel width
+remains the first width layer, followed by the overland widths in order. Where
+outlet coordinates are needed, they can be read from the map's `lonlat.bin`.
 
-To create the older two-container input format, run the independent `t01` script:
+`ROFFTAG` is set near the top of the INPMAT wrappers (default `test-1deg`);
+edit that setting to select another pair. For the default, source metadata is
+`diminfo_test-1deg.nml`. The NetCDF-side descriptor names the `.nc` product;
+the Binary-side copy names the matching `.bin` product. Their dimensions and
+grid metadata remain paired with that format's file.
+
+Run the list script before its conversion script. The lists are editable and
+can be used to limit conversions. Existing outputs are replaced by default;
+`--no-overwrite` is available where supported by the individual wrapper.
+`s09-write_ctl.sh` generates a legacy `binary/params.txt` compatibility copy
+from root `params.nml` (or verifies the existing root TXT), copies standard high-resolution
+`location.csv` inventories, and uses the matching root or Binary `diminfo_*.nml` when
+generating INPMAT CTLs. Binary-side descriptors are created by the INPMAT
+converter for the converted matrix; other registered CTLs use the map-root
+descriptor as needed.
+
+## High-resolution selection (s03 and s13)
+
+Edit the settings at the top of either wrapper:
 
 ```sh
-./t01-legacy_netcdf_map.sh
+HIRES=""             # Interactive selection from available source resolutions.
+VARS="all"           # Or space-separated registered file stems, e.g. catmxy hand.
+JOBS=8               # Maximum parallel conversion workers.
+# s13 additionally uses COMPRESSION_LEVEL=3.
 ```
 
-It creates `netcdf/rivclim.nc` (`nextx`, `nexty`, `lon`, `lat`, `ctmare`, `elevtn`, `nxtdst`, `rivlen`, and all `fldhgt` layers) and `netcdf/rivpar.nc` (`rivwth`, `rivhgt`, `rivman`). Defaults select `nextxy_noedge.nc` and `rivwth_merit.nc`; change the `NEXTXY` or `RIVWTH` setting in the script to choose the alternative individual map. Existing outputs are protected by default; answer `y` to overwrite interactively or pass `--force`. Non-interactive runs skip existing outputs.
+With interactive stdin, empty `HIRES` displays available source tags in order
+`1min 30sec 15sec 5sec 3sec 1sec`. Enter selects the coarsest available tag;
+type `1min 3sec` for several or `all` for all available sources. Invalid tags
+prompt again; duplicates are removed and the result follows resolution order.
+The final selection is displayed and one `Proceed with conversion? [Y/n]`
+confirmation precedes conversion. Enter/y confirms; n cancels without conversion.
 
-Use these containers with `LMAPCDF=.TRUE.` and `CRIVCLINC`/`CRIVPARNC` pointing to the generated files. This is the legacy consolidated reader; ordinary individual `.bin`/`.nc` inputs use `LMAPCDF=.FALSE.` instead. If bifurcation is used, also set `LPTHOUT=.TRUE.` in `&NRUNVER` and retain the `CPTHOUT` path in `&NMAP`. The shared README lists optional legacy variables and their controlling settings: `LGDWDLY` (`gdwdly`), `LSLOPEMOUTH` (`elevslope`), `LSLPMIX` (`mask_slope`), `LMEANSL` (separate `CMEANSLNC`), and MPI region input (`CMPIREGNC`). The generator does not fabricate missing data. Its read-back validation is data-level only; a model run through the legacy path is a separate follow-up.
+For a fixed selection, edit `HIRES="15sec 3sec"`. Interactive sessions still
+confirm, but do not ask for tag selection. Non-interactive runs require explicit,
+nonempty tags and never prompt (e.g. run the configured script with stdin from
+`/dev/null`). The empty default exits with a configuration message.
 
-## Target selection and explicit overrides
+- **s03 NetCDF→Binary:** discovers registered `*.<stem>.nc` products with
+  `location.csv` in `../<tag>/`; writes Binary products and legacy
+  `location.txt` under `../binary/<tag>/`.
+- **s13 Binary→NetCDF:** discovers registered `*.<stem>.bin` products in
+  `../binary/<tag>/`, or legacy `../<tag>/` if the standard Binary directory
+  does not exist. The converter reads Binary-side `location.txt` at this explicit
+  conversion boundary and writes standard `location.csv` under `../<tag>/`. An existing standard Binary directory takes
+  precedence even if empty: sources are not silently mixed between layouts.
+  Outputs go to `../<tag>/`, not `<tag>_nc/`.
 
-s01–s03 use the parent of the current `script_format_conv/` directory by default.
-`SCRIPT_DIR` locates the development repository's shared Python tools and
-variable registry, independently of the target map. `bin2nc_list.txt` stays in
-the caller's current directory for both s01 and s02.
+Discovery inspects filenames and metadata presence only; empty directories or
+unregistered-only products are not offered. Python validates tile metadata,
+geometry and data. The shared `cmf_select_hires_for_conversion` helper is loaded
+through `$CMF_V50_ROOT/tools/cmf_shell_functions.sh`; the preprocessing selector
+`cmf_select_hires_tag` reads standard `location.csv` inventories.
 
-Use `--map-dir PATH` to override the target, including an external map under
-`cmf_v5_package_data/map/`; relative paths are relative to the caller. For
-example, `./s02-convert_netcdf.sh --map-dir /path/to/map --force` reads the list
-in the current directory and writes into that explicit map. Keep the same
-working directory and target between s01 and s02. Invocation from another
-working directory requires `--map-dir` unless that directory itself is a valid
-map-local `script_format_conv/`. The shared template directory is not an implicit
-map target. See the [shared guide](../../tools/script_format_conv/README.md#explicit-target-including-external-package-maps)
-for a complete external-map example. This rule applies to s01–s03 only;
-legacy t* helper settings are unchanged.
+Each wrapper starts Python once with the complete tag list, `VARS` and `JOBS`.
+The NetCDF→Binary CLI dispatches tags to its unchanged per-resolution converter;
+its worker pool remains available within each resolution. The Binary→NetCDF
+converter retains its existing multi-tag planning/parallelism. Outputs overwrite
+by default; `./s03-nc2bin_highres.sh --no-overwrite` and
+`./s13-bin2nc_highres.sh --no-overwrite` forward that option to Python.
 
-Before `s02` converts anything, it validates every selected input and reports
-selected-input, existing-output and new-output counts. If existing outputs are
-present in a terminal, `Overwrite all … existing selected outputs? [y/N]` asks
-once: `y`/`Y` overwrites all selected outputs without further prompts; `n`/Enter
-uses individual overwrite prompts. At an individual prompt, `y`/`Y` overwrites
-only that file and `n`/Enter preserves it. Unselected outputs are untouched.
-Explicit `--force` skips prompts. Noninteractive use without `--force` still
-preserves existing outputs. No bulk prompt appears when all outputs are new.
+For external map packages, copy `script_format_conv/` into the target map and
+run s13 there with `CMF_V50_ROOT` pointing to the shared repository. The former
+t03 external wrapper is retired: no separate external converter or multi-map
+batch orchestrator is needed. Its redundant `<tag>_nc/location.txt` side copy
+is not reproduced; conversion writes standard `location.csv` to `<tag>/`.
 
+## Subbasin sample map conversions
 
-## Numeric COG visualization caches (`s05`)
+The optional analysis example `script_params/a02-sample_subbasin.sh` creates `subbsn-sample.nc` and
+`subcol-sample.nc`; their NetCDF variables use the registered names `subbsn`
+and `subcol`. Use `s08-sample_nc2bin.sh` and `s18-sample_bin2nc.sh` for the
+two educational round-trip examples. They print the generic command syntax
+and run those examples without a separate conversion implementation.
 
-Run `./s05-convert_netcdf_to_cog.sh` here. This copy uses `RESOLUTIONS="auto"` (resolving to `base 1min` from `1min_nc/`)
-and `VARS="all"`; absent registered products skip. Model-grid `netcdf/*.nc` becomes
-`COG/*.tif`, while native `1min_nc/<area>.*.nc` becomes `COG/1min/<area>.*.tif`.
-These are optional numeric caches; scientific source files remain unchanged.
-The shared guide documents dependencies, bands, average/nearest internal overviews,
-full native byte checks, skip/force/atomic publication and unsupported formats.
-Explorer COG reading is not implemented. Generated caches are not tracked or
-registered in Package Additional Data by this task.
+## Generic user-map converters
 
-For `s03-convert_highres_netcdf.sh`, an empty `HIRES` proposes the coarsest
-installed Binary directory in `1min`, `30sec`, `15sec`, `5sec`, `3sec`, `1sec`
-order. The selected path is shown before `[Y/n]` confirmation (Enter = Yes).
-No lists the available resolution tags and asks which one to use. Explicit
-nonempty `HIRES` lists remain supported as the initial proposal. EOF stops
-execution; `--force` controls output overwriting and does not bypass resolution
-confirmation. The subsequent overwrite confirmation and conversion algorithms
-are unchanged.
+Run `conv_nc2bin.sh` and `conv_bin2nc.sh` from a map's
+`script_format_conv/` directory. The wrappers accept exactly two positional
+arguments: the actual input filename and the standard registry reference
+stem. The reference selects the complete registered layout independently of
+the custom filename. For example, `nextxy` selects both `nextx` and `nexty`
+records, and `fldhgt` retains all registered layers.
 
-## Binary restoration resolution selection (s04)
+```sh
+./conv_nc2bin.sh subbsn-sample.nc subbsn
+./conv_bin2nc.sh subbsn-sample.bin subbsn
+```
 
-With `HIRES=""`, s04 searches `1min_nc/`, `30sec_nc/`, `15sec_nc/`,
-`5sec_nc/`, `3sec_nc/`, `1sec_nc/` in coarsest-first order. It shows the
-selected NetCDF resolution and asks `[Y/n]`; Enter means Yes. No lists the
-available tags (for example, `1min` or `15sec`) and asks which one to restore.
-Only NetCDF source directories are candidates, regardless of existing Binary
-directories. A Japan map with only `15sec_nc/` therefore selects `15sec`.
-An explicit nonempty `HIRES` list remains the initial proposal. No available
-source, or EOF at confirmation, stops before conversion. `--force` still only
-controls overwriting; it does not bypass resolution confirmation. Existing
-Binary and `location.txt` handling is unchanged.
+NetCDF inputs are read from the parent map directory; Binary inputs are read
+from its `binary/` directory. NetCDF-to-Binary outputs go to `binary/` with the
+input stem preserved. Binary-to-NetCDF outputs go to the parent map directory,
+also preserving the input stem. Outputs are replaced by default. The converters
+write standard registry variable names regardless of filename, validate the
+registered dtype and dimensions, and publish complete outputs atomically.
 
-## Sample variants (`s90`)
+Supported products are registered base-map `binary_map` and `binary_mult`
+rasters that fit the existing converters: single-variable 2D maps, layered
+maps, and multi-variable products such as `nextxy`. INPMAT, high-resolution
+tiles, tables, metadata and incomplete/unsupported registry layouts remain
+with their dedicated workflows (`s04`/`s14`, `s03`/`s13`, or other tools).
 
-`./s90-sample_netCDF_conversion.sh` uses a byte-identical copy of the
-[shared template](../../tools/script_format_conv/s90-sample_netCDF_conversion.sh).
-Run here, or pass `--map-dir PATH` explicitly. The top-level `VARIANTS` settings
-map `subbsn-sample.bin:subbsn.bin` and `subcol-sample.bin:subcol.bin` to
-`../netcdf/subbsn-sample.nc` (`subbsn`) and `../netcdf/subcol-sample.nc` (`subcol`).
-The CSV defines standard variables; Shell manages concrete experimental filenames.
-These variants no longer appear in the standard conversion list or CTL discovery.
-Before conversion, selected/existing/new counts are shown. Existing outputs prompt
-`Overwrite all ...? [y/N]`: `y` replaces all; `n` or Enter asks per file. Without a
-terminal they are preserved/skipped; `--force` explicitly replaces them without
-prompts. New outputs are converted normally; Binary inputs remain unchanged.
+Older sample NetCDF files may contain filename-derived variables such as
+`subbsn-sample`. They are not modified in place; regenerate them with the optional
+`script_params/a02-sample_subbasin.sh` analysis example before using the generic conversion examples.
 
-The original Mekong examples use 30,000 / 5,000 km² two-stage thresholds from
-`s06-subbasin.sh`: Stage 1 IDs/boundaries are preserved and Stage 2 assigns only
-previously unassigned network cells. Thresholds do not guarantee minimum segment
-area. Zero denotes unassigned network, -9999 missing/outside network; positive
-subbsn values are IDs and positive subcol values are display categories.
-See the [variant contract and future inpmat design](../../tools/script_format_conv/README.md#variant-binary-conversion-s90)
-for multi-record inputs, partial selection, errors and atomic file publication.
+`t01-legacy_netcdf_map.sh` remains a separate legacy-container workflow;
+it is not a replacement for the numbered map conversion sequence. `s90-sample_netCDF_conversion.sh` remains as a deprecated
+compatibility alias for s18; use the directional s08/s18 scripts for new work.
 
+The COG planner uses each registered `filename` to locate the source NetCDF and
+the registry's NetCDF variable/name fields to identify its data. For older
+single-variable files whose internal variable matches the exact registered
+filename stem (for example, `nxtdst_grid.nc` containing `nxtdst_grid`), the
+source variable is retained separately from the canonical registry name in COG
+tags. Missing concrete files and unmatched filename patterns are reported
+separately from present files that have no valid registry mapping. Intentional
+non-raster inputs such as `bifprm.nc` remain excluded. Conversion preserves
+registered dimensions, record/layer order, storage types, missing values,
+coordinate orientation, and map-local paths.
+For COG options and supported variables, consult the wrapper's `--help` and
+`map/tools/code/convert_netcdf_to_cog.py` documentation.
 
-## Standard MPI regions through s01/s02
+`t01-legacy_netcdf_map.sh` runs from the target map's `script_format_conv/`.
+Its default `MAP_DIR="../"` selects the parent map, `NEXTXY="nextxy.nc"`
+includes regional-boundary connections, and `RIVWTH="rivwth_merit.nc"`
+selects MERIT width (`rivwth.nc` is the empirical-width alternative).
+It writes `rivclim.nc` and `rivpar.nc` in the selected map directory;
+the existing `--force` behavior is retained.
 
-The existing `mpireg-4.bin`, `mpireg-8.bin` and `mpireg-16.bin` are standard
-MPI partition maps. `s01` discovers these and any other existing positive-numbered
-`mpireg-N.bin` using the single CSV `mpireg.bin` definition. `s02` explicitly
-references that definition and writes `netcdf/mpireg-N.nc`, variable `mpireg`.
-Run the usual list/review/convert sequence above; overwrite prompts and --force
-remain unchanged. No MPI entry is added to s90. See the [standard MPI-region
-contract and provenance](../../tools/script_format_conv/README.md#standard-numbered-mpi-region-maps).
+## s02 overwrite setting
+
+Choose one assignment in `s02-nc2bin.sh`'s `User settings` section:
+
+- `NO_OVERWRITE=""`: overwrite existing Binary outputs (default).
+- `NO_OVERWRITE="--no-overwrite"`: preserve existing Binary outputs.
+
+These are alternatives, not consecutive assignments. Run `./s02-nc2bin.sh`
+without Shell flags; its old `--no-overwrite`/`--help` parser is removed.
+The Python CLI and other scripts' command-line options are unchanged.

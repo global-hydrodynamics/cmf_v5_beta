@@ -133,6 +133,8 @@ Preserve the separation between source development and downloadable data-rich di
 
 ## Shell Script Design Principles
 
+**Workflow message spacing:** Always insert one blank line immediately before each `cmf_check_init`, `cmf_check_step`, and `cmf_check_success` call. These calls mark workflow boundaries and must be visually separated from preceding assignments, checks, comments, or commands. Do not add unnecessary blank lines between a step heading and the command it introduces.
+
 The following are recommended, not mandatory, practices for community shell contributions: keep scripts human-readable as automated terminal-command sequences; make scientific settings easy to find; prefer direct executable calls; avoid unnecessary defensive boilerplate; and place validation and detailed errors primarily in the program that reads the data. Use recognizable progress headings, stop on fatal errors, report clear success or error summaries, and return nonzero status for fatal program errors where practical. These recommendations do not apply retroactively to community or historical scripts.
 
 For all new or modified v5 Shell wrappers under `map/`, write a readable sequence of commands that a human would run manually. Shell handles user settings and command orchestration; input-file checks, resolution validation, metadata checks, scientific processing, and detailed diagnostics belong in the consuming Fortran or Python program. Do not add defensive Shell validation, automatic fallback, or a general argument parser unless the task explicitly requires that interface. Preserve explicitly required CLI interfaces and lightweight execution failure handling (`set -eu`, exit summaries and safe cleanup). Group commands into meaningful blocks with blank lines and short comments. Keep user settings near the top, then mark the transition to implementation with the three-line `User settings end here` separator; leave a blank line before and after major separators. Keep error traps distinct from processing logic and add an `End of error handling.` separator after signal traps where a trap block exists.
@@ -195,14 +197,19 @@ the preprocessing guide identifies which principles transfer to other tools.
 
 ### Python Source Readability
 
-- Follow familiar PEP 8 formatting for new or substantially changed Python code, while preserving the established local style in older utilities.
-- Do not impose a mechanical 128-character limit on Python. A line up to about 160 characters may remain unwrapped when it is easier to read as one expression or call. For longer expressions, Python supports implicit continuation inside parentheses, brackets, and braces; no Fortran-style continuation marker is needed.
-- Start standalone scripts with a short module docstring describing their purpose. Use clear function and class boundaries for cohesive responsibilities; do not split trivial operations into abstractions that obscure the workflow.
-- Group related configuration, constants, and data structures. Use names and types that make units, dimensions, and data roles apparent when they are known. Dataclasses or other structured types are useful when they make related data easier to understand, not as a required pattern.
-- Add docstrings for public or nontrivial functions when they clarify inputs, outputs, assumptions, or errors. Use comments for scientific rationale and non-obvious algorithms, not to repeat Python syntax.
-- Prefer explicit errors that identify the relevant input or metadata. Keep validation close to the code that consumes the input and preserve existing CLI and file contracts.
+For new or substantially modified Python across tutorials, visualization, map/input
+preprocessing and analysis tools, read [Python Design](docs/python_design.md) for
+workflow architecture, scientific meaning, configuration ownership and data contracts.
+Use [Python Style](docs/python_style.md) for file-local layout, docstrings, comments
+and readability. These documents retain the existing Python conventions; apply
+component-specific contracts and established local style without retroactively
+reformatting unrelated code.
 
-Do not impose Fortran declaration alignment, Fortran section separators, or model-specific Fortran naming conventions on Python code.
+For a dedicated formatting pass, use Python Style and the target file; consult
+Design only for a concrete semantic question and report that question separately.
+Root approval and risk-proportionate validation policy remain authoritative.
+Do not impose Fortran declaration alignment, model-specific naming or procedure
+ordering on Python.
 
 ## Cross-project research logging for the v5 case study
 
@@ -219,6 +226,21 @@ Prioritize tests in this order:
 3. **Workflow correctness:** Check CaMa-Flood's path resolution, configuration handoff, command ordering, and error handling in Shell and Python workflows.
 
 Choose test depth in proportion to the changed behavior and risk. Test runtime, compute, and maintenance burden are design costs; do not treat test count or coverage percentage as goals. Prefer small, deterministic synthetic inputs and representative samples. Use focused syntax/path checks for documentation or file-organization changes, small executions for workflow changes, contract checks for I/O changes, independent scientific validation plus appropriate regression coverage for algorithm changes, and state/order/consistency checks for Restart or Driver/Coupler changes. Run expensive integration tests explicitly when their broader coverage is needed; a full test suite is not required for every change. Treat execution and file integrity as evidence of those checks only, not as proof of scientific validity.
+
+### Explicit L0 — Local Fix / User Validation
+
+When a maintainer explicitly designates a task as **L0**, make the smallest
+change that fixes the clearly identified problem. Inspect only the target and
+its immediate dependencies. Do not run functional, regression, or end-to-end
+tests, and do not create tests or fixtures; the user performs functional
+validation. Do not broaden the investigation to unrelated components. A
+directly detectable syntax or compilation error may be corrected, and a
+focused syntax check may be used. If the change could affect scientific
+calculations, data integrity, or established numerical behavior, stop and
+explain why L0 is insufficient. Mandatory repository safety, approval, and
+research-record rules still apply. In the completion report, state that
+functional validation remains with the user. Tasks not explicitly designated
+L0 continue to follow the proportionate validation guidance above.
 
 Use a staged validation workflow: during an individual development task, run the smallest focused checks that address its CaMa-Flood-specific risks. Before a pull request or merge, run the broader relevant regression, build, and integration checks for the affected workflows and supported configurations. Reserve full-package or global-scale runs for changes whose scale or interaction risks justify them; record clearly which level was actually run.
 

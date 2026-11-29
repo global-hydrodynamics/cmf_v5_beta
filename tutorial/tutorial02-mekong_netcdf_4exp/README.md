@@ -1,5 +1,10 @@
 # Tutorial 02 — Mekong four-experiment comparison
 
+The maintainer reports that Tutorial02's intended experiment and visualization
+workflow was operationally exercised in the clean local environment for β02.
+This is an operational acceptance statement, not independent scientific
+validation or a claim of a completed learner manual.
+
 The learner starting point intentionally provides only the working Default
 experiment. Copy and edit `mek_default.sh` to create independent No
 Bifurcation, Kinematic Wave, and No Floodplain scripts; give each a distinct
@@ -15,8 +20,10 @@ That build must enable NetCDF input/output (`UseCDF_CMF`) for Tutorial02's map,
 runoff, output and Restart files. No separate `gosh_test/compile_netcdf.sh` step
 or `out/bin/MAIN_cmf_netcdf` executable is used. The Default and three reference
 configurations copy this shared executable into their experiment directories.
-The current visualization workflow continues to use high-resolution Binary data;
-no NetCDF/COG migration is required for these figures.
+The network-map figures read the current `params.nml`, high-resolution
+`location.csv`, and individual NetCDF map products, including `catmxx` and
+`catmyy` in the `catmxy` file. The comparison figures read NetCDF simulation
+outputs. No Binary high-resolution products are required.
 
 Tutorial 02 compares the four Mekong model configurations described in
 [`tutorial_design.md`](tutorial_design.md). Figure 4 uses the bundled
@@ -111,7 +118,7 @@ compares. Columns are Default, No Bifurcation,
 Kinematic Wave, and No Floodplain. Read the difference sequence from right to
 left to follow the requested progression from No Floodplain toward Default.
 Rows 2 and 3 use a grayscale background from
-`map/mekong_15min/1min_nc/1min.elevtn.nc`; elevation is transformed with
+`map/mekong_15min/1min/1min.elevtn.nc`; elevation is transformed with
 `log1p` and clipped to the local 2nd–98th percentiles. The darker gray range
 makes lowland relief more visible while keeping the background subdued.
 In the network and difference rows, bifurcation lines are drawn first; main

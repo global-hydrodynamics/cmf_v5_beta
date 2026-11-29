@@ -1,6 +1,6 @@
 # CaMa-Flood v5 developer test workflows
 
-Maintained v5 simulations are `mek01-default_run.sh` and `mek02-2year_netcdf.sh`. Historical scripts under `legacy/` are not automatically supported v5 workflows. The separate root `legacy/gosh/` retains v4 references. Tutorial workflows are independent, with their own tutorial-local output directories.
+Maintained v5 simulations are `mek01-default_run.sh` and `mek02-2year_netcdf.sh`. The maintainer reports that all maintained `gosh_test/` workflows were exercised in a clean local development environment for β02. This operational result does not independently validate model science or every platform/optional configuration. Historical scripts under `legacy/` are not automatically supported v5 workflows. The separate root `legacy/gosh/` retains v4 references. Tutorial workflows are independent, with their own tutorial-local output directories.
 
 ## Project and output-directory convention
 
@@ -10,7 +10,7 @@ Each maintained simulation defines `PROJ` in its user settings and defaults to:
 ${CMF_BASE}/gosh_test/out/${PROJ}/
 ```
 
-`CMF_BASE` is always the repository root. The project directory contains the copied executable, generated Namelist, model outputs, Restart files, logs and other generated run files. `COUTDIR="./"` and `CRESTDIR="./"` remain relative to the model's working directory, which is `RUNDIR`. The entire `gosh_test/out/` tree is Git-ignored.
+The Shell scripts resolve the repository root from their own location. `mek01-default_run.sh` stores it in `CMF_V50_ROOT`; `mek02-2year_netcdf.sh` retains its existing Shell variable `CMF_BASE`. In both generated model Namelists, the Fortran variable remains `CMF_BASE` and receives the repository root. The project directory contains the copied executable, generated Namelist, model outputs, Restart files, logs and other generated run files. `COUTDIR="./"` and `CRESTDIR="./"` remain relative to the model's working directory, which is `RUNDIR`. The entire `gosh_test/out/` tree is Git-ignored.
 
 | Script | Default PROJ | Default directory from repository root |
 | --- | --- | --- |
@@ -43,9 +43,9 @@ Both scripts keep their existing sample-rerun policy: they replace only their kn
 
 The river-network choices intentionally differ: mek01 uses
 `map/mekong_15min/nextxy_noedge.bin`, while mek02 uses
-`map/mekong_15min/netcdf/nextxy.nc` (including boundary-affected networks).
-Both retain `INPMAT_TAG="repo-mek_1deg"`, `diminfo_repo-mek_1deg.txt` and
-`inpmat_repo-mek_1deg.bin`: the repository runoff datasets `repo-mek_1deg_bin`
+`map/mekong_15min/nextxy.nc` (including boundary-affected networks).
+Both retain `INPMAT_TAG="repo-mek_1deg"`, `diminfo_repo-mek_1deg.nml` and
+`inpmat_repo-mek_1deg.nc`: the repository runoff datasets `repo-mek_1deg_bin`
 and `repo-mek_1deg` use the same 20 × 30 regional grid and share this mapping.
 The former `test-mek_1deg` mapping pair was renamed without changing its values;
 no regeneration is needed when switching between Binary and NetCDF runoff.

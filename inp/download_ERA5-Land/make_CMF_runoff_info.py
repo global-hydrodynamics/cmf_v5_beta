@@ -320,7 +320,7 @@ def main() -> int:
         lines.append(f"OLAT=\"{primary['olat']}\"        # north-south order of input data")
         lines.append("")
         lines.append("# Example:")
-        lines.append("# ./generate_inpmat $MAPTAG $GRSIZEIN $WESTIN $EASTIN $NORTHIN $SOUTHIN $OLAT diminfo.txt inpmat.bin")
+        lines.append("# Configure and run the map-local script_params/s01-inpmat_default.sh to generate the NetCDF matrix pair.")
         lines.append("")
 
         lines.append("#----------------------------------------------------------")

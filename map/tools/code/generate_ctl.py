@@ -11,6 +11,13 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+try:
+    from .map_metadata import has_map_geometry, read_diminfo_nml, read_map_geometry
+    from .hires_metadata import read_location_csv, read_location_txt
+except ImportError:  # Direct execution from the map-local Shell workflows.
+    from map_metadata import has_map_geometry, read_diminfo_nml, read_map_geometry
+    from hires_metadata import read_location_csv, read_location_txt
+
 
 class CtlError(ValueError):
     """Invalid or incomplete metadata for CTL generation."""
@@ -31,6 +38,7 @@ class Grid:
     spacing: float
     source: str
     high_resolution: bool = False
+    nlfp: int | None = None
 
 
 @dataclass(frozen=True)
@@ -60,7 +68,7 @@ SUPPORTED_TYPES = {
 }
 DEFAULT_MISSING = {"int8": -9, "int16": -9999, "int32": -9999, "float32": -9999.0}
 REQUIRED_COLUMNS = {
-    "category_id", "binary_filename", "name",
+    "category_id", "filename", "name",
     "long_name", "units", "dtype", "dimensions", "record_layout",
     "record_index", "record_count", "missing_value", "special_values",
 }
@@ -94,24 +102,12 @@ def read_registry(path: Path) -> list[dict[str, str]]:
 
 def read_params(path: Path) -> Grid:
     try:
-        lines = path.read_text(encoding="utf-8").splitlines()
-    except OSError as exc:
+        geometry = read_map_geometry(path)
+    except (OSError, ValueError, RuntimeError) as exc:
         raise CtlError(f"Cannot read base-map geometry {path}: {exc}") from exc
-    values: list[float] = []
-    for line in lines:
-        value = line.split("!!", 1)[0].split("#", 1)[0].strip()
-        if not value:
-            continue
-        try:
-            values.append(float(value.split()[0]))
-        except ValueError as exc:
-            raise CtlError(f"Invalid numeric record in {path}: {line!r}") from exc
-    if len(values) < 8:
-        raise CtlError(f"{path} must provide NX, NY, NLFP, GSIZE, WEST, EAST, SOUTH, NORTH")
-    nx, ny, nlfp = values[:3]
-    if any(not value.is_integer() for value in (nx, ny, nlfp)) or min(nx, ny, nlfp) < 1:
-        raise CtlError(f"NX, NY, and NLFP in {path} must be positive integers")
-    return validate_grid(Grid(int(nx), int(ny), values[4], values[5], values[6], values[7], values[3], str(path)))
+    return validate_grid(Grid(geometry.nx, geometry.ny, geometry.west, geometry.east,
+                              geometry.south, geometry.north, geometry.resolution,
+                              str(path), nlfp=geometry.nlfp))
 
 
 def validate_grid(grid: Grid) -> Grid:
@@ -128,55 +124,37 @@ def validate_grid(grid: Grid) -> Grid:
 
 def read_location(path: Path) -> list[Area]:
     try:
-        lines = [line.strip() for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
-    except OSError as exc:
+        tiles = read_location_csv(path) if path.suffix.lower() == ".csv" else read_location_txt(path)
+        return [Area(tile.iarea, tile.carea,
+                     validate_grid(Grid(tile.nx, tile.ny, tile.west, tile.east, tile.south,
+                                        tile.north, tile.csize, str(path), high_resolution=True)))
+                for tile in tiles]
+    except (OSError, ValueError, RuntimeError) as exc:
         raise CtlError(f"Cannot read high-resolution geometry {path}: {exc}") from exc
-    if len(lines) < 2:
-        raise CtlError(f"{path} must contain an area count, a header, and area records")
-    try:
-        narea = int(lines[0].split()[0])
-    except (ValueError, IndexError) as exc:
-        raise CtlError(f"Invalid area count in {path}") from exc
-    header = [item.lower() for item in lines[1].split()]
-    required = ["iarea", "carea", "west", "east", "south", "north", "nx", "ny", "csize"]
-    if header != required:
-        raise CtlError(f"{path} header must contain: {' '.join(required)}")
-    if len(lines) != narea + 2:
-        raise CtlError(f"{path} declares {narea} areas but contains {len(lines)-2} records")
-    areas: list[Area] = []
-    for line_no, line in enumerate(lines[2:], 3):
-        fields = line.split()
-        if len(fields) != len(required):
-            raise CtlError(f"{path}:{line_no}: expected {len(required)} fields, found {len(fields)}")
-        try:
-            iarea = int(fields[0])
-            west, east, south, north = map(float, fields[2:6])
-            nx, ny = int(fields[6]), int(fields[7])
-            spacing = float(fields[8])
-        except ValueError as exc:
-            raise CtlError(f"{path}:{line_no}: invalid numeric location field") from exc
-        grid = validate_grid(Grid(nx, ny, west, east, south, north, spacing, str(path), True))
-        areas.append(Area(iarea, fields[1], grid))
-    if len({area.carea for area in areas}) != len(areas):
-        raise CtlError(f"{path} contains duplicate carea names")
-    return areas
 
 
 def registry_patterns(row: dict[str, str]) -> list[str]:
-    value = (row.get("binary_filename") or "").strip()
+    if row.get("product_kind") not in {"binary_map", "binary_mult"}:
+        return []
+    value = (row.get("filename") or "").strip()
     if not value or value.lower() in {"n/a", "na", "none"}:
         return []
-    return [item.strip() for item in value.split(";") if item.strip()]
+    filenames = [item.strip() for item in value.split(";") if item.strip()]
+    return [item[:-3] + ".bin" if item.endswith(".nc") else item for item in filenames]
 
 
 def pattern_glob(pattern: str) -> str:
-    return pattern.replace("<HIRES>", "*").replace("<AREA>", "*")
+    return (pattern.replace("<HIRES>", "*").replace("<AREA>", "*")
+            .replace("<ROFFTAG>", "*"))
 
 
 def matching_rows(relpath: str, rows: list[dict[str, str]]) -> list[dict[str, str]]:
     # Standard numbered MPI products share the single mpireg.bin definition.
     if re.fullmatch(r"mpireg-0*[1-9][0-9]*\.bin", relpath):
         relpath = "mpireg.bin"
+    exact = [row for row in rows if relpath in registry_patterns(row)]
+    if exact:
+        return exact
     found: list[dict[str, str]] = []
     for row in rows:
         if any(fnmatch.fnmatchcase(relpath, pattern_glob(pattern)) for pattern in registry_patterns(row)):
@@ -192,6 +170,10 @@ def reference_rows(rows: list[dict[str, str]], reference: str | None,
         if Path(reference).name != reference or any(c in reference for c in "*?<>[]"):
             raise CtlValidationError("--reference-binary requires an exact registered base filename")
         matches = [row for row in rows if reference in registry_patterns(row)]
+        if not matches:
+            matches = [row for row in rows
+                       if any(fnmatch.fnmatchcase(reference, pattern_glob(pattern))
+                              for pattern in registry_patterns(row))]
         if not matches:
             raise CtlValidationError(f"reference Binary {reference!r} is not registered")
     else:
@@ -228,7 +210,7 @@ def select_area(relpath: str, target: Path, rows: list[dict[str, str]], areas: l
     if not matches and len(areas) == 1:
         return areas[0]
     if len(matches) != 1:
-        raise CtlError("cannot select one location.txt area matching this binary filename")
+        raise CtlError("cannot select one location.csv/TXT area matching this Binary filename")
     return next(area for area in areas if area.carea in matches)
 
 
@@ -239,15 +221,8 @@ def parse_count(value: str, grid: Grid) -> int | None:
     if value.isdigit():
         return int(value)
     if value.upper() == "NLFP" and not grid.high_resolution:
-        # NLFP is record 3 of params.txt; read it directly from that file.
-        try:
-            tokens = [
-                line.split("!!", 1)[0].split("#", 1)[0].split()[0]
-                for line in Path(grid.source).read_text().splitlines()
-                if line.split("!!", 1)[0].split("#", 1)[0].strip()
-            ]
-            count = int(float(tokens[2]))
-        except (OSError, ValueError, IndexError):
+        count = grid.nlfp
+        if count is None:
             raise CtlError(f"Cannot resolve NLFP from {grid.source}")
         if count < 1:
             raise CtlError(f"NLFP in {grid.source} must be positive")
@@ -397,40 +372,38 @@ def expected_dimensions(row: dict[str, str], grid: Grid) -> bool:
 
 def read_input_matrix_descriptor(binary_path: Path, grid: Grid,
                                  registry_rows: list[dict[str, str]]) -> tuple[list[Variable], int, int | float, bool]:
-    """Read the companion text file written by region_default_inpmat.F90."""
+    """Read the paired native Namelist description for an input matrix."""
     stem = binary_path.stem
-    candidates = [binary_path.with_suffix(".txt")]
+    candidates = [binary_path.with_suffix(".nml")]
     if stem.startswith("inpmat_"):
         tag = stem[len("inpmat_") :]
-        candidates.append(binary_path.with_name(f"diminfo_{tag}.txt"))
+        candidates.append(binary_path.with_name(f"diminfo_{tag}.nml"))
+        candidates.append(binary_path.parent.parent / f"diminfo_{tag}.nml")
     descriptor = next((path for path in candidates if path.is_file()), None)
     if descriptor is None:
-        raise CtlError("input matrix needs its paired dimension description (.txt or diminfo_*.txt)")
+        raise CtlError("input matrix needs its paired diminfo_*.nml Namelist")
     try:
-        lines = [line.strip() for line in descriptor.read_text(encoding="utf-8").splitlines() if line.strip()]
-    except OSError as exc:
-        raise CtlError(f"Cannot read input-matrix description {descriptor}: {exc}") from exc
-    if len(lines) < 11:
-        raise CtlError(f"{descriptor} must contain 6 dimensions, binary filename, and 4 bounds")
-    try:
-        nxx, nyy, nlfp, nxin, nyin, inpn = [int(line.split()[0]) for line in lines[:6]]
-        west, east, north, south = [float(line.split()[0]) for line in lines[7:11]]
-    except (ValueError, IndexError) as exc:
-        raise CtlError(f"{descriptor} has invalid dimension records") from exc
-    if min(nxx, nyy, nlfp, nxin, nyin, inpn) < 1:
-        raise CtlError(f"{descriptor} dimensions must be positive")
-    if (nxx, nyy) != (grid.nx, grid.ny):
+        info = read_diminfo_nml(descriptor)
+    except (OSError, ValueError, RuntimeError) as exc:
+        raise CtlError(f"Cannot read input-matrix Namelist {descriptor}: {exc}") from exc
+    if (info.nx, info.ny) != (grid.nx, grid.ny):
         raise CtlValidationError(
-            f"input-matrix description grid {nxx}x{nyy} does not match params.txt {grid.nx}x{grid.ny}"
+            f"input-matrix description grid {info.nx}x{info.ny} does not match params.nml {grid.nx}x{grid.ny}"
         )
-    if Path(lines[6]).name != binary_path.name:
+    for name, actual, expected in (
+        ("WEST", info.west, grid.west), ("EAST", info.east, grid.east),
+        ("NORTH", info.north, grid.north), ("SOUTH", info.south, grid.south),
+    ):
+        if not math.isclose(actual, expected, rel_tol=1e-9, abs_tol=1e-9):
+            raise CtlValidationError(
+                f"input-matrix {name}={actual:g} does not match params.nml {name}={expected:g}"
+            )
+    if Path(info.inpmat_file).name != binary_path.name:
         raise CtlValidationError(
-            f"{descriptor} describes {Path(lines[6]).name}, not {binary_path.name}"
+            f"{descriptor} describes {Path(info.inpmat_file).name}, not {binary_path.name}"
         )
-    if not all(math.isclose(a, b, rel_tol=1e-6, abs_tol=1e-6) for a, b in (
-        (west, grid.west), (east, grid.east), (south, grid.south), (north, grid.north)
-    )):
-        raise CtlValidationError(f"{descriptor} geographic bounds do not match params.txt")
+    # DIMINFO bounds describe the model grid and are checked by the shared
+    # reader; CTL coordinates continue to come from params.nml.
     expected_types = {"inpx": "int32", "inpy": "int32", "inpa": "float32"}
     expected_indices = {"inpx": 1, "inpy": 2, "inpa": 3}
     if len(registry_rows) != 3 or {(row.get("name") or "").strip() for row in registry_rows} != set(expected_types):
@@ -459,9 +432,9 @@ def read_input_matrix_descriptor(binary_path: Path, grid: Grid,
         sentinel, fallback = missing_sentinel(row, dtype)
         sentinels.add(sentinel)
         fallbacks.append(fallback)
-        description = (row.get("long_name") or "").strip() or f"{name} (INPN={inpn})"
+        description = (row.get("long_name") or "").strip() or f"{name} (INPN={info.inpn})"
         units = (row.get("units") or "").strip()
-        variables.append(Variable(name, inpn, dtype, description, units, index))
+        variables.append(Variable(name, info.inpn, dtype, description, units, index))
     if len(sentinels) != 1:
         raise CtlValidationError("input-matrix variables must use one shared missing-value sentinel")
     variables.sort(key=lambda variable: variable.record_index)
@@ -471,7 +444,7 @@ def read_input_matrix_descriptor(binary_path: Path, grid: Grid,
 def is_input_matrix(rows: list[dict[str, str]]) -> bool:
     return (
         bool(rows)
-        and (Path(rows[0].get("binary_filename", "")).name.startswith("inpmat_"))
+        and (Path(rows[0].get("filename", "")).name.startswith("inpmat_"))
         and all((row.get("dimensions") or "").replace(" ", "").upper() == "NX,NY,INPN" for row in rows)
     )
 
@@ -516,7 +489,7 @@ class Summary:
 
 
 def generate_directory(map_dir: Path, registry_path: Path, *, dry_run: bool = False,
-                       overwrite: bool = False, input_file: Path | None = None,
+                       overwrite: bool = True, input_file: Path | None = None,
                        variables: list[str] | None = None, reference_binary: str | None = None) -> Summary:
     target = map_dir.resolve()
     summary = Summary()
@@ -551,24 +524,26 @@ def generate_directory(map_dir: Path, registry_path: Path, *, dry_run: bool = Fa
             summary.failed += 1
         return summary
 
-    location_path = target / "location.txt"
-    params_path = target / "params.txt"
+    location_path = target / "location.csv"
+    if not location_path.is_file():
+        location_path = target / "location.txt"  # Retained for explicit legacy Binary maps.
+    has_params = has_map_geometry(target)
     areas: list[Area] = []
     base_grid: Grid | None = None
     dataset_root = target
-    if not location_path.is_file() and not params_path.is_file():
+    if not location_path.is_file() and not has_params:
         for path in files:
-            print(f"SKIP {path.name}: target directory has neither params.txt nor location.txt")
+            print(f"SKIP {path.name}: target directory has neither params.nml/params.txt nor location.csv/legacy location.txt")
             summary.skipped += 1
         return summary
     try:
-        if params_path.is_file():
-            base_grid = read_params(params_path)
+        if has_params:
+            base_grid = read_params(target)
         elif location_path.is_file():
             areas = read_location(location_path)
             dataset_root = target.parent
         else:
-            raise CtlError("no params.txt or location.txt in target directory")
+            raise CtlError("no params.nml, params.txt, or location metadata in target directory")
     except CtlError as exc:
         for path in files:
             print(f"FAILED {path.name}: {exc}")
@@ -605,7 +580,7 @@ def generate_directory(map_dir: Path, registry_path: Path, *, dry_run: bool = Fa
                     declared_dims = (matches[0].get("dimensions") or "").replace(" ", "").upper()
                     if not declared_dims.startswith("NX_HIRES,NY_HIRES"):
                         raise CtlError("registry dimensions are not a supported high-resolution grid")
-                    raise CtlValidationError("registry dimensions do not match high-resolution location.txt geometry")
+                    raise CtlValidationError("registry dimensions do not match high-resolution location.csv geometry")
                 variables, records, sentinel, used_fallback = record_variables(matches, grid)
             expected_size = sum(
                 grid.nx * grid.ny * variable.levels * SUPPORTED_TYPES[variable.dtype][0]
@@ -662,7 +637,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--variables", help="comma-separated registry variable names identifying a complete file definition")
     parser.add_argument("--reference-binary", help="exact registered base Binary filename describing --input")
     parser.add_argument("--dry-run", action="store_true", help="validate and list planned CTLs without writing")
-    parser.add_argument("--overwrite", action="store_true", help="replace existing .ctl files")
+    parser.add_argument("--overwrite", action="store_true", default=True, help=argparse.SUPPRESS)
+    parser.add_argument("--no-overwrite", dest="overwrite", action="store_false", default=True, help="keep existing .ctl files")
     args = parser.parse_args(argv)
     requested = [name.strip() for name in args.variables.split(',') if name.strip()] if args.variables is not None else None
     if requested == []:

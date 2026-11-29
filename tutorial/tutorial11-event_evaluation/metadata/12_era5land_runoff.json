@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "step": "12",
+  "status": "existing_data_reinspected_after_extension",
+  "dataset_registry": {
+    "path": "runoff_dataset.csv",
+    "dataset_id": "tutorial11-ERA5land-Rhine2021Jul",
+    "role": "Authoritative Tutorial 11 specification for dataset fields; Steps 13 and 14 should read this row.",
+    "shared_registry": "inp/runoff_datasets.csv",
+    "shared_registry_action": "No entry added; the event-specific row is maintained in the Tutorial-local registry."
+  },
+  "researcher_selected_acquisition": {
+    "product_shell": "inp/download_ERA5-Land/tutorial11-Rhine_2021Jul.sh",
+    "period": {
+      "start_date": "2021-07-01",
+      "end_date": "2021-07-31",
+      "inclusive": true
+    },
+    "requested_domain_bbox_west_south_east_north": [
+      2.5,
+      44.5,
+      13.5,
+      53.5
+    ],
+    "domain_margin_degrees_beyond_step11_map_each_edge": 0.5,
+    "timestep_hours": 1,
+    "download_unit": "daily",
+    "output_unit": "daily",
+    "format": "netcdf",
+    "ncpus": 2,
+    "rationale": "The researcher selected a pre-event runoff period and a 0.5-degree area margin around the Step 11 map. These are acquisition settings, not a simulation-period decision."
+  },
+  "processing_record": {
+    "download_stage": "inp/download_ERA5-Land/s01-download.sh",
+    "conversion_stage": "inp/download_ERA5-Land/s02-convert_CMF_nc.sh",
+    "conversion_implementation": "inp/download_ERA5-Land/convert_CMF_nc.py",
+    "execution_by": "Researcher; extended files were present before this verification.",
+    "rerun_for_step12_documentation": false,
+    "result_directory": "inp/tutorial11-ERA5land-Rhine2021Jul/",
+    "raw_pattern": "original/ERA5-Land_runoff_YYYYMMDD.nc",
+    "converted_pattern": "runoff_YYYYMMDD.nc",
+    "logs": "logs/download.<run-id>/ and logs/convert.<run-id>/"
+  },
+  "inspection_results": {
+    "raw_file_count": 31,
+    "converted_file_count": 31,
+    "requested_dates_complete": true,
+    "download_logs_successful_dates": 20,
+    "conversion_logs_with_output_dates": 20,
+    "hourly_records_per_day": 24,
+    "total_hourly_time_labels": 744,
+    "raw_and_converted_time_labels_contiguous": true,
+    "raw_and_converted_coordinate_arrays_match": true,
+    "converted_daily_shape_time_lat_lon": [
+      24,
+      91,
+      111
+    ],
+    "converted_variable": "runoff",
+    "converted_units": "mm per input timestep",
+    "converted_fill_value": 1e+20,
+    "observed_longitude_centers": [
+      2.5,
+      13.5
+    ],
+    "observed_latitude_centers_north_to_south": [
+      53.5,
+      44.5
+    ],
+    "grid_spacing_degrees": 0.1,
+    "cell_edge_bounds_west_south_east_north": [
+      2.45,
+      44.45,
+      13.55,
+      53.55
+    ],
+    "interpretation": "These fields summarize file/metadata checks. They do not establish numerical correctness of the conversion or scientific time attribution.",
+    "observed_grid_spacing_degrees": 0.1,
+    "log_coverage_note": "Retained download and conversion logs cover July 1–20 only; the July 21–31 files exist but their per-day execution logs were not present during this inspection."
+  },
+  "input_matrix_handoff": {
+    "step11_map": "map/Rhine_15min/",
+    "grid_tag": "ERA5land_global",
+    "existing_diminfo": "map/Rhine_15min/diminfo_ERA5land_global.nml",
+    "existing_input_matrix": "map/Rhine_15min/inpmat_ERA5land_global.bin",
+    "step12_validation_status": "Not validated for this forcing in Step 12.",
+    "next_step": "13 — Input Matrix Preparation and Validation",
+    "next_step_action": "Step 13 generated and structurally checked a separate regional pair; see the Step 13 metadata. Step 14 must decide the simulation period and runtime configuration.",
+    "step13_result_reference": "metadata/13_runoff_input_matrix.json"
+  },
+  "period_context": {
+    "event_period_reference": "metadata/02_domain_selection.json#event_context_period",
+    "initial_candidate_analysis_period_reference": "metadata/02_domain_selection.json#event_analysis_window",
+    "runoff_acquisition_period": "2021-07-01 to 2021-07-31 inclusive",
+    "simulation_period": {
+      "start_date": "2021-07-01T00:00:00",
+      "end_date": "2021-08-01T00:00:00",
+      "end_exclusive": true,
+      "status": "executed_in_step14"
+    },
+    "notes": "The runoff dates do not by themselves define evaluation dates or prove adequate spin-up. Step 14 used 2021-07-01 00:00 through 2021-08-01 00:00 exclusive; see metadata/14_simulation_setup.json."
+  },
+  "scientific_and_data_limitations": [
+    "KG-0019 remains open. ERA5-Land 00 UTC accumulation refers to the preceding 24-hour interval; the conversion first-record and period-boundary treatment has not been scientifically resolved.",
+    "No independent reconstruction of converted runoff values from the raw accumulations was performed.",
+    "No CaMa-Flood reader or simulation test was run.",
+    "Originals, converted NetCDF files and logs remain ignored local data and are not redistributed.",
+    "Local raw and converted files were found for all 31 days, but retained per-day download/conversion logs cover only July 1–20; extension execution provenance is based on the files and simulation log, not a complete log set."
+  ],
+  "next_step_handoff": {
+    "step": "13",
+    "purpose": "Prepare and validate the map-specific Input Matrix for this runoff dataset.",
+    "registry": "runoff_dataset.csv",
+    "metadata": "metadata/12_era5land_runoff.json",
+    "do_not_treat_as": "Simulation configuration or simulation-period approval.",
+    "result_metadata": "metadata/13_runoff_input_matrix.json"
+  },
+  "current_workflow_contract": {
+    "dataset_id": "ERA5land-Rhine2021Jul",
+    "historical_dataset_id": "tutorial11-ERA5land-Rhine2021Jul",
+    "dataset_id_change": "Location and dataset-folder naming only; the existing ERA5-Land data content and scientific settings are unchanged.",
+    "directory": "tutorial/tutorial11-event_evaluation/inp/ERA5land-Rhine2021Jul/",
+    "product_shell": "tutorial/tutorial11-event_evaluation/run_script/s12-prepare_runoff.sh",
+    "shared_workflow": "inp/download_ERA5-Land/",
+    "input_root_option": "--inp-root (Tutorial-local; shared default remains repository inp/)",
+    "registry": "tutorial/tutorial11-event_evaluation/runoff_dataset.csv"
+  }
+}

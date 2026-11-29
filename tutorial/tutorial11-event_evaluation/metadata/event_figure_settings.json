@@ -1,0 +1,135 @@
+{
+  "panel_a": {
+    "extent": [
+      2.75,
+      43.5,
+      13.5,
+      53.5
+    ],
+    "target_basin_id": 74,
+    "zoom_region_id": "f06b_zoomup",
+    "zoom_label": "Candidate satellite flood analysis domain",
+    "figure_size": [
+      11.4,
+      8.2
+    ],
+    "osm_alpha": 0.72,
+    "osm_white_mix": 0.08,
+    "mask_alpha": 0.36,
+    "mask_color": "#858585",
+    "basin_outline_color": "#d89000",
+    "x_tick_interval": 1.0,
+    "y_tick_interval": 1.0,
+    "dpi": 180,
+    "title": "Tutorial 11 Fig. 2 — Simulation and Observation Domain Design",
+    "subtitle": "Model routing groups are map-defined and do not equal natural watershed boundaries",
+    "domain_boxes": [
+      {
+        "west": 3.0,
+        "south": 45.0,
+        "east": 13.0,
+        "north": 53.0,
+        "label": "Candidate CaMa-Flood simulation domain",
+        "legend_label": "Candidate CaMa-Flood simulation domain",
+        "color": "#ef6c00",
+        "linestyle": "--"
+      }
+    ],
+    "point_groups": {
+      "rhine_tributaries": {
+        "color": "#c62828",
+        "label": "Reported Rhine-tributary impact localities",
+        "marker": "o",
+        "size": 34
+      },
+      "comparison_rivers": {
+        "color": "#6a51a3",
+        "label": "Reported Meuse / comparison impacts",
+        "marker": "o",
+        "size": 34
+      },
+      "existing_gauges": {
+        "color": "#00695c",
+        "label": "Supplied Rhine discharge gauges",
+        "marker": "s",
+        "size": 48
+      }
+    },
+    "basin_legend_label": "Basin ID 74: Rhine–Meuse/Vesdre routing group",
+    "basin_overlays": [
+      {
+        "basin_id": 1299,
+        "color": "#00a6a6",
+        "legend_label": "Basin ID 1299: Gete / Dyle routing group"
+      }
+    ]
+  },
+  "panel_b": {
+    "zoom_region_id": "f06b_zoomup",
+    "figure_size": [
+      11.4,
+      7.8
+    ],
+    "osm_alpha": 0.68,
+    "osm_white_mix": 0.1,
+    "x_tick_interval": 1.0,
+    "y_tick_interval": 1.0,
+    "dpi": 180,
+    "title": "Tutorial 11 — Supplementary Local Impact and Observation Detail",
+    "subtitle": "Reported impact localities and separate candidate observation-search AOIs",
+    "extent_note": "GFM target grid; valid support 42.0% and spatially patchy (15 Jul 2021 pass)",
+    "plot_group_colors": {
+      "rhine_tributaries": "#c62828",
+      "comparison_rivers": "#6a51a3"
+    },
+    "plot_group_labels": {
+      "rhine_tributaries": "Reported Rhine-tributary localities",
+      "comparison_rivers": "Reported Meuse / comparison localities"
+    },
+    "additional_point_groups": {
+      "existing_gauges": {
+        "color": "#00695c",
+        "label": "Supplied Rhine gauges (in extent)",
+        "marker": "s",
+        "size": 48
+      }
+    }
+  },
+  "panel_step1": {
+    "zoom_region_id": "step1_impact_overview",
+    "figure_size": [
+      11.4,
+      7.8
+    ],
+    "osm_alpha": 0.68,
+    "osm_white_mix": 0.1,
+    "x_tick_interval": 1.0,
+    "y_tick_interval": 1.0,
+    "dpi": 180,
+    "title": "Tutorial 11 Fig. 1 — Reported Flood Impacts",
+    "subtitle": "Approximate impact localities; timing labels are gauge/river context, not local peaks at every town",
+    "show_aoi_boxes": false,
+    "point_group_field": "river_group",
+    "plot_group_colors": {
+      "Ahr": "#c62828",
+      "Erft/Swist": "#e67e22",
+      "Kyll": "#e6ab02",
+      "Prüm": "#8c510a",
+      "Vesdre/Meuse": "#1b9e77",
+      "Meuse": "#377eb8",
+      "Gete": "#984ea3",
+      "Dyle": "#00a6a6"
+    },
+    "plot_group_labels": {
+      "Ahr": "Ahr gauges:\n14 Jul ~22:00–15 Jul 04:30 CEST",
+      "Erft/Swist": "Erft / Bliesheim:\n15 Jul 10:40*",
+      "Kyll": "Kyll / Kordel:\n15 Jul 10:30 CEST",
+      "Prüm": "Prüm / Prümzurlay:\n15 Jul 12:30 CEST",
+      "Vesdre/Meuse": "Vesdre / Eupen outlet:\n15 Jul 01:30*",
+      "Meuse": "Meuse basin / Geul:\nValkenburg 15 Jul 05:30*",
+      "Gete": "Gete / Halen:\ntiming uncertain",
+      "Dyle": "Dyle / Wavre:\n15–16 Jul (date only)"
+    },
+    "legend_title": "Reported timing (CEST where stated; * zone unstated)"
+  }
+}

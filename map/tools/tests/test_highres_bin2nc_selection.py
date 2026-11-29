@@ -1,5 +1,7 @@
 """Exercise shipped s03 variable selections against actual NetCDF conversion."""
 import re
+import os
+import sys
 import shutil
 import struct
 from unittest.mock import Mock
@@ -21,11 +23,13 @@ MISSING = {"catmz100": "int8", "catmzz": "int8", "grdare": "float32", "visual": 
 
 
 @pytest.mark.parametrize("source", [
-    "map/tools/script_format_conv/s03-convert_highres_netcdf.sh",
-    "map/mekong_15min/script_format_conv/s03-convert_highres_netcdf.sh",
+    "map/tools/script_format_conv/s13-bin2nc_highres.sh",
+    "map/mekong_15min/script_format_conv/s13-bin2nc_highres.sh",
 ])
-def test_default_s03_adds_missing_registered_products_losslessly(tmp_path, source):
-    script_text = (ROOT / source).read_text()
+def test_default_s03_adds_missing_registered_products_losslessly(tmp_path, source, monkeypatch):
+    monkeypatch.setenv("CMF_V50_ROOT", str(ROOT))
+    monkeypatch.setenv("PATH", str(Path(sys.executable).parent) + os.pathsep + os.environ["PATH"])
+    script_text = (ROOT / source).read_text().replace('HIRES=""', 'HIRES="1min"')
     variables = re.search(r'^VARS="([^"]+)"', script_text, re.M).group(1).split()
     assert variables == ["all"]
     variables = converter.registered_variables(converter.registry_rows(REGISTRY))
@@ -44,11 +48,11 @@ def test_default_s03_adds_missing_registered_products_losslessly(tmp_path, sourc
     script_dir = map_dir / "script_format_conv"
     script_dir.mkdir(parents=True)
     (map_dir / "params.txt").write_text("4\n3\n1\n1\n0\n4\n0\n3\n")
-    script = script_dir / "s03-convert_highres_netcdf.sh"
+    script = script_dir / "s13-bin2nc_highres.sh"
     # Keep only concurrency small; use the real configured variable list unchanged.
     script.write_text(re.sub(r'^JOBS=.*$', 'JOBS=1', script_text, flags=re.M))
-    binary = map_dir / "1min"
-    binary.mkdir()
+    binary = map_dir / "binary" / "1min"
+    binary.mkdir(parents=True)
     (binary / "location.txt").write_text(
         "1 narea\niarea carea west east south north nx ny csize\n"
         "1 tile 0 4 0 3 4 3 1\n"
@@ -72,20 +76,19 @@ def test_default_s03_adds_missing_registered_products_losslessly(tmp_path, sourc
     (binary / "tile.unregistered.bin").write_bytes(b"not a registered raster")
     # Simulate the reported state: seven products already converted.
     converter.convert_variable(map_dir, "1min", BASE, REGISTRY, False, 3, 1)
-    existing = {path: path.read_bytes() for path in (map_dir / "1min_nc").glob("*.nc")}
+    existing = {path: path.read_bytes() for path in (map_dir / "1min").glob("*.nc")}
     result = subprocess.run(["sh", str(script)], cwd=script_dir, input="\n", text=True,
                             capture_output=True, timeout=30)
     assert result.returncode == 0, result.stdout + result.stderr
-    assert f"Converted: {len(variables) - 7}" in result.stdout
-    assert "Skipped:   7" in result.stdout
-    assert all(path.read_bytes() == data for path, data in existing.items())
-    assert {path.name for path in (map_dir / "1min_nc").glob("*.nc")} == {
+    assert f"Converted: {len(variables)}" in result.stdout
+    assert "Skipped:   0" in result.stdout
+    assert {path.name for path in (map_dir / "1min").glob("*.nc")} == {
         f"tile.{variable}.nc" for variable in variables
     }
     for variable in variables:
         selected = sorted(converter.rows_for_tile(rows, "1min", "tile", variable),
                           key=lambda row: int(row["record_index"] or "1"))
-        with netCDF4.Dataset(map_dir / f"1min_nc/tile.{variable}.nc") as ds:
+        with netCDF4.Dataset(map_dir / f"1min/tile.{variable}.nc") as ds:
             actual = b""
             for row in selected:
                 field = ds.variables[row["name"]]
@@ -94,23 +97,48 @@ def test_default_s03_adds_missing_registered_products_losslessly(tmp_path, sourc
                 assert field.dtype == np.dtype(row["dtype"])
                 actual += field[:].astype(np.dtype(row["dtype"]).newbyteorder("<")).tobytes()
             assert actual == originals[variable]
-    assert (map_dir / "1min_nc/location.txt").read_bytes() == (binary / "location.txt").read_bytes()
+    netcdf_areas = converter.read_location(map_dir / '1min/location.csv')
+    binary_areas = converter.read_location(binary / 'location.txt')
+    assert netcdf_areas == binary_areas
+    assert not (map_dir / '1min/location.txt').exists()
+    assert (binary / 'location.txt').is_file()
     assert all((binary / f"tile.{variable}.bin").read_bytes() == data
                for variable, data in originals.items())
     transcript = run_tty(
-        script, script_dir, b"\ninvalid\ny\n",
-        b"Use this high-resolution map? [Y/n]:",
+        script, script_dir, b"invalid\ny\n",
+        b"Proceed with conversion? [Y/n]:",
     )
-    assert "Please answer y or N" in transcript
+    assert "Please answer y or n" in transcript
     assert "already exists. Overwrite?" not in transcript
     assert f"Converted: {len(variables)}" in transcript
-    transcript = run_tty(
-        script, script_dir, b"\nn\ny\n" + b"n\n" * (len(variables) - 1),
-        b"Use this high-resolution map? [Y/n]:",
+    assert "Skipped:   0" in transcript
+    preserved = {path: path.read_bytes() for path in (map_dir / "1min").glob("*.nc")}
+    result = subprocess.run(["sh", str(script), "--no-overwrite"], cwd=script_dir, input="\n",
+                            text=True, capture_output=True, timeout=30)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "Skipped:   " in result.stdout
+    assert all(path.read_bytes() == data for path, data in preserved.items())
+
+
+def test_bin2nc_prefers_standard_csv_and_rejects_conflicting_legacy_copy(tmp_path):
+    binary = tmp_path / 'binary' / '1min'
+    binary.mkdir(parents=True)
+    (binary / 'location.txt').write_text(
+        '1 narea\niarea carea west east south north nx ny csize\n1 tile 0 1 0 1 1 1 1\n'
     )
-    assert "already exists. Overwrite?" in transcript
-    assert "Converted: 1" in transcript
-    assert f"Skipped:   {len(variables) - 1}" in transcript
+    standard = tmp_path / '1min'
+    standard.mkdir()
+    (standard / 'location.csv').write_text(
+        'iarea,carea,west,east,south,north,nx,ny,csize\n1,tile,0,1,0,1,1,1,1\n'
+    )
+
+    assert converter.location_source(tmp_path, '1min') == standard / 'location.csv'
+
+    (standard / 'location.csv').write_text(
+        'iarea,carea,west,east,south,north,nx,ny,csize\n1,tile,1,2,0,1,1,1,1\n'
+    )
+    with pytest.raises(ValueError, match='conflicts with standard tile inventory'):
+        converter.location_source(tmp_path, '1min')
 
 
 
@@ -161,14 +189,43 @@ def test_preflight_skips_missing_and_validates_all_resolutions_before_writing(tm
         tmp_path, ["1min", "15sec"], ["all"], REGISTRY, 3
     )
     assert len(variables) == 12 and len(planned) == 2 and len(missing) == 22
-    assert not (tmp_path / "1min_nc").exists()
+    assert not list((tmp_path / "1min").glob("*.nc"))
     (tmp_path / "15sec/tile.visual.bin").write_bytes(b"bad")
     with pytest.raises(converter.ConversionError, match="bytes"):
         converter.plan_conversion(tmp_path, ["1min", "15sec"], ["all"], REGISTRY, 3)
-    assert not (tmp_path / "1min_nc").exists()
+    assert not list((tmp_path / "1min").glob("*.nc"))
 
 
 def test_csv_new_variable_is_selected_without_changing_default_list():
     rows = converter.registry_rows(REGISTRY)
-    added = dict(rows[-1], binary_filename="<HIRES>/<AREA>.newfield.bin")
+    added = dict(rows[-1], filename="<HIRES>/<AREA>.newfield.nc")
     assert "newfield" in converter.registered_variables(rows + [added])
+
+
+def test_real_multi_resolution_parallel_cli_roundtrip(tmp_path):
+    for tag, pixel in [("1min", 1/60), ("3sec", 1/1200)]:
+        directory = tmp_path / "binary" / tag
+        directory.mkdir(parents=True)
+        (directory / "location.txt").write_text(
+            "1 narea\niarea carea west east south north nx ny csize\n"
+            f"1 tile 0 {2*pixel} 0 {2*pixel} 2 2 {pixel}\n"
+        )
+        (directory / "tile.visual.bin").write_bytes(bytes([0, 1, 2, 25]))
+    command = [sys.executable, str(ROOT / "map/tools/code/convert_highres_binary_to_netcdf.py"),
+               "--map-dir", str(tmp_path), "--hires", "1min 3sec", "--variables", "visual",
+               "--registry", str(REGISTRY), "--jobs", "2", "--compression-level", "3"]
+    result = subprocess.run(command, text=True, capture_output=True, timeout=30)
+    assert result.returncode == 0, result.stdout + result.stderr
+    for tag, pixel in [("1min", 1/60), ("3sec", 1/1200)]:
+        with netCDF4.Dataset(tmp_path / tag / "tile.visual.nc") as ds:
+            ds["visual"].set_auto_maskandscale(False)
+            assert ds["visual"][:].tobytes() == bytes([0, 1, 2, 25])
+            assert np.allclose(ds["lon"][:], [pixel/2, 1.5*pixel], rtol=0, atol=1e-10)
+            assert np.allclose(ds["lat"][:], [1.5*pixel, pixel/2], rtol=0, atol=1e-10)
+    command = [sys.executable, str(ROOT / "map/tools/code/convert_highres_netcdf_to_binary.py"),
+               "--map-dir", str(tmp_path), "--hires", "1min 3sec", "--variables", "visual",
+               "--registry", str(REGISTRY), "--jobs", "2"]
+    result = subprocess.run(command, text=True, capture_output=True, timeout=30)
+    assert result.returncode == 0, result.stdout + result.stderr
+    for tag in ("1min", "3sec"):
+        assert (tmp_path / "binary" / tag / "tile.visual.bin").read_bytes() == bytes([0, 1, 2, 25])

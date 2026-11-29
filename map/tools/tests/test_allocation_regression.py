@@ -3,6 +3,7 @@
 import csv
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -60,8 +61,24 @@ def compile_program(compiler, source, output, extra_sources=()):
 
 
 def output_rows(path):
+    if path.suffix == ".csv":
+        with path.open(encoding="utf-8-sig", newline="") as stream:
+            reader = csv.reader(stream)
+            rows = list(reader)
+        return rows[0], rows[1:]
     lines = path.read_text().splitlines()
-    return lines[0], [line.split() for line in lines[1:]]
+    header = lines[0].split()
+    values = []
+    for line in lines[1:]:
+        if not line.strip():
+            continue
+        if len(header) == 13:
+            row = line[:112].split()
+            row.extend((line[114:144].strip(), line[146:].strip()))
+            values.append(row)
+        else:
+            values.append(line.split())
+    return header, values
 
 
 def assert_output_equivalent(test, expected_path, actual_path):
@@ -101,23 +118,23 @@ class AllocationRegressionTest(unittest.TestCase):
             bin_dir = temp / "bin"
             script_dir.mkdir(parents=True)
             bin_dir.mkdir()
-            (map_root / "1min").symlink_to(SAMPLE / "1min", target_is_directory=True)
-            map_inputs = [SAMPLE / name for name in (
+            (map_root / "1min").symlink_to(SAMPLE / "binary" / "1min", target_is_directory=True)
+            map_inputs = [SAMPLE / "binary" / name for name in (
                 "params.txt", "uparea.bin", "ctmare.bin", "nextxy.bin", "elevtn.bin"
             )]
-            hires_inputs = [SAMPLE / "1min" / f"1min.{name}.bin" for name in (
+            hires_inputs = [SAMPLE / "binary" / "1min" / f"1min.{name}.bin" for name in (
                 "uparea", "catmxy", "downxy", "elevtn"
             )]
             sample_hashes = {path: sha256(path) for path in [*map_inputs, *hires_inputs]}
             for name in ("params.txt", "uparea.bin", "ctmare.bin", "nextxy.bin", "elevtn.bin"):
-                (map_root / name).symlink_to(SAMPLE / name)
+                (map_root / name).symlink_to(SAMPLE / "binary" / name)
 
             compiler = shutil.which("gfortran")
             legacy_dir = REPO / "map/src/src_param"
-            tools_dir = TOOLS / "code"
-            module_object = temp / "mod_allocation_map_io.o"
+            tools_dir = TOOLS / "code" / "legacy_fortran"
+            module_object = bin_dir / "mod_allocation_map_io.o"
             subprocess.run([compiler, *FLAGS, "-c", str(tools_dir / "mod_allocation_map_io.F90"),
-                            "-o", str(module_object)], check=True, capture_output=True, text=True, cwd=temp)
+                            "-o", str(module_object)], check=True, capture_output=True, text=True, cwd=bin_dir)
             programs = {}
             for stem in ("flow_gauge", "dam", "level_gauge"):
                 legacy_name = "allocate_" + stem + ".F90"
@@ -144,7 +161,8 @@ class AllocationRegressionTest(unittest.TestCase):
             level = FIXTURES / "level_synthetic_mekong.csv"
 
             def run(program, executable, arguments, produced):
-                for old in ("gauge_alloc.txt", "dam_alloc_river.txt", "dam_alloc_small.txt", "dam_alloc_error.txt"):
+                for old in ("GRDC_alloc.csv", "MLIT_levelgauge.csv", "GRanD_river.csv",
+                            "GRanD_small.csv", "GRanD_error.csv"):
                     (script_dir / old).unlink(missing_ok=True)
                 result = subprocess.run([str(executable), *map(str, arguments)], cwd=script_dir,
                                         capture_output=True, text=True, errors="replace")
@@ -204,21 +222,25 @@ class AllocationRegressionTest(unittest.TestCase):
                 "t02-alloc_dams.sh": ('GRanD_allocated.csv', 'testgrand.csv'),
                 "t03-alloc_level_gauge.sh": ('MLIT_LevelGauge_allocated.csv', 'testlevel.csv'),
             }
+            wrapper_outputs = {
+                "t01-alloc_flow_gauge.sh": (("flow_multi.txt", "GRDC_alloc.csv"),),
+                "t02-alloc_dams.sh": (("dam_river.txt", "GRanD_river.csv"),
+                                      ("dam_small.txt", "GRanD_small.csv"),
+                                      ("dam_error.txt", "GRanD_error.csv")),
+                "t03-alloc_level_gauge.sh": (("level_gauge.txt", "MLIT_levelgauge.csv"),),
+            }
             for script_name, (default_name, fixture_name) in wrapper_inputs.items():
                 script = TOOLS / "script_params" / script_name
                 text = script.read_text(encoding="utf-8").replace(default_name, fixture_name)
                 copied = wrapper_scripts / script_name
                 copied.write_text(text, encoding="utf-8")
                 copied.chmod(0o755)
-                result = subprocess.run([str(copied)], cwd=wrapper_root, capture_output=True,
-                                        text=True, errors="replace")
+                result = subprocess.run([str(copied)], cwd=wrapper_scripts, capture_output=True,
+                                        input="yes\n", text=True, errors="replace",
+                                        env={**os.environ, "PATH": f"{REPO / '.venv' / 'bin'}:{os.environ['PATH']}"})
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            for golden, output in (("flow_multi.txt", "GRDC_alloc.txt"),
-                                   ("dam_river.txt", "GRanD_river.txt"),
-                                   ("dam_small.txt", "GRanD_small.txt"),
-                                   ("dam_error.txt", "GRanD_error.txt"),
-                                   ("level_gauge.txt", "MLIT_levelgauge.txt")):
-                assert_output_equivalent(self, GOLDEN / golden, wrapper_map / output)
+                for golden, output in wrapper_outputs[script_name]:
+                    assert_output_equivalent(self, GOLDEN / golden, wrapper_map / output)
 
             missing_tag = subprocess.run([str(programs["flow_gauge"][1]), str(grdc), "multi"],
                                          cwd=script_dir, capture_output=True, text=True, errors="replace")

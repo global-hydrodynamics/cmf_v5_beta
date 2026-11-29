@@ -12,6 +12,7 @@ import os
 import numpy as np
 
 from map_reader import Geometry
+from hires_metadata import read_location_csv
 from hires_netcdf import NetCDFSource
 from hires_cog import COGSource, RasterCache, sampling, signature
 
@@ -294,21 +295,28 @@ class Tile:
 
 
 def discover_tiles(map_dir, messages):
-    """Discover named records in map-local location.txt files; no 1min constant."""
+    """Discover standard CSV inventories and explicit legacy tile descriptors."""
     root = Path(map_dir)
     tiles = {}
     cog_cache = RasterCache()
-    for location in sorted(root.rglob("location.txt"), key=lambda p: (p.parent.name.endswith("_nc"), str(p))):
+    locations = list(root.rglob('location.csv'))
+    locations.extend(path for path in root.rglob('location.txt')
+                     if not (path.parent / 'location.csv').is_file())
+    for location in sorted(locations, key=lambda p: (p.parent.name.endswith("_nc"), str(p))):
         try:
-            lines = location.read_text().splitlines()
-            count = int(lines[0].split()[0])
-            records = [line.split() for line in lines[2:] if line.strip()]
-            if len(records) != count:
-                raise ValueError("area count disagrees with location records")
-            for fields in records:
-                _, name, w, e, s, n, nx, ny, step = fields[:9]
-                nx, ny, step = int(nx), int(ny), float(step)
-                w, e, s, n = map(float, (w, e, s, n))
+            if location.suffix.lower() == '.csv':
+                records = [area.as_dict() for area in read_location_csv(location)]
+            else:
+                lines = [line.split() for line in location.read_text().splitlines() if line.strip()]
+                count = int(lines[0][0])
+                records = [dict(zip(('iarea', 'carea', 'west', 'east', 'south', 'north', 'nx', 'ny', 'csize'), row))
+                           for row in lines[2:]]
+                if len(records) != count:
+                    raise ValueError('legacy area count disagrees with location records')
+            for record in records:
+                name = record['carea']
+                w, e, s, n = (float(record[field]) for field in ('west', 'east', 'south', 'north'))
+                nx, ny, step = int(record['nx']), int(record['ny']), float(record['csize'])
                 if (
                     nx <= 0
                     or ny <= 0
@@ -327,6 +335,8 @@ def discover_tiles(map_dir, messages):
                     raise ValueError("invalid area filename prefix")
                 g = Geometry(nx, ny, 1, step, w, e, s, n)
                 relative = location.parent.relative_to(root)
+                if relative.parts and relative.parts[0] == 'binary':
+                    relative = Path(*relative.parts[1:])
                 # Keep legacy JSON/tile identities stable while preferring _nc
                 # products for the same declared native geometry and prefix.
                 canonical = relative.with_name(relative.name[:-3]) if relative.name.endswith("_nc") else relative
@@ -334,8 +344,11 @@ def discover_tiles(map_dir, messages):
                 tile = tiles.get(key)
                 if tile is not None and tile.geometry != g:
                     raise ValueError(f"{key}: Binary/NetCDF native geometries disagree")
+                data_directory = root / canonical
+                if not data_directory.is_dir():
+                    data_directory = root / 'binary' / canonical
                 if tile is None:
-                    tile = Tile(key, location.parent, name, g, coarse_geometry=Geometry.read(root / "params.txt"))
+                    tile = Tile(key, data_directory, name, g, coarse_geometry=Geometry.read(root))
                 for field_name, bytes_per_pixel in [
                     ("catmxy", 4),
                     ("visual", 1),
@@ -345,12 +358,16 @@ def discover_tiles(map_dir, messages):
                     ("uparea", 4),
                     ("rivwth", 4),
                 ]:
-                    nc_path = location.parent / f"{name}.{field_name}.nc"
-                    path = location.parent / f"{name}.{field_name}.bin"
+                    nc_path = root / canonical / f"{name}.{field_name}.nc"
+                    path = root / 'binary' / canonical / f"{name}.{field_name}.bin"
+                    legacy_binary_path = location.parent / f"{name}.{field_name}.bin"
+                    if not path.is_file() and legacy_binary_path.is_file():
+                        path = legacy_binary_path
                     cog_path = root / "COG" / canonical / f"{name}.{field_name}.tif"
                     if cog_path.is_file():
                         try:
-                            source = COGSource.open(cog_path, field_name, g, cog_cache, root / canonical.with_name(canonical.name + "_nc") / f"{name}.{field_name}.nc")
+                            source_path = nc_path if nc_path.is_file() else location.parent / f"{name}.{field_name}.nc"
+                            source = COGSource.open(cog_path, field_name, g, cog_cache, source_path)
                             tile.files[field_name] = cog_path
                             tile.cog[field_name] = source
                             tile.netcdf.pop(field_name, None)

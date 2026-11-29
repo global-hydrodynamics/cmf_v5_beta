@@ -6,6 +6,519 @@ Working-tree updates remain proposals until published. V4 maintenance is separat
 
 ## Current v5 work
 
+### β02 pre-release documentation review (DT-0250, 2026-11-29; branch-local proposal)
+
+Current user guidance now describes the maintainer-reported β02 operational
+acceptance scope and separates it from scientific validation, platform/optional
+feature coverage, Tutorial11/Guide01 development, and public release approval.
+Current package/docs state recognizes implemented Developer Import, read-only
+Diff, clean-source extraction and beta directory assembly; external dataset
+provenance and redistribution conditions remain unresolved. No workflows,
+simulations, or package builds were run for this documentation update. See
+[DT-0250](../research/records/DT-0250.md) and
+[VR-0298](../research/records/validation_runs/VR-0298.md).
+
+### Guide01 downscaler visualization reads NetCDF-first Map data (DT-0248, 2026-11-28; branch-local proposal)
+
+The shared flood-depth visualizer now reads `params.nml`, `location.csv`, and
+the high-resolution NetCDF `flddif`, `elevtn`, and `catmxy` layers while keeping
+its legacy Binary path. Guide01 and its sample contain physical copies refreshed
+from shared commit `04b8e112ba46b78a0789eec170c795d8dfe6810a`; those copies use
+local reader modules and do not update automatically. A representative Control
+event was downscaled and rendered identically by both copies. The complete
+paired Guide01 figure set remains unverified because Deep Channel products were
+unavailable. See [DT-0248](../research/records/DT-0248.md) and
+[VR-0296](../research/records/validation_runs/VR-0296.md).
+
+### Guide01 uses current NetCDF-first Map data and a local downscaler copy (DT-0247, 2026-11-28; branch-local proposal)
+
+Guide01 experiment and one-event workflows now use `params.nml`, map-root
+NetCDF, paired NetCDF INPMAT/DIMINFO, and `1min/location.csv`. The maintained
+depth downscaler is physically copied into Guide01 with local metadata readers;
+its calculation is not imported from the repository at runtime. Focused checks
+loaded the current Mekong map, preserved the valid/missing `rivhgt` mask for
+the +3 m variant, and processed and visually reviewed one event. Guide01's
+paired Control/Deep Channel outputs were absent, so the complete sensitivity
+run and comparison figures remain unverified. See
+[DT-0247](../research/records/DT-0247.md) and
+[VR-0295](../research/records/validation_runs/VR-0295.md).
+
+### Visualization readers use current NetCDF Map metadata and placement (DT-0238, 2026-11-28; branch-local proposal)
+
+River Map and output-analysis scripts now use the shared `params.nml` geometry
+reader, current root-level map NetCDF files, and `location.csv` inventories.
+High-resolution catchment readers also use the standard `catmxx`/`catmyy`
+NetCDF variables. Mekong f01 and focused current-map paths were exercised; the
+full p01-f04 workflow still stops at a separate `bifprm.nc` endpoint/outlet
+coordinate consistency error. See [DT-0238](../research/records/DT-0238.md)
+and [VR-0285](../research/records/validation_runs/VR-0285.md).
+
+### Define Development Levels by their guarantee boundary (DT-0237, 2026-11-28; branch-local proposal)
+
+The `large-model-refactoring` Skill now distinguishes local edits (L0), target
+functionality (L1), related-component impact (L2), and the distributed product
+and supported workflows (L3). Scientific risk adjusts validation depth without
+automatically widening component scope. Root `AGENTS.md` remains authoritative
+for explicit L0 limits. See [DT-0237](../research/records/DT-0237.md) and
+[VR-0284](../research/records/validation_runs/VR-0284.md).
+
+### Map Explorer L1 follow-up: Mekong COG and p01-f04b rendering (DT-0236, 2026-11-28; branch-local proposal)
+
+The current Mekong `location.csv` and `catmxy`/`visual` COGs load and pass the
+Gallery missing-product check. The paired NetCDF reference now follows the
+declared tile directory; the Explorer also checks supplementary bifurcation
+outlet coordinates at their stored three-decimal precision. The real p01-f04b
+frame and PNG export were rendered and visually reviewed. See
+[DT-0236](../research/records/DT-0236.md) and
+[VR-0283](../research/records/validation_runs/VR-0283.md).
+
+### Root Fortran setup readiness uses current Mekong map files (DT-0235, 2026-11-28; branch-local proposal)
+
+The mek01/mek02 readiness checks now point to `params.nml`, map-root NetCDF
+products, and NetCDF INPMAT while retaining each experiment's runoff format.
+Only Bash syntax, whitespace, and referenced-file existence checks were run;
+no setup, build, or simulation was started. See
+[DT-0235](../research/records/DT-0235.md) and
+[VR-0282](../research/records/validation_runs/VR-0282.md).
+
+### Map Explorer uses the shared high-resolution location.csv reader (DT-0234, 2026-11-28; branch-local proposal)
+
+Explorer tile discovery already preferred `location.csv`; its CSV row parsing
+now delegates to Map's shared metadata reader, which validates the standard
+inventory fields and geometry. Legacy TXT discovery remains for older
+Binary-only maps and is skipped when a sibling CSV exists. Only syntax/diff
+checks were run under L0; Gallery/runtime validation remains with the user.
+See [DT-0234](../research/records/DT-0234.md) and
+[VR-0281](../research/records/validation_runs/VR-0281.md).
+
+### mek02 uses common Shell infrastructure (DT-0233, 2026-11-28; branch-local proposal)
+
+`mek02-2year_netcdf.sh` now requires `CMF_V50_ROOT`, uses the shared
+`cmf_check_*` functions, and reports preparation plus per-year configuration
+and execution with sequential step numbers. Its Fortran NAMELIST key remains
+`CMF_BASE`, populated from the root variable. Only Shell syntax/diff checks
+were run under L0; user functional validation remains pending. See
+[DT-0233](../research/records/DT-0233.md) and
+[VR-0280](../research/records/validation_runs/VR-0280.md).
+
+### Bifurcation layer count separates channel and overland widths (DT-0232, 2026-11-28; branch-local proposal)
+
+`BIF_OVL_LAYER` now counts overland fields only; `riv_width` remains the
+separate channel field. Zero is accepted, requests beyond the fields in
+`bifori.csv` produce an error, and the default value five selects five
+overland columns. Only syntax/diff checks were run under L0; functional
+validation remains with the user. See [DT-0232](../research/records/DT-0232.md)
+and [VR-0279](../research/records/validation_runs/VR-0279.md).
+
+### Map Explorer reads v5 params.nml geometry (DT-0231, 2026-11-28; branch-local proposal)
+
+Map Explorer now resolves geometry from `params.nml` first and reuses the
+maintained `map_metadata.py` reader for `&GRID`/`&DOMAIN`; legacy TXT is used
+only when NML is absent. Launch validation, dataset discovery, map switching,
+reader geometry and high-resolution alignment use the shared path. `f90nml`
+was added to each app dependency profile; launcher setup behavior is unchanged.
+Only syntax/diff checks and source review were performed under L0; user
+functional validation remains pending. See [DT-0231](../research/records/DT-0231.md)
+and [VR-0278](../research/records/validation_runs/VR-0278.md).
+
+### mek01 shared Shell reporting and explicit L0 user-validation rule (DT-0230, 2026-11-28; branch-local proposal)
+
+`mek01-default_run.sh` now uses the common Shell error/progress/success
+functions, `CMF_V50_ROOT` for Shell paths, and consistent 5-step Binary / 4-step
+NetCDF progress numbering. The generated Fortran NAMELIST still assigns its
+unchanged `CMF_BASE` variable. The root `AGENTS.md` now defines explicit L0 as
+a minimal local fix with functional validation left to the user; Skills and
+workflow/component guidance link to that rule. Only Shell syntax and record
+structure checks were run, as functional checks are excluded by L0. See
+[DT-0230](../research/records/DT-0230.md) and
+[VR-0277](../research/records/validation_runs/VR-0277.md).
+
+### Model output and Restart CTLs use v5 map metadata (DT-0229, 2026-11-28; branch-local proposal)
+
+Both tools/scripts CTL generators now use a shared reader that prefers
+params.nml GRID/DOMAIN, checks paired DIMINFO, and derives square-grid spacing
+from DIMINFO only when needed. INPUTDIM is excluded from map axes; legacy
+params.txt remains supported. Five focused tests and actual Mekong
+output/Restart CTL checks pass. The isolated sample passed CTL generation, then
+the available copied model executable stopped reading NML DIMINFO; the current
+src_main/MAIN_cmf was unavailable. See [DT-0229](../research/records/DT-0229.md)
+and [VR-0276](../research/records/validation_runs/VR-0276.md).
+
+
+### Generic user-map format converters (DT-0204, 2026-11-26; branch-local proposal)
+
+Added registry-reference `conv_nc2bin.sh` / `conv_bin2nc.sh`; simplified s08/s18
+as user-facing examples and aligned generated subbasin NetCDF names with the
+registry. Temporary Mekong Binary-to-NetCDF values/names, shell syntax, registry
+and sample validators passed. Actual NetCDF-to-Binary validation is pending:
+Python `netCDF4` is unavailable in this environment. No map data were changed.
+See [VR-0248](../research/records/validation_runs/VR-0248.md).
+
+### All-map local script synchronization (DT-0202, 2026-11-26; branch-local proposal)
+
+Maintainer authorizes accumulated fixes in local glb/TE-Japan copies too.
+48 scripts and3 READMEs synchronized;15 obsolete local scripts backed up and
+retired. tools/Mekong/Rhine already current; local data/lists and ignore policy
+retained.127 syntax checks/441 spacing checks pass; no conversion. TE-Japan
+still needs legacy data-layout migration before NetCDF-first processing.
+See [VR-0246](../research/records/validation_runs/VR-0246.md).
+
+### s02 overwrite setting simplification (DT-0201, 2026-11-26; branch-local proposal)
+
+Shared/Mekong/Rhine s02 replace Shell flags with editable NO_OVERWRITE and one
+Python call; both modes and all selection/validation remain intact. Direct
+usage docs updated. Three syntax checks and six capture-only two-file checks
+pass; no conversion. See [Work Report / VR-0245](../research/records/validation_runs/VR-0245.md).
+
+### Map workflow message spacing (DT-0200, 2026-11-26; branch-local proposal)
+
+Root AGENTS defines one blank line before workflow init/step/success calls.
+79 maintained map Shell scripts now conform at279 calls; nonblank lines are
+unchanged. Syntax and spacing/diff checks pass; no workflow execution or new
+linter. See [VR-0244](../research/records/validation_runs/VR-0244.md).
+
+### Simplified MPI_COUNTS handling (DT-0199, 2026-11-26; branch-local proposal)
+
+Shared/Mekong/Rhine x01 use argument count and numeric sort for the largest MPI
+count, then loop over the original configuration. Defensive normalization is
+removed; only an empty-list check remains. Settings, diagnostic frequency,
+progress and cleanup are unchanged. Three syntax checks and10 stubbed workflow
+tests pass; no map generation. See [VR-0243](../research/records/validation_runs/VR-0243.md).
+
+### Interactive multi-resolution format conversion (DT-0198, 2026-11-26; branch-local proposal)
+
+Shared/Mekong/Rhine s03/s13 use a conversion-only selector with source-aware
+multi-tag discovery, one TTY confirmation and explicit non-TTY settings.
+Preprocessing's single selector is unchanged. Reverse CLI needed only multi-tag
+dispatch; algorithms and worker pools are preserved. Redundant t03 wrappers are
+retired; external maps use copied s13 with CMF_V50_ROOT.45 focused tests plus6
+subtests pass, including real small jobs2 roundtrips; no global conversion.
+See [Work Report / VR-0242](../research/records/validation_runs/VR-0242.md).
+
+### Map-local legacy NetCDF wrapper defaults (DT-0197, 2026-11-26; branch-local proposal)
+
+Shared/Mekong/Rhine t01 wrappers select the parent map, standard nextxy.nc and
+MERIT width; headers/READMEs name rivclim.nc/rivpar.nc outputs. Existing --force
+and Python code remain unchanged. Three syntax and three configuration-only
+checks pass; no map processing. See [VR-0241](../research/records/validation_runs/VR-0241.md).
+
+### nc2bin wrapper argument fix (DT-0196, 2026-11-26; branch-local proposal)
+
+Removed unsupported `--force` from shared/Mekong/Rhine s02-nc2bin wrappers;
+default overwrite and `--no-overwrite` remain unchanged. Three syntax checks,
+six temporary wrapper/CLI cases and two existing converter tests pass.
+No converter change. See [VR-0240](../research/records/validation_runs/VR-0240.md).
+
+### Single-area high-resolution selection and allocation NetCDF I/O (DT-0194, 2026-11-26; branch-local proposal)
+
+The three maintained allocation wrappers in the shared template, Rhine, and
+Mekong now use `cmf_select_hires_tag "$HIRES_TAG" --single-area`. The selector
+checks the one-row `location.txt` structure and resolution-prefixed NetCDF or
+legacy Binary filenames; Python continues to validate required scientific
+layers and reject multi-area inputs. The existing Python readers already
+resolved their logical `.bin` paths to standard NetCDF, so no allocation
+algorithm or reader change was needed. Focused selector tests (20), real Mekong
+NetCDF allocation parity tests (3), legacy allocation regression (1), Shell
+syntax, and diff checks pass. See [VR-0238](../research/records/validation_runs/VR-0238.md).
+
+### Map parameterization workflow names and order (DT-0193, 2026-11-26; branch-local proposal)
+
+Maintained template, Rhine, and Mekong `script_params/` wrappers now use
+`s01`–`s05` for the recommended standard run sequence, `i01` for the alternate
+ERA5-Land input matrix, and `x01`/`x02` for optional MPI/upstream-basin tools.
+Only the input-matrix → channel-parameter → bifurcation chain is a processing
+dependency; the guide explains supplementary products and independent analysis.
+The 21 renamed wrappers are byte-identical to their prior versions. Focused
+tests (24), Shell syntax, and diff checks pass. No map processing was run.
+See [VR-0237](../research/records/validation_runs/VR-0237.md).
+
+### Shared Shell functions and interactive high-resolution map selection (DT-0192, 2026-11-26; branch-local proposal)
+
+The common Shell functions now have a public import entry point at
+`tools/cmf_shell_functions.sh`, with sourceable implementations under
+`tools/shell_functions/`. Maintained map workflows that imported the old
+error-check path now use the public entry point. The s03/s05 matrix and
+permanent-water wrappers share `cmf_select_hires_tag`, which proposes an
+available map tag, allows interactive selection, and returns only the chosen
+tag on stdout. Focused tests (43), POSIX Shell syntax checks across map Shell
+files, Bash syntax checks, and diff checks pass. No map processing or scientific
+calculations were run. See [VR-0236](../research/records/validation_runs/VR-0236.md).
+
+### Shared Shell error reporting (DT-0189, 2026-11-25; pushed branch-local update)
+
+Maintainer authorized the small POSIX library and adoption only by the Mekong
+channel-parameter workflow and its maintained template. The direct
+`CMF_V50_ROOT` unset check stays in each caller before sourcing. Eight focused
+tests passed; the original and refactored workflows produced exact matching
+values in six NetCDF outputs on isolated Mekong copies. Other workflows were
+not migrated. Commit 7cedfe1a is pushed to origin/feature/package-builder. See [VR-0233](../research/records/validation_runs/VR-0233.md).
+
+
+### CMF v5-series root configuration (DT-0188, 2026-11-25; pushed branch-local update)
+
+Maintainer authorizes this bounded configuration utility on the existing
+feature/package-builder branch. Codex owns the root s00 helper, focused
+temporary-HOME tests, and root setup documentation/records. CMF_V50_ROOT is
+the approved v5.00–v5.09 variable; existing CMF5_ROOT integrations are
+explicitly untouched for separate migration tasks. Fifteen focused tests,
+sh/Bash/zsh syntax and activation checks, plus diff checks, pass; no personal startup files were modified.
+See [VR-0232](../research/records/validation_runs/VR-0232.md).
+
+### NetCDF-first `script_format_conv` end-to-end validation (DT-0187, 2026-11-25; branch-local proposal)
+
+The maintained conversion sequence (`s01`–`s04`, `s09`, `s11`–`s14`, `s21`)
+was exercised through its map-local Shell entry points against an isolated copy
+of `map/mekong_15min/`; the tracked source map was preserved. All ten workflows
+completed after fixing multi-layer record counting, `nextxy_noedge` variable
+selection, INPMAT metadata pairing, and non-geographic COG exclusions. The
+round-trip check found 53/53 Binary products byte-identical; 57 base/highres
+NetCDF products preserved variable values, shape, dtype, missing values and
+attributes (coordinates differed by at most 6e-13 degrees). INPMAT variables
+and geographic metadata matched. COG conversion reported 49 PASS, 8 expected
+SKIP, and no failures. Focused unit tests (36) and Shell syntax checks passed.
+Six pre-existing map Binary files differ from their NetCDF counterparts; the
+NetCDF-to-Binary conversion faithfully reflects the NetCDF source, and no source
+map data was changed. Details: [VR-0231](../research/records/validation_runs/VR-0231.md)
+and the [format-conversion guide](../map/tools/script_format_conv/README.md).
+
+
+### Python map-tool Shell migration and rerun behavior (DT-0185, 2026-11-25; branch-local proposal)
+
+On the maintainer-selected `feature/package-builder` branch, maintained
+`script_params/`, `script_region/`, and `script_format_conv/` Shell workflows now
+call their Python programs directly; original Fortran references remain under
+`map/tools/code/legacy_fortran/`. Python programs replace their owned outputs by
+default on rerun; optional no-overwrite behavior is preserved where useful.
+Inputs and unrelated outputs are not deleted. Scientific calculations and data
+formats were not intentionally changed. 93 focused tests, Shell syntax checks,
+60-file Python compilation, and diff checks passed. No global map processing or
+simulation was run. See [VR-0229](../research/records/validation_runs/VR-0229.md)
+and [migration status](../map/tools/python_migration_status.md).
+
+
+### Parallel Python map tools (DT-0184, 2026-11-25; branch-local proposal)
+
+Maintainer authorizes independent Python equivalents and systematic Fortran
+comparisons on existing `feature/package-builder`, with calculation-order rounding
+allowed and concise/efficient code preferred. Codex owns new map/tools Python
+sources, focused tests, migration/performance docs and supporting records. No open
+overlapping current-repository Issue/PR found; no new branch or production switch.
+Original Fortran, Makefile/configuration, Shell workflows and scientific data stay
+unchanged. Scope/usage: [migration status](../map/tools/python_migration_status.md).
+
+23 standalone ports and3 shared equivalents plus an I/O helper are implemented.
+All23 pairs/32 final benchmark cases and13 focused tests PASS;21A/2B at measured
+workloads. Larger native synthetic crops save memory; whole-tile copies and coarse
+edge tracing retain performance limits. No actual3sec/global30sec production claim.
+See [benchmark](../map/tools/python_migration_benchmark.md) and
+[VR-0228](../research/records/validation_runs/VR-0228.md).15 historical research
+validation errors are preserved. This status proposal does not alter the main
+registry's other project assignments or authorize a production migration.
+
+
+### Tutorial11 reusable Prompt convention (DT-0183, 2026-11-24)
+
+Maintainer authorizes documentation-only standardization and focused commit/push
+on existing `feature/package-builder`. Local AGENTS owns the full-file reuse
+rule;16 of17 pXX add configuration/delivery guidance and case/history labels.
+p21 already complies and is unchanged. Original procedure/command preservation,
+usage and scoped-document checks pass (VR-0227);15 historical registry errors
+persist. No scientific execution or implementation/data/result changes.
+See the [development record](../tutorial/tutorial11-event_evaluation/development_log/development_log.md).
+
+
+### Tutorial11 Step31 scientific synthesis (DT-0182, 2026-11-24)
+
+Maintainer authorizes reusable p31 and one scientific-writing execution on
+existing `feature/package-builder`. New English Markdown and21-page Word report
+combine16 individual Step reports into nine chapters,14 figures and7 tables.
+Previous English synthesis is unchanged; prior chat context limits a blinded
+independence claim. Focused evidence/links, Word content and all-page visual
+checks pass;15 unrelated research errors persist. No scientific execution,
+source/data/figure changes or comparison with older synthesis. The Step 31
+deliverables are committed in `f4eb97ce` on `feature/package-builder`. This
+branch-local ledger is not the published record: `origin/main:docs/dev_status.md`
+remains the publication source of truth until separately updated.
+See [Step31 work and limitations](../tutorial/tutorial11-event_evaluation/AI_work_report/31_scientific_results_synthesis.md).
+
+### Tutorial11 Step24 scientific assessment completion (DT-0173, 2026-11-24)
+
+Maintainer corrects the scope to complete interpretation within Step24 on
+`feature/package-builder`; Codex owns existing Step24 Prompt/Survey/Work Report,
+workflow overview and supporting records. Four parts cover time matching,
+downscaling, visualization and assessment. No separate assessment-step files
+had been created; useful reviewed findings are integrated without deletion.
+River-aligned depth is not evidence of underestimation or quantitative skill;
+model/forcing/downscaling/observation limits and future options remain distinct.
+Calculations, NetCDF and Fig24 are retained; no rerun or new metric. Evidence:
+[VR-0216](../research/records/validation_runs/VR-0216.md).
+
+### Tutorial11 Step24 preliminary one-acquisition downscaling (DT-0172, 2026-11-24)
+
+Maintainer authorizes Step24 on `feature/package-builder`: only S1A orbit038784,
+nearest model timestep and existing 1min terrain-based downscaling. Codex owns
+Step24 scripts, local generated output, diagnostic Figure and related docs/records.
+Exact five-scene midpoint05:50:39.8965UTC selects06UTC (+560.1035s). One180×240
+NetCDF and reviewed map generated; grid/depth/missing-mask checks pass. Existing
+0.1m permanent-water floor and clipped regional buffer limit interpretation.
+No GFM comparison, metrics, other acquisition, finer resolution or model rerun.
+Evidence: [VR-0215](../research/records/validation_runs/VR-0215.md).
+
+### Tutorial11 Fig23b readability (DT-0171, 2026-11-24)
+
+Maintainer authorizes focused Fig23b improvement on `feature/package-builder`;
+Codex owns summary drawing/settings/Shell and directly related docs/provenance.
+Configurable July14–16 UTC display, shared Fig1 basin-color indicators, short
+labels/UTC-peak emphasis and compact M/U/P/N/C notes preserve all 22 rows.
+Halen's outside peak keeps its actual time. Event interpretation is settings
+based. Default/alternate/neutral-fallback, source/color/order/bounds/visual checks
+pass; Fig1, Fig23a and peak CSV hashes are unchanged. No extraction, peak
+recalculation or Gallery change. Evidence:
+[VR-0214](../research/records/validation_runs/VR-0214.md).
+
+
+### Tutorial11 Step23 final-allocation rerun (DT-0170, 2026-11-24)
+
+Maintainer authorizes rerunning Step23 on `feature/package-builder` after impact
+allocation changes. Codex owns the extraction/Figure outputs, minimal proxy-note
+presentation changes, current reports/status and supporting records. Final cells
+produce 10 × 168 = 1,680 samples and all 22 comparison rows; saved values and
+peaks agree with source NetCDF. Inputs/allocations are unchanged. Fig23a/b were
+regenerated and reviewed; fingerprint metadata resolves the stale-output notice.
+Three shared-cell Ahr lags (+6/+2/−0.5 h) remain provisional; water-level/unknown
+times are not scored. No model or allocation rerun. Evidence and remaining
+limits: [VR-0213](../research/records/validation_runs/VR-0213.md).
+
+
+### Catchment-first / upstream-proxy integration (DT-0169, 2026-11-24)
+
+Maintainer authorizes integrating local `8871bcfa` with remote `d3016eac` on
+`feature/package-builder`, choosing direct catmxy by default with reviewed
+one-step tributary correction for mainstem-catchment cases. Codex owns Step21
+selection/metadata/Figures/docs, minimal Step23 selector compatibility and merge
+resolution; preserve prior history, maps/simulation inputs and unrelated edits.
+Final selection: 16 direct points, 5 verified immediate-upstream Ahr proxies,
+1 missing-coordinate record. Geographic/raw/final/prior records remain separate.
+Prüm uses its verified direct 580.627 km² candidate. Step23 implementation and
+old outputs are retained; five changed selections require re-extraction, marked
+in 23_handoff_status.json. No peak comparison/model run was performed. Three
+focused tests and real-data/preservation/visual checks pass; see
+[VR-0212](../research/records/validation_runs/VR-0212.md). Exact lower-Ahr reach
+support remains open in KG-0039 despite the approved proxy selection procedure.
+
+
+### Tutorial 11 Step 21 catchment review (DT-0168, 2026-11-24)
+
+Maintainer authorizes the resumed bounded review on `feature/package-builder`
+after restoring local map/simulation data. Codex owns Step21 processing/figures,
+impact metadata, Prompt/reports/process/log and supporting records; preserve
+old geographic fields, the gauge CSV, reference methods and unrelated edits.
+The completed L1 review assigns 21/22 reports using one-minute catmxy (11 changed),
+adds complete nextxy/source-fingerprint metadata and an Ahr–Erft companion Figure.
+Blessem moves to a 1,450 km² tributary candidate; five lower-Ahr reports share
+a 140,561 km² model cell and remain unresolved (KG-0039). Gauge CSV and regional
+Figure remain byte-identical. No Step23, simulation or map regeneration.
+Evidence: [VR-0211](../research/records/validation_runs/VR-0211.md) and Step21 reports.
+
+
+### All-available high-resolution Binary restoration (DT-0167, 2026-11-24)
+
+Maintainer authorizes the bounded s04 default change on `feature/package-builder`,
+including minimal converter selection support, all repository working copies,
+external Additional Data copies, README updates, L1 checks and commit/push.
+Codex owns these changes. `VARS="all"` now resolves registered high-resolution
+products and skips absent optional NetCDF inputs; explicit subsets, existing
+Binary protection, force, geometry, record layouts and workers are preserved.
+Five restoration tests and one real 1-minute six-pixel four-product case pass.
+Five repository working script copies and three external copies were updated
+without replacing environment settings. No global conversion or model run.
+Evidence and limitations: [VR-0210](../research/records/validation_runs/VR-0210.md).
+
+
+### Tutorial 11 Step 01 flood timing update (DT-0166, 2026-11-24)
+
+Maintainer authorizes bounded enrichment of the existing Rhine 2021 Step 01
+impact-location evidence on the already registered `feature/package-builder`
+branch. Codex owns the timing/location CSV, Step 1 Figure settings/rendering,
+Step 1 Prompt, Survey/Work Reports, process document and Tutorial development
+log. Preserve the original 14 impact IDs and town-marker coordinates; do not
+perform gauge allocation, model comparison, simulation, Gallery publication or
+wide literature review. Acceptance is source-linked timing with time type and
+uncertainty, exact time conversion only where source timezone is explicit, a
+visually reviewed Figure 1 legend, and updated handoff documents.
+
+DT-0166 complete: 14 locality records plus 8 distinct gauge/outlet timing
+records are in `01_reported_flood_timing.csv`. Explicit LfU MESZ times were
+converted to UTC; sources without stated zone remain unconverted. Figure 1 was
+regenerated and visually reviewed. Original 14 map positions remain unchanged;
+most town-specific flood onset/peak times remain unverified. No model comparison
+or allocation was done; retain these limits in subsequent analysis.
+
+
+### Tutorial 11 Step 22 hydrograph comparison (DT-0165, 2026-11-23)
+
+The maintainer authorizes the bounded Tutorial 11 Step 22 exploratory
+model–observation hydrograph workflow on the existing `feature/package-builder`
+branch, including the reusable Prompt, extraction/plotting scripts, handoff
+CSV/JSON, Figure, Survey/Work Reports, process/development-log updates, focused
+real-data execution and normal commit/push. Consume Step 21 gauge cells without
+reallocation; preserve native model/observation cadence and values. No model run,
+performance metrics, unit/timezone assumption for observations, or Gallery
+publication is authorized.
+
+DT-0165 complete: extracted 120 hourly model samples and 20 supplied observation
+labels per gauge for Lobith, Speyer and Maxau; generated and visually inspected
+the shared-axis Figure. Model `outflw` declares m³/s and `time: mean`; its CF-style
+time units omit timezone and are interpreted as UTC by the CF default. Observation
+units and timezone remain unspecified, so the Figure is a provisional overlay.
+No averaging, interpolation, unit conversion, model run or performance metric
+was performed. Outputs and limits are recorded in Tutorial 11 Step 22 reports.
+
+### Tutorial 11 Step 21 gauge allocation (DT-0164, 2026-11-23)
+
+The maintainer authorizes the bounded Tutorial 11 Step 21 allocation check on
+the existing `feature/package-builder` branch, including the reusable Prompt,
+processing and Figure scripts, three-gauge CSV and Figure, Survey/Work Reports,
+process/development-log updates, focused real-map checks, and normal
+commit/push. Use the current `Rhine_15min` map and verify the supplied ECMWF
+candidate cells; do not modify map/source/model data, extract model flows,
+calculate performance metrics, or publish a Gallery item. Source area units
+must remain explicitly qualified where undeclared.
+
+### Shared tools directory reorganization (DT-0162, 2026-11-23)
+
+The maintainer authorizes restructuring `tools/` on the existing
+`feature/package-builder` branch, including the standalone downscaler move,
+Python `igetday`, catalog/docs, direct references, focused validation, and
+commit/push. Preserve calculation and CTL behavior, historical v4 materials,
+and the legacy `etc/` implementation. `tools_list.csv` is the manual catalog
+source of truth; do not add automatic generation or a generic runner.
+
+DT-0162 complete: standalone `igetday.py` replaces the tools-local Fortran
+helper; the CTL utilities now live under `tools/scripts/`; the Python
+downscaling package is at `tools/downscale_flddph/`; and current callers,
+catalog, documentation, and executable modes are aligned. Focused tests and
+the relocated Mekong sample passed; exact evidence is in VR-0208. The remote
+branch status could not be fetched by local Git, but GitHub API reported the
+same branch head before the change. No model simulation or CTL specification
+change was made.
+
+### Flood Duration extension to the downscaling package (DT-0163, 2026-11-23)
+
+The maintainer authorized adding the old Fortran-based Flood Duration
+calculation and `flddif` lookup to `tools/downscale_flddph/` on this existing
+branch. Flood Depth behavior and the legacy Fortran sources remain unchanged.
+The sample's 365 CF records run from 2001-01-02 through 2002-01-01; the
+maintainer confirmed these end-time records represent the 2001 simulation year.
+The work adds separate `t01`/`t02` entry points, stores permanent water in a
+separate mask, ignores sample `out/`, and verifies output against both Fortran
+programs. The 401 × 120 × 80 Duration table matches the unchanged Fortran
+reference exactly. On the high-resolution grid, all 84,184 non-permanent
+valid pixels match the Fortran result, all 11,359 permanent-water cells match
+its 999 marker, and the NoData mask matches. The regenerated Depth sample is
+pixel-identical to its committed baseline. Evidence and limits are in
+DT-0163 and VR-0209.
+
 
 ### Map Explorer macOS wheel installation (DT-0152, 2026-11-20)
 
@@ -26,6 +539,19 @@ Finder double-click/default-browser auto-open and clean-OS acceptance remain
 unverified. 14pre-existing research-link errors are preserved. See
 [VR-0198](../research/records/validation_runs/VR-0198.md) for diagnosis, harness
 iterations, exact supported setup envelope and validation limits.
+
+#### Cross-platform profile setup extension (DT-0226, 2026-11-28)
+
+The current branch extends this scope to native Windows and WSL and adds ordered
+standard → 2024 → 2022 isolated fallback profiles. WSL now uses a Linux-home
+environment and offers consent-based setup by default, with an explicit no-setup
+option. Full 2022 GUI compatibility remains deferred to Cloud. Local macOS
+CPython 3.12.3 / 13.7.8 arm64 completed a clean 2024 wheel-only installation,
+`pip check`, compiled imports, synthetic-map GUI initialization, and loopback HTTP
+startup. The checkout's Mekong map now has `params.nml`, while this Explorer code
+expects `params.txt`; therefore the default-map launch could not be verified in
+this task. Native Windows/WSL execution was not available. See [DT-0226](../research/records/DT-0226.md)
+and [VR-0273](../research/records/validation_runs/VR-0273.md).
 
 
 ### CTL standard references and s99 variants (DT-0151, 2026-11-19)
@@ -954,9 +1480,10 @@ The documentation reorganization project was completed and merged to `master` in
 
 | Project / scope and coordination record | Owner | Persistent working branch | Main modules or files | Current progress | Potential conflicts | Next actions |
 | --- | --- | --- | --- | --- | --- | --- |
+| Python Flood Depth and Duration downscaling package — retain the tributary-aware Depth method, port the legacy Duration workflow, and provide a copyable Mekong sample. | Dai Yamazaki (maintainer); Codex implements | `feature/package-builder` | [Project plan](downscale_flddph_python_port_plan.md); `tools/downscale_flddph/`; `visualization/output_analysis/`; `tutorial/guide01_workflow_example/`; DT-0159 / VR-0205, DT-0160 / VR-0206, DT-0161 / VR-0207, DT-0162 / VR-0208, DT-0163 / VR-0209. | The standalone Python Depth package and independent Mekong sample are complete; active p02-f04 and Guide01 runtime paths use Python/NetCDF. Flood Duration is ported alongside Depth and matches unchanged Fortran references on the 2001 Mekong case. The regenerated Depth sample remains pixel-identical to its baseline. Both workflows and their sample products are documented and cataloged. | Preserve the legacy Fortran reference and scientific behavior; keep the sample package self-contained and ignore regenerable `out/` inputs/intermediates. | Test other maps/resolutions and calendars before making broader compatibility claims; these are separate validation tasks. |
 | CaMa-Flood v5 model source and simulation workflow modernization — isolate legacy v4 code and establish independently buildable v5 model/run examples; no GitHub Issue by maintainer direction. | Dai Yamazaki (maintainer); Codex implements approved stages | `feature/gosh-refactor` | [Phase 0/1 plan and validation](model_source_workflow_plan.md); `src_main/`; `gosh_test/`; `inp/test-mek_1deg_nc/`. | Phase 0 and Phase 1A–1D plus individual Binary/NetCDF map-input support are implemented and locally validated on macOS. Separate Binary-only and NetCDF-enabled builds work. Mixed-map 40-day Mekong tests (one variable NetCDF, network-only NetCDF, and all nine core map inputs NetCDF) completed; all five output variables matched the all-Binary baseline bitwise. Converter output was read back and verified exactly. The clarified contract limits individual NetCDF input to variables already read through the legacy Binary path; ECMWF-specific `elevslope` / `mask_slope` remain consolidated-NetCDF-only and produce explicit errors in individual-file mode. The two legacy consolidated slope-reader handle defects have now been corrected: each read uses an open `CRIVPARNC` handle, without changing equations or the individual-file contract. These checks were rerun after the clarification. In three 40-day comparisons, Binary versus NetCDF runoff and Binary versus NetCDF output matched bitwise for `outflw`, `storge`, `sfcelv`, `flddph`, and `fldfrc`. The annual-NetCDF workflow completed 2000 (366 records) and 2001 (365 records), carrying the Binary restart into year two; 731 records total. Runoff conversion is exact for all 731 source float32 fields. Model output metadata was corrected for `cell_methods` and dimensionless `fldfrc` units. Restart variables are now documented in `variable_table/restart_variables.csv`; a separate two-year NetCDF-Restart run completed with exact `outflw`, `storge`, and `sfcelv` agreement against Binary-Restart output. Binary Restart CTLs are generated from the current Namelist and registry; Float64 files use an explicitly lossy Float32 visualization copy because standard GrADS Binary CTLs read 32-bit floats. Synthetic checks cover Float32/Float64, normal/storage-only, and optional restart fields. GrADS runtime reading could not be verified because the local OpenGrADS executable lacks a required dynamic library. These are operational/I/O checks, not scientific validation or broad platform support. Interactive workstation setup is now available through root `s01-setup_fortran.sh` and `s02-python_setup.sh`; both diagnose first, require confirmation for local changes, and leave `adm/Mkinclude` untouched. See the setup section in the project plan and VR-0119. The tutorial plan now requires interactive researcher review between source/data investigation and specification approval. Tutorial 02 has a researcher-approved four-experiment design at [the experiment spec](../tutorial/tutorial02-mekong_netcdf_4exp/tutorial_design.md): Default, No Bifurcation, Kinematic Wave, and No Floodplain; `DT=600`; adaptive stepping for Local Inertial and fixed stepping for Kinematic Wave. All four required annual runoff files (2000–2003) are Git-tracked; the branch currently tracks 2000–2005. Hydrograph and annual-maximum daily-mean discharge comparisons are specified. All four experiment scripts and visualization tools are implemented; all 16 annual segments (2000–2003) completed on macOS with NetCDF runoff, maps, output, and Restart handoffs. Each experiment produced 1,461 daily records with continuous represented dates; the selected-site hydrograph and annual-maximum figures were generated. Simulated reverse flow occurs at Prek Kdam in both Local Inertial cases; the Can Tho Default/No-Bifurcation series differ throughout 2001–2003. No observed discharge validation is claimed. The updated source evidence, result summaries, figures, and unresolved scientific interpretation questions are in [the experiment specification](../tutorial/tutorial02-mekong_netcdf_4exp/tutorial_design.md), DT-0078, DR-0062, and VR-0123. The beginner README and package assembly remain future work.| Legacy `src/` and `gosh/` remain unchanged. NetCDF build has only been exercised on macOS/Homebrew; Linux portability, MPI, `heatlink/`, `sediment/`, and `ICI/` remain unvalidated. The derived NetCDF sample's inclusion in a future v5 downloadable package is undecided because a v5 packaging workflow is not established. No suitable consolidated NetCDF fixture is available, so runtime use of `LSLOPEMOUTH` / `LSLPMIX` in legacy mode remains unverified despite the handle fixes. The current-outflow reader discrepancy was corrected in commit `87abfddf`; the post-fix diagnostic effect has not been runtime-validated (KG-0029). | Retain a fixture-based test of the legacy consolidated route and optional groundwater, mean-sea-level, and MPI paths for a later task (KG-0027); review the Float32 visualization-copy behavior for Float64 Restart (KG-0030); no separate post-fix runtime check is planned per maintainer decision; source-level alignment is documented in KG-0029; decide whether to include `inp/test-mek_1deg_nc/` in a future downloadable v5 package; validate the build on Linux when available. Future Driver/Coupler design goals and open execution-order questions are recorded in [the model-source plan](model_source_workflow_plan.md#future-work-driver-and-coupler-architecture); no interface change is authorized. |
 | Runoff input data tools modernization ([Issue #126](https://github.com/global-hydrodynamics/CaMa-Flood_v4/issues/126); [PR #127](https://github.com/global-hydrodynamics/CaMa-Flood_v4/pull/127)) — improve runoff workflow reproducibility, metadata, tests, and usability. | Dai Yamazaki (maintainer); Codex implements explicitly assigned phases | `feature/runoff-data-tools` | ERA5-Land workflow: `inp/ERA5-Land_download/`; product registry: `inp/runoff_datasets.csv`; user guide: `inp/README.md`; phase evidence: `docs/runoff_data_inventory.md`; model contract: `src/cmf_ctrl_forcing_mod.F90`. | The approved Runoff Input Data Tools changes from `feature/runoff-data-tools` were merged to `master` in PR #127. The registry, reproducible ELSE_GPCC Mekong sample workflow, ERA5-Land download/conversion tools, and associated examples are integrated. Follow-up local v5 work adds the derived annual NetCDF Mekong sample under `inp/test-mek_1deg_nc/`; it is registered separately and reuses the `test-mek_1deg` grid/input matrix. End-to-end model validation of new products is recorded in the model-source project, not treated as completion of every runoff science question. KG-0019 and the ERA5-Land source/metadata questions KG-0022–KG-0024 remain as recorded. | Historical `feature/runoff-data-tools` work is merged; current v5 model I/O work is tracked under `feature/gosh-refactor`. Scientific interpretations in the open knowledge gaps remain unresolved unless explicitly stated in their records. | Resolve the open runoff source/metadata questions when authoritative evidence is available; decide v5 distribution packaging for the derived annual NetCDF sample with the model-source project. |
-| Map data/tools modernization ([Issue #122](https://github.com/global-hydrodynamics/CaMa-Flood_v4/issues/122)) — map metadata, conversion, and processing tools. | Dai Yamazaki (maintainer); Codex implements assigned tasks | `feature/map-data-tools` | Map project plan: `docs/map_data_tools_plan.md`; migration details: `docs/map_params_migration_plan.md`; map metadata and conversion files under `map/`. | Standard channel parameter, permanent-water area, non-MPI bifurcation, and MPI map-preprocessing workflows are implemented in v5 `map/tools/`; the permanent-water migration preserves legacy output on the Mekong sample and is intended for post-processing, not current simulation input. Normal and `MaxMPI` Mekong basin groups plus 4/8/16 region maps matched legacy outputs byte-for-byte. The independent partition diagnostic follows model-local vector membership. s04 can now optionally write `check_bif_bsnmod_mpi.bin` with the legacy basin-change and bifurcation-endpoint classifications before MPI region assignment; focused regression compares both records with the legacy outputs. It writes `bifcol_mpi.bin` from MPI-aggregated basin IDs (independent of process count N, but dependent on `normal`/`MaxMPI` aggregation mode), plus only numbered `mpireg-N.bin` region maps. It runs `analysis_check_mpi_bifurcation` on the numbered `DEFAULT_MPI` map. The optional `analysis_mpi_region_color` can manually create `bsncol_mpi-N.bin` from a selected region map; s04 does not invoke it. No `mpireg.bin` alias is generated. s01-s05 use consistent STEP/SUCCESS/ERROR banners with simulated failure-path coverage. Model execution through `gosh/` and changes to `src/` are outside the current map-tools construction milestone. An incidental build-only probe is recorded in VR-0044; it does not block this milestone. The maintainer confirms `map/src/` is historical v4 and must be preserved; legacy workflows retain `diminfo_` names. v5 uses `ROFFTAG` for paired `diminfo_`/`inpmat_` names and `HIRES_TAG` for high-resolution selection. Allocation Phase B migrated the flow-gauge, dam, and level-gauge allocation tools into `map/tools/` with shared map I/O, explicit single-area `HIRES_TAG` selection, and v4 regression baselines; committed and pushed as `ef9fec9`; see `docs/map_allocation_migration_plan.md`. All five GRDC, GRanD, and MLIT list CSVs present in `map/data/` are designated for Git tracking under their existing names. This does not include source workbooks or unrestricted source databases. `GRanD_alloc+Mekong.csv` supplements the GRanD list with several recently constructed Mekong dams added through Yamazaki Laboratory research; row-level sources and review date are not documented; the v5 level-gauge wrapper now uses the approved `MLIT_LevelGauge_allocated.csv`, while the legacy v4 wrapper remains unchanged. | Legacy v4 interfaces and v5 workflows must remain distinct. Any future model-source or `gosh/` integration is a separate task. | Consider any future scientific changes to legacy thresholds only under separate approval and validation; recover row-level provenance for Mekong GRanD additions if needed. Multi-area allocation is not a required follow-up for the initial migration. Matrix and permanent-water tools process multiple areas by source inspection; full package-scale integration remains pending. Model-side bifurcation integration is now implemented on `feature/gosh-refactor`: simulation accepts the authoritative map-root `bifprm.csv`, NetCDF-enabled builds also accept `<MAPDIR>/netcdf/bifprm.nc`, and legacy `bifprm.txt` remains supported; focused I/O and Restart checks are recorded in VR-0115. Row-level sources for the added Mekong dams remain unresolved. Independent scientific validation is not part of Phase B. The five current list CSVs are designated for tracking. MPI model-runtime pairing with `mpireg-N.bin` and process count belongs to a separately scoped future simulation-workflow task; the model-side bifurcation-table integration is complete as recorded in VR-0115. Preserve `map/src/` and reconcile this branch-local status when publishing. |
+| Map data/tools modernization ([Issue #122](https://github.com/global-hydrodynamics/CaMa-Flood_v4/issues/122)) — map metadata, conversion, and processing tools. | Dai Yamazaki (maintainer); Codex implements assigned tasks | `feature/map-data-tools` | Map project plan: `docs/map_data_tools_plan.md`; migration details: `docs/map_params_migration_plan.md`; map metadata and conversion files under `map/`. | Standard channel parameter, permanent-water area, non-MPI bifurcation, and MPI map-preprocessing workflows are implemented in v5 `map/tools/`; the permanent-water migration preserves legacy output on the Mekong sample and is intended for post-processing, not current simulation input. `standard`/`small_basins` preserve the former `normal`/`MaxMPI` Mekong basin groups and 4/8/16 region maps byte-for-byte. The renamed dropped-bifurcation diagnostic follows model-local vector membership; x01 runs it once on the largest requested count and cleans the temporary basin map on success and failure. s04 can now optionally write `check_bif_bsnmod_mpi.bin` with the legacy basin-change and bifurcation-endpoint classifications before MPI region assignment; focused regression compares both records with the legacy outputs. It writes `bifcol_mpi.bin` from MPI-aggregated basin IDs (independent of process count N, but dependent on `normal`/`MaxMPI` aggregation mode), plus only numbered `mpireg-N.bin` region maps. It runs `analysis_mpi_dropped_bifurcation.py` once on the largest numbered map requested in `MPI_COUNTS`; the count is representative, not guaranteed to maximize dropped connectivity. The optional `analysis_mpi_region_color` can manually create `bsncol_mpi-N.bin` from a selected region map; s04 does not invoke it. No `mpireg.bin` alias is generated. s01-s05 use consistent STEP/SUCCESS/ERROR banners with simulated failure-path coverage. Model execution through `gosh/` and changes to `src/` are outside the current map-tools construction milestone. An incidental build-only probe is recorded in VR-0044; it does not block this milestone. The maintainer confirms `map/src/` is historical v4 and must be preserved; legacy workflows retain `diminfo_` names. v5 uses `ROFFTAG` for paired `diminfo_`/`inpmat_` names and `HIRES_TAG` for high-resolution selection. Allocation Phase B migrated the flow-gauge, dam, and level-gauge allocation tools into `map/tools/` with shared map I/O, explicit single-area `HIRES_TAG` selection, and v4 regression baselines; committed and pushed as `ef9fec9`; see `docs/map_allocation_migration_plan.md`. All five GRDC, GRanD, and MLIT list CSVs present in `map/data/` are designated for Git tracking under their existing names. This does not include source workbooks or unrestricted source databases. `GRanD_alloc+Mekong.csv` supplements the GRanD list with several recently constructed Mekong dams added through Yamazaki Laboratory research; row-level sources and review date are not documented; the v5 level-gauge wrapper now uses the approved `MLIT_LevelGauge_allocated.csv`, while the legacy v4 wrapper remains unchanged. | Legacy v4 interfaces and v5 workflows must remain distinct. Any future model-source or `gosh/` integration is a separate task. | Consider any future scientific changes to legacy thresholds only under separate approval and validation; recover row-level provenance for Mekong GRanD additions if needed. Multi-area allocation is not a required follow-up for the initial migration. Matrix and permanent-water tools process multiple areas by source inspection; full package-scale integration remains pending. Model-side bifurcation integration is now implemented on `feature/gosh-refactor`: simulation accepts the authoritative map-root `bifprm.csv`, NetCDF-enabled builds also accept `<MAPDIR>/netcdf/bifprm.nc`, and legacy `bifprm.txt` remains supported; focused I/O and Restart checks are recorded in VR-0115. Row-level sources for the added Mekong dams remain unresolved. Independent scientific validation is not part of Phase B. The five current list CSVs are designated for tracking. MPI model-runtime pairing with `mpireg-N.bin` and process count belongs to a separately scoped future simulation-workflow task; the model-side bifurcation-table integration is complete as recorded in VR-0115. Preserve `map/src/` and reconcile this branch-local status when publishing. |
 | CaMa-Flood v4-to-v5 research case study (cross-project activity; no dedicated Issue) — evidence-linked record of discussions through validation across successive projects. | Dai Yamazaki (maintainer; primary framework user); Codex assists with record maintenance | No research-specific branch. Current framework update: `feature/map-data-tools`, by explicit maintainer instruction. | Canonical record set: `research/`; policy: `AGENTS.md`; protocol: `research/study_protocol.md`. | Framework approved. Git-based documentation and map-tools stage narratives are recorded; the pre-documentation parent commit is tagged. `EV-0001` and the current task are in the event log. Earlier ChatGPT discussion details remain queued for maintainer-supplied sources. | Research records span project boundaries; preserve the same `research/` history when branches change or merge. Initial use is single-maintainer, with ordinary Git handling and no locking system. | Continue significant event logging across projects. Review the pending stage/branch-name caveat and discussion summaries; specify concrete v4/v5 task comparisons and resolve package-baseline identity and human-participant ethics before formal evaluation. The map-tools project remains ongoing. |
 
 ## Coordination requiring maintainer decisions
@@ -971,7 +1498,7 @@ The documentation reorganization project was completed and merged to `master` in
 
 The v4/v5 build configuration separation is implemented on `feature/gosh-refactor`: legacy Makefiles retain `adm/Mkinclude`, while v5 model and map-tool Makefiles require `config/Mkinclude`. The default v5 templates and setup guide are in `config/`. GitHub Actions now creates the ignored active configuration from the tracked GNU template in its disposable checkout, installs GNU Fortran and NetCDF-Fortran, and requires the v5 model and regional map-tool builds plus existing map checks; a local clean-checkout build passed. The active configuration remains untracked. See the build setup section in `docs/model_source_workflow_plan.md`.
 
-Map data/tool work is tracked by Issue [#122](https://github.com/global-hydrodynamics/CaMa-Flood_v4/issues/122). Research logging is a cross-project activity with no dedicated Issue. This dashboard copy is an uncommitted proposal until reconciled with `origin/main`. The B2.4 migration records MPI preprocessing and diagnostics; historical `map/src/` tools and tracked Mekong binaries were not modified. Phase C exposes four shared analysis tools under descriptive names (`analysis_river_point_info`, `analysis_upbasin`, `analysis_subbasin`, `analysis_river_node_latlon`) and a portable, explicitly prepared `script_analysis/` bundle alongside independent standard s06/s07 workflows. The Mekong sample uses a 30,000 km2 subbasin threshold, ID 0 for modeled cells below threshold, and station-labeled `upbasin-<GRDC_ID>.bin`; the historical `map/src/` source tree remains unchanged. The Phase C specification update and its 65-test validation are recorded in DR-0043 and VR-0070; the earlier migration and sample-output milestones remain in VR-0068 and VR-0069.
+Map data/tool work is tracked by Issue [#122](https://github.com/global-hydrodynamics/CaMa-Flood_v4/issues/122). Research logging is a cross-project activity with no dedicated Issue. This dashboard copy is an uncommitted proposal until reconciled with `origin/main`. The B2.4 migration records MPI preprocessing and diagnostics; historical `map/src/` tools and tracked Mekong binaries were not modified. Phase C exposes four shared analysis tools under descriptive names (`analysis_river_point_info`, `analysis_upbasin`, `analysis_subbasin`, `analysis_river_node_latlon`) and a portable `script_params/` command/example sequence; the former `script_analysis/` bundle is retired. The Mekong sample uses a 30,000 km2 subbasin threshold, ID 0 for modeled cells below threshold, and station-labeled `upbasin-<GRDC_ID>.nc`; the historical `map/src/` source tree remains unchanged. CTL generation is now exposed through `script_format_conv/s09-write_ctl.sh`. The Phase C specification update and its 65-test validation are recorded in DR-0043 and VR-0070; the earlier migration and sample-output milestones remain in VR-0068 and VR-0069.
 
 High-resolution area handling contracts are documented in `docs/map_data_tools_plan.md`: allocation is intentionally single-area; matrix and permanent-water aggregation support multiple areas by source inspection. Multi-area package-scale integration validation is pending and is not claimed as completed. The previous wording that treated multi-area allocation itself as an unresolved defect has been narrowed; see `research/records/knowledge_gaps/KG-0014.md`.
 
@@ -1026,10 +1553,207 @@ metadata/inspection Figure and linked research records. Acquire 2021-07-15,
 raw rasters/environments outside Git. Acceptance: actual acquisition, native
 mask/overlap/20×20 alignment checks, offline full replay, visual inspection,
 documentation and normal commit/push. No model evaluation or Gallery publication.
-See [the workflow/results note](../tutorial/tutorial11-event_evaluation/gfm_3sec_workflow.md).
+See [the workflow/results note](https://github.com/global-hydrodynamics/cmf_v5_beta/blob/97ad15c591eb17fe33f3a9e9fce9032b0cb8ba2d/tutorial/tutorial11-event_evaluation/gfm_3sec_workflow.md).
 
 DT-0154 complete: actual 37-COG acquisition and 4800×3600 conversion; 13 focused
 tests and all-cell checks PASS, communication-blocked full replay bitwise equal
 for all 13 fields. Figure rendered/reviewed; 204,586 old-tree metadata entries
 unchanged. Code/docs/small metadata/Figure only enter Git. VR-0200 records the
 scientific limits and 14 unchanged baseline research-link failures.
+
+
+DT-0155 complete: maintainer-authorized Tutorial 11 Step 12 ERA5-Land runoff
+preparation on the existing `feature/package-builder` branch. Codex inspected
+20 raw and 20 converted files plus retained logs; 480 hourly labels, source and
+output grids and units were recorded. Added the p12 Prompt, Tutorial-local
+`runoff_dataset.csv` (same schema as the shared registry), Step 12 metadata and
+Survey/Work Reports. Step 13 owns Input Matrix preparation/validation; Step 14
+owns simulation setup and GOSH script creation. No redownload, reconversion,
+Input Matrix generation, runoff-algorithm change, model run or data publication
+was performed. KG-0019 remains open. Changes were committed and pushed; local
+ERA5-Land data remain ignored.
+
+
+DT-0156 complete: maintainer-authorized Tutorial 11 Step 13 runoff Input Matrix
+preparation on `feature/package-builder`. Generated the regional 111 × 91
+ERA5-Land matrix/diminfo pair for `map/Rhine_15min/` with the existing shared
+generator and a reproducible map-local wrapper. The Survey Report transcribes
+the generated diminfo verbatim and explains each line; actual NetCDF coordinates,
+map dimensions/outer edges, matrix indices and representative river cells were
+checked. No model run or scientific runtime-reader validation was performed;
+KG-0019 remains open. Generated map binaries remain ignored.
+
+DT-0161 complete: maintainer-authorized extension of the standalone Python
+downscaling package on `feature/package-builder`. Added single-record
+little-endian Float32 Binary snapshots, NetCDF-first map selection with
+missing-file-only Binary fallback, per-file format/source metadata, and
+independent tributary/backwater and permanent-water switches. The standard
+package and copied Mekong sample are synchronized. The six representative
+Mekong runs passed: default ON/ON exactly matches the tracked output; both
+cross-format combinations are exact; Tributary OFF/Permanent ON exactly matches
+the unchanged basic Fortran implementation; all four option combinations keep
+the same valid-cell mask. Sea/background rendering is white in the standalone
+sample. Other regions, map families, resolutions, and edge cases remain
+unvalidated. See [the package plan](downscale_flddph_python_port_plan.md),
+DT-0161, and VR-0207.
+
+### Tutorial11 synthesis preparation (DT-0174, branch-local proposal)
+
+Maintainer authorizes bounded documentation/retired-reference cleanup and three
+retrospective syntheses on existing feature/package-builder; explicitly excludes
+input-version/SHA reconciliation. Codex owns Tutorial11 contracts, reports,
+availability metadata and necessary retired-test/entry references plus research
+records. No data retrieval/recalculation, new model/analysis/figure execution,
+fingerprint rewrite or environment installation. Existing dy environment supports
+13 passing synthetic GFM contracts. Step24 remains final; Step25 canceled.
+See the [preparation record](../tutorial/tutorial11-event_evaluation/AI_work_report/00_synthesis_preparation.md).
+Changes remain uncommitted for review; four pre-existing Shell mode edits kept.
+
+
+### Tutorial11 Shell configurability (DT-0175, branch-local proposal)
+
+Reviewed22 Shell entry points;21 active workflows now have annotated researcher
+settings with actual CLI/Namelist forwarding. Existing JSON/CSV ownership and
+default scientific choices are retained. Tutorial AGENTS section10 makes the
+Human-Configurable, AI-Executable convention normative for future local work;
+shared tutorial adoption is proposed only. All22 Shell syntax checks,21 stubbed
+configuration invocations,13 focused GFM tests and8 default-image comparisons
+pass. No model/acquisition/full peak run; unavailable-data/OSM limits remain.
+See [configuration Work Report](../tutorial/tutorial11-event_evaluation/AI_work_report/00_shell_configurability.md)
+and VR-0218. Prior edits preserved; no commit/push in this follow-up.
+
+
+### Python guidance from maintainer drafts (DT-0176, branch-local proposal)
+
+Maintainer authorizes this bounded documentation task on existing
+feature/package-builder. Codex owns docs/python_design.md and python_style.md,
+root/index and directly relevant guide/Skill links plus research records.
+Preserve supplied draft structure, scientific/default behavior and component
+contracts; no Python/Shell/Fortran edits or retroactive formatting. Design owns
+workflow/scientific/configuration contracts; Style owns local presentation.
+Existing root line-length/approval/validation rules remain intact. No overlapping
+open Issue/PR found; origin/main registry inspected without branch switching.
+Documentation checks and limits are recorded in
+[VR-0219](../research/records/validation_runs/VR-0219.md);15 existing unrelated
+research errors remain. Changes are uncommitted for review; no publication.
+
+
+### Tutorial11 Fig03c source readability (DT-0177, branch-local proposal)
+
+Maintainer requests the new Python conventions for the existing Fig03c Python
+file on feature/package-builder. Codex edits only that implementation plus required
+work/log/research records; no overlapping work claim was present. Workflow
+header/docstrings, stage headings and continuation indentation are improved.
+Compilation and executable AST equality excluding docstrings pass; no scientific
+processing/rendering. See the [Step03c Work Report](../tutorial/tutorial11-event_evaluation/AI_work_report/03c_gfm_classification.md)
+and VR-0220. Source defaults/data/figures are preserved; uncommitted for review.
+
+
+### Tutorial11 Python documentation/style (DT-0178, branch-local proposal)
+
+Maintainer authorizes the bounded all-script readability pass on existing
+feature/package-builder. Codex owns19 target Python files and required
+consolidated report/log/research records;20 reviewed with compliant f03c unchanged.
+No overlapping open Tutorial11 Issue/PR found; remote refs inspected without a
+branch change. No functional refactor, Shell/product/metadata/scientific-report
+change or analysis run. All20 syntax/normalized AST/signature checks and19
+isolated CLI help comparisons pass. Existing15 research errors remain.
+See the single [Work Report](../tutorial/tutorial11-event_evaluation/AI_work_report/00_python_readability.md)
+and VR-0221. Changes remain uncommitted for review.
+
+
+### Japanese flood-event case study (DT-0179, branch-local proposal)
+
+Maintainer authorizes the existing scientific-results report reconstruction on
+feature/package-builder. Codex owns that report and directly required work/log/
+research records; no overlapping open Issue/PR found. Six chapters present all16
+completed Step outcomes with14 existing figures and17 tables, retaining all8
+Survey tables. Each Step links scientific and execution evidence. No source,
+data, metadata, figures, computation or input/SHA revalidation changed.
+[Case study](../tutorial/tutorial11-event_evaluation/AI_survey_report/00_scientific_results.md)
+and [execution account](../tutorial/tutorial11-event_evaluation/AI_work_report/00_synthesis_preparation.md)
+record document checks and limits (VR-0222). Existing15 research errors remain;
+changes are uncommitted for review. No separate main report or external submission.
+
+
+DT-0179 maintainer-reviewed finishing (2026-11-24): quantitative Executive Summary,
+readable result precision and five scientific synthesis themes added; each
+separates findings, hypotheses and proposed tests. Six chapters,16 Steps,
+14 figures,17 tables and70 reference destinations retained. Documentation-only
+checks PASS; no scientific rerun. VR-0223;15 unrelated registry errors persist.
+Existing changes remain uncommitted for review on feature/package-builder.
+
+
+DT-0180 (2026-11-24), approved bounded documentation follow-up on existing
+feature/package-builder: [English case study](https://github.com/global-hydrodynamics/cmf_v5_beta/blob/d424a4ad2d69745acb7d72e1465c401a52e64d18/tutorial/tutorial11-event_evaluation/AI_survey_report/00_scientific_results_en.md)
+created with6 chapters16 Steps14 original figures17 tables and9 references.
+Scientific uncertainties and five findings/hypotheses/test themes preserved;
+82 local/internal links and13 external URL checks PASS (VR-0224). Japanese
+edition and scientific products unchanged. No new analysis or Word/PDF export;
+15 unrelated registry errors persist. Uncommitted for maintainer review.
+
+
+DT-0181 (2026-11-24), approved Tutorial11 directory/path maintenance on existing
+feature/package-builder:10 processing and11 plotting Shell entry points moved
+to run_script/ and plot_script/; process document migrated to
+[Tutorial11 README](../tutorial/tutorial11-event_evaluation/README.md).
+Root anchors and active references repaired; settings/implementations/scientific
+reports/modes and pre-existing deletions preserved.21 syntax checks,126 isolated
+path/settings probes,3 no-op argument captures and114 guidance links PASS
+(VR-0225). Existing environment and frozen-report link limitations are in the
+[consolidated work record](../tutorial/tutorial11-event_evaluation/AI_work_report/00_directory_organization.md).
+No scientific rerun or compatibility wrappers. Uncommitted;15 prior registry errors.
+
+
+DT-0203 (2026-11-26), NetCDF-first map registry filename update on existing
+feature/package-builder: numerical map `filename` values use standard `.nc`
+names; converter and CTL consumers derive `.bin` compatibility names while
+retaining Binary record metadata. Input matrices now have only generic
+`diminfo_<ROFFTAG>.txt` / `inpmat_<ROFFTAG>.nc` registry rows; the Mekong
+`test-1deg` pair resolves through that generic entry. Maintainer's manual
+exclusion of `_noedge` and `_grid` from variable names was preserved. Registry
+and sample validations plus five focused tests pass (VR-0247); tests requiring
+`netCDF4` or `pytest` were unavailable. No scientific values or map data were
+changed. Work remains uncommitted.
+
+### Paired INPMAT metadata redesign — DT-0228 (2026-11-28; branch-local proposal)
+
+`diminfo_<ROFFTAG>.nml` now separates map geometry (`&DIMINFO`) from actual
+runoff-grid dimensions, bounds, ordering, and paired INPMAT name (`&INPUTDIM`).
+The Parameter input-matrix generator is the authoritative producer. Both model
+initialization and per-input readers parse and validate both groups. Regional
+map generation no longer creates a default matrix implicitly; users run the
+configured Parameter s01 workflow after regionalization. Legacy positional
+DIMINFO is excluded from `s31-txt2meta.sh` because its missing runoff-grid
+metadata cannot be reconstructed; `s32-meta2txt.sh` retains reverse export for
+v4. Mekong sample descriptors, tests, and documentation were updated. Fortran
+input-reader tests passed 44/44; Mekong NetCDF generation and focused metadata,
+conversion, CTL, and sample validators passed. See [DT-0228](../research/records/DT-0228.md),
+[VR-0275](../research/records/validation_runs/VR-0275.md), and [the metadata
+contract](../variable_table/map_metadata_spec.md#diminfo-rofftag-nml-simulation-dimension-information).
+Working tree remains uncommitted.
+
+
+### Python dependency audit — DT-0215 (2026-11-27)
+
+Direct requirements now explicitly name Pillow, requests, and param where maintained code imports them. Added release-date-based 2024 and 2022 profiles and an audit report. The 2024 profile passed `pip check` and focused NetCDF, GeoTIFF, colormap, map-metadata, Tutorial 11, and native-verified COG checks in isolated CPython 3.12.3. The 2022 profile passed focused core checks in isolated CPython 3.10.8, but Rasterio 1.3.4 could not build on this Apple Silicon host because its PyPI source archive has no compatible wheel and build/GDAL requirements are absent. Existing minimum bounds and `s02-python_setup.sh` remain unchanged; automatic fallback is not enabled. See [the dependency survey](python_dependency_audit.md) and [DT-0215](../research/records/DT-0215.md).
+
+### Python 2024 compatibility fallback — DT-0216 (2026-11-27)
+
+The root Python setup attempts standard requirements first and makes one resolver-based fallback to the 2024 profile after installation or validation failure. It validates `pip check`, principal imports, and CMF `shade_rainbow`, and reports the selected profile/Python version. Follow-up testing found that reusing a partially updated environment left `panel-material-ui` behind with incompatible Panel/Bokeh requirements. DT-0217 fixes this by installing the fallback in a clean `.venv`, preserving the old environment until validation and restoring it if the replacement fails. The 2024 profile is not a cross-platform guarantee. See [DT-0216](../research/records/DT-0216.md), [DT-0217](../research/records/DT-0217.md), and [VR-0263](../research/records/validation_runs/VR-0263.md).
+
+### Python environment activation — DT-0218 (2026-11-27)
+
+`s02-python_setup.sh` creates new `.venv` environments with the `(cmf50)` prompt and updates existing activation scripts/configuration without reinstalling packages. `s03-activate_cmf_pyenv.sh` independently registers the `cmfpy` alias in Bash or Zsh startup configuration. On macOS Bash it preserves and uses the first existing login file in Bash's priority order; elsewhere it uses `~/.bashrc` or `~/.zshrc`. It preserves unrelated shell settings and reports conflicting aliases without replacing them. Focused temporary-HOME and temporary-venv checks passed on macOS; see [DT-0218](../research/records/DT-0218.md) and [VR-0264](../research/records/validation_runs/VR-0264.md).
+
+### Legacy Python compatibility follow-up — DT-0219 (2026-11-27)
+
+CMF Colormaps now falls back to the separately installed `importlib_resources`
+backport when `importlib.resources.files` is unavailable in Python 3.8. The
+package support declaration is unchanged: Python >=3.9 and Matplotlib >=3.7.
+Cloud Codex's completed Linux Docker experiments are recorded separately from
+the local current/2024 regression checks. Python 2022 and 2020 remain
+experimental probes; β02's official setup fallback remains the 2024 profile.
+See the [compatibility handoff](python_legacy_compatibility_handoff.md),
+[dependency audit](python_dependency_audit.md), [DT-0219](../research/records/DT-0219.md),
+and [VR-0265](../research/records/validation_runs/VR-0265.md).

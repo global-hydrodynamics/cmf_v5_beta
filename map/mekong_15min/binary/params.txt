@@ -1,0 +1,8 @@
+                      80     grid number (east-west)
+                     120   grid number (north-south)
+                      10           floodplain layers
+                    0.25             grid size [deg]
+                    90.0             west edge [deg]
+                   110.0             east edge [deg]
+                     5.0            south edge [deg]
+                    35.0            north edge [deg]

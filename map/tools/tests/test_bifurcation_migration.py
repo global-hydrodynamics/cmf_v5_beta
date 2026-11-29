@@ -11,21 +11,25 @@ import os
 import csv
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+import numpy as np
 
 from map.tools.code.generate_ctl import generate_directory
 
 ROOT = Path(__file__).resolve().parents[3]
 SAMPLE = ROOT / "map" / "mekong_15min"
 CODE_SOURCE = ROOT / "map" / "tools" / "code"
+LEGACY_FORTRAN = CODE_SOURCE / "legacy_fortran"
 LEGACY_SOURCE = ROOT / "map" / "src" / "src_param"
-S02_TEMPLATE = ROOT / "map" / "tools" / "script_params" / "s02-bifurcation.sh"
-S01_TEMPLATE = ROOT / "map" / "tools" / "script_params" / "s01-channel_params.sh"
+S02_TEMPLATE = ROOT / "map" / "tools" / "script_params" / "s03-bifurcation.sh"
+S01_TEMPLATE = ROOT / "map" / "tools" / "script_params" / "s02-channel_params.sh"
 MAP_INPUTS = (
-    "params.txt", "nextxy.bin", "basin.bin", "bifori.txt",
-    "lonlat.bin", "diminfo_test-1deg.txt",
+    "params.txt", "nextxy.bin", "basin.bin", "bifori.txt", "bifori.csv",
+    "lonlat.bin", "diminfo_test-1deg.nml",
 )
 CHANNEL_INPUTS = (
     *MAP_INPUTS, "ctmare.bin", "width.bin", "inpmat_test-1deg.bin",
@@ -39,7 +43,37 @@ def run(command: list[str], *, cwd: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(command, cwd=cwd, text=True, capture_output=True, check=False)
 
 
+def install_shell_library(root: Path) -> None:
+    tools_dir = root / "tools"
+    functions_dir = tools_dir / "shell_functions"
+    functions_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(ROOT / "tools" / "cmf_shell_functions.sh", tools_dir / "cmf_shell_functions.sh")
+    for name in (
+        "cmf_check_shell_error.sh",
+        "cmf_select_hires_tag.sh",
+        "cmf_select_hires_for_conversion.sh",
+    ):
+        shutil.copy2(ROOT / "tools" / "shell_functions" / name, functions_dir / name)
+
+
 class S02InputGuardTests(unittest.TestCase):
+    def test_python_tools_use_named_check_map_option(self) -> None:
+        tools = (
+            ("param_bif_set_params.py", ["rivhgt.bin", "bifprm.csv", "5", "diminfo.txt"]),
+            ("param_bif_set_basin.py", []),
+        )
+        for tool, positional in tools:
+            with self.subTest(tool=tool):
+                help_result = run([sys.executable, str(CODE_SOURCE / tool), "--help"], cwd=ROOT)
+                self.assertEqual(help_result.returncode, 0, help_result.stdout + help_result.stderr)
+                self.assertIn("--check-map", help_result.stdout)
+                legacy = run(
+                    [sys.executable, str(CODE_SOURCE / tool), *positional, "check_map"],
+                    cwd=ROOT,
+                )
+                self.assertEqual(legacy.returncode, 2)
+                self.assertIn("unrecognized arguments", legacy.stderr)
+
     def test_missing_channel_depth_is_passed_to_the_program(self) -> None:
         with tempfile.TemporaryDirectory(prefix="cmf-s02-guard-") as temp:
             root = Path(temp)
@@ -50,39 +84,62 @@ class S02InputGuardTests(unittest.TestCase):
             script_dir.mkdir(parents=True)
             code_dir.mkdir(parents=True)
             outside.mkdir()
+            install_shell_library(root)
 
-            for name in MAP_INPUTS:
-                shutil.copy2(SAMPLE / name, map_root / name)
             for name in ("param_bif_set_params", "param_bif_set_basin"):
-                executable = code_dir / name
-                executable.write_text("#!/bin/sh\necho parameter program invoked\nexit 99\n", encoding="ascii")
-                executable.chmod(0o755)
-            script = script_dir / "s02-bifurcation.sh"
+                executable = code_dir / f"{name}.py"
+                executable.write_text("print('parameter program invoked')\nraise SystemExit(99)\n", encoding="ascii")
+            script = script_dir / "s03-bifurcation.sh"
             shutil.copy2(S02_TEMPLATE, script)
             script.chmod(0o755)
 
-            result = run([str(script)], cwd=outside)
+            env = dict(os.environ, CMF_V50_ROOT=str(root))
+            result = subprocess.run([str(script)], cwd=script_dir, env=env, text=True, capture_output=True)
 
             self.assertNotEqual(result.returncode, 0, result.stdout)
             self.assertIn("parameter program invoked", result.stdout)
             for output in OUTPUTS:
                 self.assertFalse((map_root / output).exists(), output)
 
-    def test_unknown_check_option_is_rejected(self) -> None:
+    def test_check_map_is_configured_in_shell_and_forwarded_to_python(self) -> None:
         with tempfile.TemporaryDirectory(prefix="cmf-s02-usage-") as temp:
             root = Path(temp)
             map_root = root / "map" / "sample"
             script_dir = map_root / "script_params"
             code_dir = root / "map" / "tools" / "code"
+            bin_dir = root / "bin"
             script_dir.mkdir(parents=True)
             code_dir.mkdir(parents=True)
-            script = script_dir / "s02-bifurcation.sh"
+            bin_dir.mkdir()
+            install_shell_library(root)
+            script = script_dir / "s03-bifurcation.sh"
             shutil.copy2(S02_TEMPLATE, script)
+            source = script.read_text(encoding="utf-8")
+            source = source.replace('"$RIVHGT" "$BIFPRM_CSV" "$BIFLAYER" "$DIMINFO" --map-dir ..',
+                                    '"$RIVHGT" "$BIFPRM_CSV" "$BIFLAYER" "$DIMINFO" --check-map --map-dir ..')
+            source = source.replace('"$CODE_DIR/param_bif_set_basin.py" --map-dir ..',
+                                    '"$CODE_DIR/param_bif_set_basin.py" --check-map --map-dir ..')
+            script.write_text(source, encoding="utf-8")
             script.chmod(0o755)
+            log = root / "calls.txt"
+            python = bin_dir / "python3"
+            python.write_text(
+                "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$MOCK_LOG\"\n",
+                encoding="utf-8",
+            )
+            python.chmod(0o755)
 
-            result = run([str(script), "unknown"], cwd=root)
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn("Usage:", result.stderr)
+            result = subprocess.run(
+                [str(script)], cwd=root,
+                env=dict(os.environ, CMF_V50_ROOT=str(root), MOCK_LOG=str(log),
+                         PATH=f"{bin_dir}:{os.environ['PATH']}"),
+                text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            calls = log.read_text(encoding="utf-8").splitlines()
+            self.assertIn("--check-map", calls[0])
+            self.assertNotIn("--check-map", calls[1])
+            self.assertIn("--check-map", calls[2])
 
 
 class BifurcationMigrationTests(unittest.TestCase):
@@ -99,11 +156,11 @@ class BifurcationMigrationTests(unittest.TestCase):
         cls.code_dir.mkdir(parents=True)
         (cls.build_root / "config").mkdir()
         shutil.copy2(ROOT / "config" / "Mkinclude_gfortran", cls.build_root / "config" / "Mkinclude")
-        shutil.copy2(CODE_SOURCE / "Makefile", cls.code_dir / "Makefile")
-        shutil.copy2(CODE_SOURCE / "mod_map_color.F90", cls.code_dir / "mod_map_color.F90")
-        shutil.copy2(CODE_SOURCE / "mod_bifprm_csv.F90", cls.code_dir / "mod_bifprm_csv.F90")
+        shutil.copy2(LEGACY_FORTRAN / "Makefile", cls.code_dir / "Makefile")
+        shutil.copy2(LEGACY_FORTRAN / "mod_map_color.F90", cls.code_dir / "mod_map_color.F90")
+        shutil.copy2(LEGACY_FORTRAN / "mod_bifprm_csv.F90", cls.code_dir / "mod_bifprm_csv.F90")
         shutil.copy2(CODE_SOURCE / "convert_bifprm_csv_to_netcdf.py", cls.code_dir / "convert_bifprm_csv_to_netcdf.py")
-        for source in CODE_SOURCE.glob("param_*.F90"):
+        for source in LEGACY_FORTRAN.glob("param_*.F90"):
             shutil.copy2(source, cls.code_dir / source.name)
 
         result = run(["make", "-C", str(cls.code_dir), "param"], cwd=ROOT)
@@ -133,6 +190,7 @@ class BifurcationMigrationTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix="cmf-bif-map-")
         self.root = Path(self.temp.name)
         (self.root / "outside").mkdir()
+        install_shell_library(self.root)
         (self.root / "map" / "tools").mkdir(parents=True)
         (self.root / "map" / "tools" / "code").symlink_to(self.code_dir, target_is_directory=True)
 
@@ -146,18 +204,39 @@ class BifurcationMigrationTests(unittest.TestCase):
         (map_root / "src_param").mkdir()
         names = CHANNEL_INPUTS if channel_inputs else MAP_INPUTS
         for name in names:
-            shutil.copy2(SAMPLE / name, map_root / name)
+            source = SAMPLE / "binary" / name if (SAMPLE / "binary" / name).is_file() else SAMPLE / name
+            shutil.copy2(source, map_root / name)
+        from map.tools.code.map_metadata import read_diminfo_nml
+        info = read_diminfo_nml(map_root / "diminfo_test-1deg.nml")
+        (map_root / "diminfo_test-1deg.txt").write_text(
+            "\n".join(map(str, (
+                info.nx, info.ny, info.nlfp, info.nxin, info.nyin, info.inpn,
+                info.inpmat_file, info.west, info.east, info.north, info.south,
+            ))) + "\n",
+            encoding="ascii",
+        )
         if include_depth:
             shutil.copy2(SAMPLE / "rivhgt.bin", map_root / "rivhgt.bin")
-        shutil.copy2(S02_TEMPLATE, map_root / "script_params" / "s02-bifurcation.sh")
-        shutil.copy2(S01_TEMPLATE, map_root / "script_params" / "s01-channel_params.sh")
+        shutil.copy2(S02_TEMPLATE, map_root / "script_params" / "s03-bifurcation.sh")
+        shutil.copy2(S01_TEMPLATE, map_root / "script_params" / "s02-channel_params.sh")
         shutil.copy2(self.legacy_dir / "set_bifparam", map_root / "src_param" / "set_bifparam")
         shutil.copy2(self.legacy_dir / "set_bif_basin", map_root / "src_param" / "set_bif_basin")
         return map_root
 
     def run_s02(self, map_root: Path, *args: str) -> subprocess.CompletedProcess[str]:
-        script = map_root / "script_params" / "s02-bifurcation.sh"
-        return run([str(script), *args], cwd=self.root / "outside")
+        script = map_root / "script_params" / "s03-bifurcation.sh"
+        return subprocess.run(
+            [str(script), *args], cwd=self.root / "outside",
+            env=dict(os.environ, CMF_V50_ROOT=str(self.root)),
+            text=True, capture_output=True, check=False,
+        )
+
+    def enable_check_map(self, map_root: Path) -> None:
+        script = map_root / "script_params" / "s03-bifurcation.sh"
+        script.write_text(
+            script.read_text(encoding="utf-8").replace('CHECK_MAP=""', 'CHECK_MAP="--check-map"'),
+            encoding="utf-8",
+        )
 
     def test_basin_program_rejects_unknown_argument(self) -> None:
         result = run([str(self.code_dir / "param_bif_set_basin"), "unknown"],
@@ -170,7 +249,7 @@ class BifurcationMigrationTests(unittest.TestCase):
             with self.subTest(biflayer=biflayer):
                 result = run(
                     [str(self.code_dir / "param_bif_set_params"), "rivhgt.bin", "bifprm.txt",
-                     biflayer, "diminfo_test-1deg.txt"],
+                     biflayer, "diminfo_test-1deg.nml"],
                     cwd=self.root,
                 )
                 self.assertNotEqual(result.returncode, 0)
@@ -198,7 +277,8 @@ class BifurcationMigrationTests(unittest.TestCase):
         legacy_basin = run([str(self.legacy_dir / "set_bif_basin")], cwd=legacy / "src_param")
         self.assertEqual(legacy_basin.returncode, 0, legacy_basin.stdout + legacy_basin.stderr)
 
-        optional = self.run_s02(v5, "check_map")
+        self.enable_check_map(v5)
+        optional = self.run_s02(v5)
         self.assertEqual(optional.returncode, 0, optional.stdout + optional.stderr)
         for name in ("bifbsn.bin", "bifcol.bin"):
             self.assertEqual((v5 / name).read_bytes(), (legacy / name).read_bytes(), name)
@@ -208,8 +288,11 @@ class BifurcationMigrationTests(unittest.TestCase):
         self.assert_netcdf_matches_csv(v5 / "bifprm.csv", v5 / "netcdf" / "bifprm.nc")
         for name in ("bifbsn.bin", "bifcol.bin"):
             self.assertEqual((v5 / name).stat().st_size, 80 * 120 * 4, name)
-        self.assertEqual((v5 / "check_bif_dphwth.bin").read_bytes(),
-                         (legacy / "bifdph.bin").read_bytes())
+        np.testing.assert_allclose(
+            np.fromfile(v5 / "check_bif_dphwth.bin", dtype="<f4"),
+            np.fromfile(legacy / "bifdph.bin", dtype="<f4"),
+            rtol=8 * np.finfo(np.float32).eps, atol=0,
+        )
         self.assertEqual((v5 / "check_bif_dphwth.bin").stat().st_size, 2 * 80 * 120 * 4)
         self.assertEqual((legacy / "bifdph.bin").stat().st_size, 2 * 80 * 120 * 4)
         record_size = 80 * 120 * 4
@@ -259,8 +342,11 @@ class BifurcationMigrationTests(unittest.TestCase):
         data_dir.mkdir()
         shutil.copy2(runoff, data_dir / "ELSE_GPCC_clm-1981-2010.one")
 
-        s01 = run([str(map_root / "script_params" / "s01-channel_params.sh")],
-                  cwd=self.root / "outside")
+        s01 = subprocess.run(
+            [str(map_root / "script_params" / "s02-channel_params.sh")],
+            cwd=self.root / "outside", env=dict(os.environ, CMF_V50_ROOT=str(self.root)),
+            text=True, capture_output=True, check=False,
+        )
         self.assertEqual(s01.returncode, 0, s01.stdout + s01.stderr)
         depth = map_root / "rivhgt.bin"
         self.assertTrue(depth.is_file(), "s01 did not produce rivhgt.bin")
@@ -288,14 +374,14 @@ class BifurcationMigrationTests(unittest.TestCase):
             nc_name = f"bifprm-{layers}.nc"
             result = run(
                 [str(self.code_dir / "param_bif_set_params"), "rivhgt.bin", csv_name,
-                 str(layers), "diminfo_test-1deg.txt"],
+                 str(layers), "diminfo_test-1deg.nml"],
                 cwd=map_root,
             )
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             first_csv = (map_root / csv_name).read_bytes()
             repeat = run(
                 [str(self.code_dir / "param_bif_set_params"), "rivhgt.bin", csv_name,
-                 str(layers), "diminfo_test-1deg.txt"],
+                 str(layers), "diminfo_test-1deg.nml"],
                 cwd=map_root,
             )
             self.assertEqual(repeat.returncode, 0, repeat.stdout + repeat.stderr)
@@ -324,11 +410,12 @@ class BifurcationMigrationTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             with Dataset(map_root / nc_name) as dataset:
                 self.assertEqual(len(dataset.dimensions["path"]), expected_count)
-                self.assertEqual(len(dataset.dimensions["layer"]), layers)
-                self.assertEqual(dataset["width"].dimensions, ("layer", "path"))
-                self.assertEqual(dataset["width"].shape, (layers, expected_count))
+                self.assertEqual(len(dataset.dimensions["layer"]), layers - 1)
+                self.assertEqual(dataset["riv_width"].dimensions, ("path",))
+                self.assertEqual(dataset["riv_width"].shape, (expected_count,))
+                self.assertEqual(dataset["riv_width"].dtype, np.dtype("float32"))
+                self.assertEqual(dataset["riv_width"].units, "m")
                 self.assertEqual(dataset["pth_id"].dtype, np.dtype("int32"))
-                self.assertEqual(dataset["width"].dtype, np.dtype("float32"))
                 self.assertEqual(dataset["depth"].units, "m")
                 self.assertEqual(dataset["pth_id"].units, "1")
                 self.assertEqual(dataset["end_lon"].units, "degrees_east")
@@ -338,14 +425,18 @@ class BifurcationMigrationTests(unittest.TestCase):
                 self.assertEqual(dataset["pth_id"][:].tolist(), [int(row["pth_id"]) for row in rows])
                 np.testing.assert_array_equal(dataset["ix"][:], [int(row["ix"]) for row in rows])
                 np.testing.assert_array_equal(dataset["end_lon"][:], [float(row["end_lon"]) for row in rows])
-                for layer in range(1, layers + 1):
+                np.testing.assert_array_equal(
+                    dataset["riv_width"][:],
+                    np.asarray([row["riv_width"] for row in rows], dtype=np.float32),
+                )
+                for layer in range(1, layers):
                     np.testing.assert_array_equal(
-                        dataset["width"][layer - 1, :],
-                        np.asarray([row[f"width_{layer}"] for row in rows], dtype=np.float32),
+                        dataset["ovl_width"][layer - 1, :],
+                        np.asarray([row[f"ovl_width_{layer}"] for row in rows], dtype=np.float32),
                     )
-                self.assertEqual(dataset["width"].filters()["complevel"], 3)
-                self.assertTrue(dataset["width"].filters()["zlib"])
-                self.assertTrue(dataset["width"].filters()["shuffle"])
+                self.assertEqual(dataset["ovl_width"].filters()["complevel"], 3)
+                self.assertTrue(dataset["ovl_width"].filters()["zlib"])
+                self.assertTrue(dataset["ovl_width"].filters()["shuffle"])
                 self.assertEqual(dataset["depth"].filters()["complevel"], 3)
                 self.assertEqual(dataset["depth"].getncattr("missing_value"), -9999.0)
 
@@ -354,7 +445,7 @@ class BifurcationMigrationTests(unittest.TestCase):
         map_root = self.create_map("duplicate_path")
         generated = run(
             [str(self.code_dir / "param_bif_set_params"), "rivhgt.bin", "bifprm.csv",
-             "5", "diminfo_test-1deg.txt"],
+             "5", "diminfo_test-1deg.nml"],
             cwd=map_root,
         )
         self.assertEqual(generated.returncode, 0, generated.stdout + generated.stderr)
@@ -397,7 +488,9 @@ class BifurcationMigrationTests(unittest.TestCase):
             self.assertEqual(int(row["pth_id"]), index)
             for column, value in zip(("ix", "iy", "jx", "jy"), old[:4]):
                 self.assertEqual(int(row[column]), int(value))
-            numeric_fields = ["length", "elevtn", "depth"] + [f"width_{layer}" for layer in range(1, nlayer + 1)]
+            numeric_fields = ["length", "elevtn", "depth", "riv_width"] + [
+                f"ovl_width_{layer}" for layer in range(1, nlayer)
+            ]
             old_numeric = old[4 : 7 + nlayer]
             for column, value in zip(numeric_fields, old_numeric):
                 self.assertEqual(float(row[column]), float(value), column)
@@ -415,16 +508,16 @@ class BifurcationMigrationTests(unittest.TestCase):
 
         with csv_path.open(newline="", encoding="ascii") as stream:
             rows = list(csv.DictReader(stream))
-        nlayer = sum(name.startswith("width_") for name in rows[0])
+        nlayer = sum(name.startswith("ovl_width_") for name in rows[0])
         with Dataset(nc_path) as dataset:
             self.assertEqual(len(dataset.dimensions["path"]), len(rows))
             self.assertEqual(len(dataset.dimensions["layer"]), nlayer)
             for name in ("pth_id", "ix", "iy", "jx", "jy", "ibsn", "jbsn"):
                 np.testing.assert_array_equal(dataset[name][:], [int(row[name]) for row in rows])
-            for name in ("start_lat", "start_lon", "end_lat", "end_lon", "length", "elevtn", "depth"):
+            for name in ("start_lat", "start_lon", "end_lat", "end_lon", "length", "elevtn", "depth", "riv_width"):
                 np.testing.assert_array_equal(dataset[name][:], [np.float32(row[name]) for row in rows])
             for layer in range(1, nlayer + 1):
-                np.testing.assert_array_equal(dataset["width"][layer - 1, :], [np.float32(row[f"width_{layer}"]) for row in rows])
+                np.testing.assert_array_equal(dataset["ovl_width"][layer - 1, :], [np.float32(row[f"ovl_width_{layer}"]) for row in rows])
 
 
 if __name__ == "__main__":

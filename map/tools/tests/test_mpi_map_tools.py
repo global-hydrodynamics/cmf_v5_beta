@@ -4,6 +4,7 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 import shutil
+import sys
 import struct
 import subprocess
 import tempfile
@@ -12,6 +13,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[3]
 MAP = ROOT / "map" / "mekong_15min"
 CODE = ROOT / "map" / "tools" / "code"
+LEGACY_FORTRAN = CODE / "legacy_fortran"
 TOOLS = ROOT / "map" / "tools"
 
 
@@ -21,10 +23,11 @@ class MpiMapToolsTests(unittest.TestCase):
     def setUpClass(cls):
         cls.build = tempfile.TemporaryDirectory(prefix="cmf-mpi-build-")
         cls.bin = Path(cls.build.name)
+        legacy_fortran = CODE / "legacy_fortran"
         subprocess.run(
             [
                 shutil.which("gfortran"), "-O0", "-fcheck=all", "-ffree-line-length-none",
-                "-J", str(cls.bin), "-c", str(CODE / "mod_map_color.F90"),
+                "-J", str(cls.bin), "-c", str(legacy_fortran / "mod_map_color.F90"),
                 "-o", str(cls.bin / "mod_map_color.o"),
             ],
             check=True,
@@ -34,7 +37,7 @@ class MpiMapToolsTests(unittest.TestCase):
         subprocess.run(
             [
                 shutil.which("gfortran"), "-O0", "-fcheck=all", "-ffree-line-length-none",
-                "-J", str(cls.bin), "-c", str(CODE / "mod_bifprm_csv.F90"),
+                "-J", str(cls.bin), "-c", str(legacy_fortran / "mod_bifprm_csv.F90"),
                 "-o", str(cls.bin / "mod_bifprm_csv.o"),
             ],
             check=True,
@@ -54,7 +57,7 @@ class MpiMapToolsTests(unittest.TestCase):
                 command.extend(["-I", str(cls.bin), str(cls.bin / "mod_map_color.o")])
             if source in {"param_mpi_set_basin.F90", "analysis_check_mpi_bifurcation.F90"}:
                 command.extend(["-I", str(cls.bin), str(cls.bin / "mod_bifprm_csv.o")])
-            command.extend([str(CODE / source), "-o", str(cls.bin / source.removesuffix(".F90"))])
+            command.extend([str(legacy_fortran / source), "-o", str(cls.bin / source.removesuffix(".F90"))])
             subprocess.run(command, check=True, capture_output=True, text=True)
         subprocess.run(
             [
@@ -78,7 +81,8 @@ class MpiMapToolsTests(unittest.TestCase):
     def make_map(self, root: Path, *, bifprm_text: str | None = None) -> Path:
         root.mkdir(parents=True, exist_ok=True)
         for name in ("params.txt", "basin.bin", "nextxy.bin", "bifprm.txt", "lonlat.bin"):
-            shutil.copy2(MAP / name, root / name)
+            source = MAP / "binary" / name if name.endswith((".bin", ".txt")) and (MAP / "binary" / name).is_file() else MAP / name
+            shutil.copy2(source, root / name)
         if bifprm_text is not None:
             (root / "bifprm.txt").write_text(bifprm_text, encoding="ascii")
         self.write_csv_from_legacy(root)
@@ -86,13 +90,17 @@ class MpiMapToolsTests(unittest.TestCase):
         return root
 
     @staticmethod
-    def write_csv_from_legacy(root: Path) -> None:
+    def write_csv_from_legacy(root: Path, *, v5: bool = False) -> None:
         lines = (root / "bifprm.txt").read_text(encoding="ascii").splitlines()
         npath, nlayer = map(int, lines[0].split()[:2])
         nx, ny = (int(line.split()[0]) for line in (root / "params.txt").read_text().splitlines()[:2])
         outlet_values = struct.unpack(f"<{2 * nx * ny}f", (root / "lonlat.bin").read_bytes())
         header = ["pth_id", "ix", "iy", "jx", "jy", "length", "elevtn", "depth"]
-        header.extend(f"width_{layer}" for layer in range(1, nlayer + 1))
+        if v5:
+            header.append("riv_width")
+            header.extend(f"ovl_width_{layer}" for layer in range(1, nlayer))
+        else:
+            header.extend(f"width_{layer}" for layer in range(1, nlayer + 1))
         header.extend(("start_lat", "start_lon", "end_lat", "end_lon", "ibsn", "jbsn"))
         with (root / "bifprm.csv").open("w", newline="", encoding="ascii") as stream:
             writer = csv.writer(stream, lineterminator="\n")
@@ -207,7 +215,7 @@ class MpiMapToolsTests(unittest.TestCase):
             ctl_registry_dir = root / "ctl_repository" / "variable_table"
             ctl_code = ctl_map_dir / "tools" / "code"
             ctl_target = ctl_map_dir / "mekong_15min"
-            ctl_script_dir = ctl_target / "script_params"
+            ctl_script_dir = ctl_target / "script_format_conv"
             ctl_code.mkdir(parents=True)
             ctl_script_dir.mkdir(parents=True)
             ctl_registry_dir.mkdir(parents=True)
@@ -215,33 +223,35 @@ class MpiMapToolsTests(unittest.TestCase):
             shutil.copy2(ROOT / "variable_table" / "map_variables.csv",
                          ctl_registry_dir / "map_variables.csv")
             shutil.copy2(MAP / "params.txt", ctl_target / "params.txt")
-            shutil.copy2(diagnostic, ctl_target / diagnostic.name)
-            shutil.copy2(v5_map / "bifcol_mpi.bin", ctl_target / "bifcol_mpi.bin")
-            shutil.copy2(TOOLS / "script_params" / "s99-write_ctl.sh", ctl_script_dir)
+            ctl_binary = ctl_target / "binary"
+            ctl_binary.mkdir()
+            shutil.copy2(diagnostic, ctl_binary / diagnostic.name)
+            shutil.copy2(v5_map / "bifcol_mpi.bin", ctl_binary / "bifcol_mpi.bin")
+            shutil.copy2(TOOLS / "script_format_conv" / "s09-write_ctl.sh", ctl_script_dir)
             ctl_result = subprocess.run(
-                ["sh", str(ctl_script_dir / "s99-write_ctl.sh")],
-                cwd=root,
+                ["sh", str(ctl_script_dir / "s09-write_ctl.sh")],
+                cwd=ctl_script_dir,
                 check=False,
                 capture_output=True,
                 text=True,
             )
             self.assertEqual(ctl_result.returncode, 0, ctl_result.stdout + ctl_result.stderr)
             self.assertTrue(
-                (ctl_target / "check_bif_bsnmod_mpi.ctl").is_file(),
+                (ctl_binary / "check_bif_bsnmod_mpi.ctl").is_file(),
                 ctl_result.stdout + ctl_result.stderr,
             )
-            ctl = (ctl_target / "check_bif_bsnmod_mpi.ctl").read_text(encoding="utf-8")
+            ctl = (ctl_binary / "check_bif_bsnmod_mpi.ctl").read_text(encoding="utf-8")
             self.assertIn("vars 2", ctl)
-            self.assertLess(ctl.index("bifmod_mpi 1"), ctl.index("bpoint_mpi 1"))
+            self.assertLess(ctl.index("bifmod 1"), ctl.index("bpoint 1"))
 
             no_diagnostic = ctl_map_dir / "without_diagnostic"
-            no_diagnostic_script_dir = no_diagnostic / "script_params"
+            no_diagnostic_script_dir = no_diagnostic / "script_format_conv"
             no_diagnostic_script_dir.mkdir(parents=True)
             shutil.copy2(MAP / "params.txt", no_diagnostic / "params.txt")
-            shutil.copy2(TOOLS / "script_params" / "s99-write_ctl.sh", no_diagnostic_script_dir)
+            shutil.copy2(TOOLS / "script_format_conv" / "s09-write_ctl.sh", no_diagnostic_script_dir)
             absent_result = subprocess.run(
-                ["sh", str(no_diagnostic_script_dir / "s99-write_ctl.sh")],
-                cwd=root,
+                ["sh", str(no_diagnostic_script_dir / "s09-write_ctl.sh")],
+                cwd=no_diagnostic_script_dir,
                 check=False,
                 capture_output=True,
                 text=True,
@@ -256,7 +266,7 @@ class MpiMapToolsTests(unittest.TestCase):
             self.run_mpi(root)
             first = {n: (root / f"mpireg-{n}.bin").read_bytes() for n in (4, 8, 16)}
             self.assertEqual((root / "bifprm.txt").read_bytes(), bifprm_before)
-            self.assertTrue((root / "bifbsn_mpi.tmp").exists())  # s04 removes this after all partitions are made
+            self.assertTrue((root / "bifbsn_mpi.tmp").exists())  # x01 removes this after all partitions are made
             for count in (4, 8, 16):
                 self.assertEqual((root / f"mpireg-{count}.bin").stat().st_size, 80 * 120 * 4)
             self.assertFalse((root / "mpireg.bin").exists())
@@ -343,7 +353,7 @@ class MpiMapToolsTests(unittest.TestCase):
             with (ROOT / "variable_table" / "map_variables.csv").open(newline="", encoding="utf-8") as stream:
                 reader = csv.DictReader(stream)
                 fields = reader.fieldnames
-                color_rows = [row for row in reader if row["binary_filename"] in {"bsncol_mpi-*.bin", "bifcol_mpi.bin"}]
+                color_rows = [row for row in reader if row["filename"] in {"bsncol_mpi-*.nc", "bifcol_mpi.nc"}]
             registry = Path(tmp) / "color_registry.csv"
             with registry.open("w", newline="", encoding="utf-8") as stream:
                 writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")
@@ -361,7 +371,7 @@ class MpiMapToolsTests(unittest.TestCase):
             self.assertIn("vars 1", ctl_text)
             self.assertIn("bsncol 1", ctl_text)
             self.assertTrue((root / "bifcol_mpi.ctl").is_file())
-            self.assertIn("bifcol_mpi 1", (root / "bifcol_mpi.ctl").read_text(encoding="utf-8"))
+            self.assertIn("bifcol 1", (root / "bifcol_mpi.ctl").read_text(encoding="utf-8"))
 
     def test_maxmpi_mode_creates_requested_region_maps(self):
         with tempfile.TemporaryDirectory(prefix="cmf-mpi-max-") as tmp:
@@ -371,30 +381,37 @@ class MpiMapToolsTests(unittest.TestCase):
             for count in (4, 8, 16):
                 self.assertEqual((root / f"mpireg-{count}.bin").stat().st_size, 80 * 120 * 4)
 
-    def test_standalone_analysis_wrapper_resolves_map_root_inputs(self):
+    def test_standalone_mpi_analysis_cli_resolves_map_root_inputs(self):
         with tempfile.TemporaryDirectory(prefix="cmf-mpi-cli-") as tmp:
             repo = Path(tmp) / "repo"
             map_root = repo / "map" / "mekong"
             code_dir = repo / "map" / "tools" / "code"
-            script_dir = map_root / "script_analysis"
+            binary_dir = map_root / "binary"
             code_dir.mkdir(parents=True)
-            script_dir.mkdir(parents=True)
+            binary_dir.mkdir(parents=True)
             (code_dir / "Makefile").write_text(".PHONY: analysis\nanalysis:\n\t@:\n", encoding="ascii")
             shutil.copy2(self.bin / "analysis_check_mpi_bifurcation", code_dir / "analysis_check_mpi_bifurcation")
-            shutil.copy2(TOOLS / "script_analysis" / "a05-check_mpi_bifurcation.sh", script_dir)
-            (script_dir / "code").symlink_to("../../tools/code")
-            for name in ("params.txt", "nextxy.bin", "bifprm.txt", "lonlat.bin"):
-                shutil.copy2(MAP / name, map_root / name)
-            self.write_csv_from_legacy(map_root)
-            (map_root / "mpireg-1.bin").write_bytes(struct.pack("<9600i", *([1] * 9600)))
+            shutil.copy2(CODE / "analysis_mpi_dropped_bifurcation.py", code_dir / "analysis_mpi_dropped_bifurcation.py")
+            shutil.copy2(CODE / "mod_bifprm_csv.py", code_dir / "mod_bifprm_csv.py")
+            shutil.copy2(CODE / "mod_map_io.py", code_dir / "mod_map_io.py")
+            for name in ("params.txt", "bifprm.txt", "lonlat.bin"):
+                source = MAP / "binary" / name if (MAP / "binary" / name).is_file() else MAP / name
+                shutil.copy2(source, map_root / name)
+            shutil.copy2(MAP / "binary" / "nextxy.bin", binary_dir / "nextxy.bin")
+            self.write_csv_from_legacy(map_root, v5=True)
+            region_map = binary_dir / "mpireg-1.bin"
+            region_map.write_bytes(struct.pack("<9600i", *([1] * 9600)))
+            region_map_before = region_map.read_bytes()
             result = subprocess.run(
-                [str(script_dir / "a05-check_mpi_bifurcation.sh"), "mpireg-1.bin"],
-                cwd=tmp,
-                check=True,
+                [sys.executable, str(CODE / "analysis_mpi_dropped_bifurcation.py"), "binary/mpireg-1.bin", "--map-format", "binary"],
+                cwd=map_root,
+                check=False,
                 capture_output=True,
                 text=True,
-            ).stdout
-            self.assertIn("Bifurcation pathways: 382", result)
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("Bifurcation pathways: 382", result.stdout)
+            self.assertEqual(region_map.read_bytes(), region_map_before)
 
     def test_parsed_sort_is_layer_independent_and_tie_deterministic(self):
         fields = []
@@ -451,8 +468,7 @@ class MpiMapToolsTests(unittest.TestCase):
 
     def test_shell_entry_points_have_valid_syntax(self):
         for script in (
-            TOOLS / "script_params" / "s04-mpi_map_setup.sh",
-            TOOLS / "script_analysis" / "a05-check_mpi_bifurcation.sh",
+            TOOLS / "script_params" / "x01-mpi_map_setup.sh",
         ):
             subprocess.run(["sh", "-n", str(script)], check=True)
 

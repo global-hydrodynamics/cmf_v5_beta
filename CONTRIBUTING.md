@@ -1,6 +1,6 @@
 # Contributing to CaMa-Flood v5 beta
 
-Develop in a clone or fork of `global-hydrodynamics/cmf_v5_beta`. The repository contains the model, tools and approved small Mekong map/runoff samples in their ordinary `map/` and `inp/` locations. Install local compiler/Python dependencies using the [build guide](config/README.md) and [Python guide](docs/python_environment.md). Keep machine-specific `config/Mkinclude` and `.venv/` local. The [development and distribution design](docs/development_and_distribution_design.md) distinguishes the GitHub environment, optional Package Additional Data and the planned complete user package.
+Develop in a clone or fork of `global-hydrodynamics/cmf_v5_beta`. The repository contains the model, tools and approved small Mekong map/runoff samples in their ordinary `map/` and `inp/` locations. Install local compiler/Python dependencies using the [build guide](config/README.md) and [Python guide](docs/python_environment.md). Keep machine-specific `config/Mkinclude` and `.venv/` local. The [development and distribution design](docs/development_and_distribution_design.md) distinguishes the GitHub environment, Package Additional Data and the generated beta package.
 
 ## Feature branches and focused changes
 
@@ -23,7 +23,7 @@ Use the current target ref when it differs from local main. Stage only intended 
 
 GitHub Actions is temporarily disabled while the v5 regression strategy is redesigned. Use the [retained manual checks](docs/migration_consistency_audit.md#manual-checks-retained-from-the-retired-workflow) and report what you actually ran; do not assume an automated PR check has executed.
 
-The intended Level 1 is a fresh-clone build and small Mekong model test with independently approved regression references. Existing [developer workflows](gosh_test/README.md) and [Tutorial01](tutorial/tutorial01-get_started/manual_tutorial01-get_started.md) provide build/run instructions; a unified model regression command is not yet established. Report the actual workflow, revision, configuration, inputs and comparisons you used rather than claiming the planned test environment is complete.
+The maintainer reports that β02's maintained GOSH workflows, Tutorial01 and Tutorial02 were run in a clean local development environment. This operational acceptance does not provide an independently approved model-regression reference or imply broader platform, optional-feature or scientific validation. Existing [developer workflows](gosh_test/README.md) and [Tutorial01](tutorial/tutorial01-get_started/README.md) provide build/run instructions; a unified independently referenced model-regression command is not established. Report the actual workflow, revision, configuration, inputs and comparisons you personally used.
 
 The following existing component checks were executed successfully during this documentation update. Run from the repository root with Python 3; they check metadata/data contracts and CTL generation, not model science or the full Level 1 workflow:
 

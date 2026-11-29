@@ -13,7 +13,13 @@ from matplotlib.colors import BoundaryNorm, ListedColormap
 from matplotlib.lines import Line2D
 from netCDF4 import Dataset
 
-from river_map_common import create_map_axes, read_geometry, read_map_raster, save_panel
+from river_map_common import (
+    create_map_axes,
+    read_geometry,
+    read_high_resolution_areas,
+    read_map_raster,
+    save_panel,
+)
 from river_network_common import read_river_network
 
 
@@ -25,7 +31,7 @@ OVERLAND_COLOR = "#76B77B"
 
 def read_bifurcations(path: Path, outlon: np.ndarray, outlat: np.ndarray):
     """Resolve bifprm endpoint indices to valid geographic outlet coordinates."""
-    required = ("ix", "iy", "jx", "jy", "width", "end_lon", "end_lat")
+    required = ("ix", "iy", "jx", "jy", "riv_width", "end_lon", "end_lat")
     with Dataset(path) as source:
         for name in required:
             if name not in source.variables:
@@ -38,13 +44,27 @@ def read_bifurcations(path: Path, outlon: np.ndarray, outlat: np.ndarray):
                 raise ValueError(f"{path}:{name} must be an integer path variable")
             endpoints[name] = np.asarray(variable[:], dtype=np.int64)
 
-        width_variable = source.variables["width"]
-        if (width_variable.dimensions != ("layer", "path") or
-                getattr(width_variable, "units", "") != "m"):
-            raise ValueError(f"{path}:width must have (layer, path) dimensions and units m")
-        widths = np.ma.asarray(width_variable[:], dtype=np.float64).filled(np.nan)
-        if widths.ndim != 2 or widths.shape[1] != len(endpoints["ix"]):
-            raise ValueError(f"{path}:width dimensions do not match bifurcation paths")
+        river_width_variable = source.variables["riv_width"]
+        if (river_width_variable.dimensions != ("path",) or
+                getattr(river_width_variable, "units", "") != "m"):
+            raise ValueError(f"{path}:riv_width must have (path) dimensions and units m")
+        river_width = np.ma.asarray(river_width_variable[:], dtype=np.float64).filled(np.nan)
+        if river_width.shape != (len(endpoints["ix"]),):
+            raise ValueError(f"{path}:riv_width dimensions do not match bifurcation paths")
+        widths = river_width[np.newaxis, :]
+        if "ovl_width" in source.variables:
+            overland_variable = source.variables["ovl_width"]
+            if (overland_variable.dimensions != ("layer", "path") or
+                    getattr(overland_variable, "units", "") != "m"):
+                raise ValueError(f"{path}:ovl_width must have (layer, path) dimensions and units m")
+            overland_width = np.ma.asarray(overland_variable[:], dtype=np.float64).filled(np.nan)
+            if overland_width.ndim != 2 or overland_width.shape[1] != len(river_width):
+                raise ValueError(f"{path}:ovl_width dimensions do not match bifurcation paths")
+            if overland_width.shape[0] == 0:
+                raise ValueError(f"{path}:ovl_width cannot have zero layers; omit it instead")
+            widths = np.concatenate((widths, overland_width), axis=0)
+        elif "layer" in source.dimensions:
+            raise ValueError(f"{path}:layer dimension requires ovl_width")
 
         end_lon = np.ma.asarray(source.variables["end_lon"][:]).filled(np.nan)
         end_lat = np.ma.asarray(source.variables["end_lat"][:]).filled(np.nan)
@@ -80,8 +100,8 @@ def read_bifurcations(path: Path, outlon: np.ndarray, outlat: np.ndarray):
     destination_lat = destination_lat[valid_outlets]
     first_layer_width = widths[0, path_ids]
 
-    if not (np.allclose(destination_lon, end_lon[path_ids], rtol=0, atol=1e-5) and
-            np.allclose(destination_lat, end_lat[path_ids], rtol=0, atol=1e-5)):
+    if not (np.allclose(destination_lon, end_lon[path_ids], rtol=0, atol=0.0006) and
+            np.allclose(destination_lat, end_lat[path_ids], rtol=0, atol=0.0006)):
         raise ValueError(f"{path}: destination indices do not match stored outlet coordinates")
 
     segments = np.stack((np.column_stack((source_lon, source_lat)),
@@ -99,15 +119,13 @@ def read_catchment_mapping(path: Path, location_path: Path, geometry,
     """Read 1-minute catchment assignments and calculate pixel-centre centroids."""
     nx, ny, _, _, _, _, _ = geometry
     _, _, _, map_west, map_east, map_south, map_north = geometry
-    location_lines = location_path.read_text().splitlines()
-    if len(location_lines) < 3:
-        raise ValueError(f"{location_path} does not contain a grid descriptor")
-    fields = location_lines[2].split()
-    if len(fields) < 9 or fields[1] != "1min":
+    areas = read_high_resolution_areas(location_path)
+    if len(areas) != 1 or areas[0].carea != "1min":
         raise ValueError(f"{location_path} does not describe the expected 1-minute grid")
-    west, east, south, north = map(float, fields[2:6])
-    nxhi, nyhi = map(int, fields[6:8])
-    resolution = float(fields[8])
+    area = areas[0]
+    west, east, south, north = area.west, area.east, area.south, area.north
+    nxhi, nyhi = area.nx, area.ny
+    resolution = area.csize
     if (not np.isclose(resolution, 1.0 / 60.0) or
             nxhi != nx * 15 or nyhi != ny * 15 or
             not np.isclose(east, west + nxhi * resolution) or
@@ -115,11 +133,11 @@ def read_catchment_mapping(path: Path, location_path: Path, geometry,
             not np.allclose((west, east, south, north),
                             (map_west, map_east, map_south, map_north))):
         raise ValueError(f"{location_path} has inconsistent 1-minute grid geometry")
-    expected_size = 2 * nxhi * nyhi
-    values = np.fromfile(path, dtype="<i2")
-    if values.size != expected_size:
-        raise ValueError(f"{path} has {values.size} values; expected {expected_size}")
-    catmx, catmy = values.reshape(2, nyhi, nxhi)
+    with Dataset(path) as source:
+        catmx = np.ma.asarray(source.variables["catmxx"][:]).filled(-999).astype(np.int32)
+        catmy = np.ma.asarray(source.variables["catmyy"][:]).filled(-999).astype(np.int32)
+    if catmx.shape != (nyhi, nxhi) or catmy.shape != (nyhi, nxhi):
+        raise ValueError(f"{path} assignment grids must have shape {(nyhi, nxhi)}")
 
     valid_x = (catmx >= 1) & (catmx <= nx)
     valid_y = (catmy >= 1) & (catmy <= ny)

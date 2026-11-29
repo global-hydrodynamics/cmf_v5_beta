@@ -19,6 +19,7 @@ import numpy as np
 from river_map_common import (
     add_map_arguments,
     read_geometry,
+    read_high_resolution_areas,
     read_map_raster,
     save_panel,
 )
@@ -49,25 +50,26 @@ def read_catchment_mapping(path: Path, location_path: Path, geometry,
                            river_cells: np.ndarray):
     """Read 1-minute coarse-cell assignments and identify unassigned land."""
     nx, ny, _, west, east, south, north = geometry
-    lines = location_path.read_text(encoding="utf-8").splitlines()
-    if len(lines) < 3:
-        raise ValueError(f"{location_path} does not contain the 1-minute grid descriptor")
-    fields = lines[2].split()
-    if len(fields) < 9 or fields[1] != "1min":
+    areas = read_high_resolution_areas(location_path)
+    if len(areas) != 1 or areas[0].carea != "1min":
         raise ValueError(f"{location_path} does not describe a 1-minute grid")
-    hires_west, hires_east, hires_south, hires_north = map(float, fields[2:6])
-    nxhi, nyhi = map(int, fields[6:8])
-    hires_resolution = float(fields[8])
+    area = areas[0]
+    hires_west, hires_east = area.west, area.east
+    hires_south, hires_north = area.south, area.north
+    nxhi, nyhi = area.nx, area.ny
+    hires_resolution = area.csize
     if (not np.isclose(hires_resolution, 1 / 60) or nxhi != nx * 15 or nyhi != ny * 15 or
             not np.allclose((hires_west, hires_east, hires_south, hires_north),
                             (west, east, south, north))):
-        raise ValueError(f"{location_path} grid geometry does not match params.txt")
+        raise ValueError(f"{location_path} grid geometry does not match params.nml")
 
-    values = np.fromfile(path, dtype="<i2")
-    expected_values = 2 * nxhi * nyhi
-    if values.size != expected_values:
-        raise ValueError(f"{path} contains {values.size} values; expected {expected_values}")
-    catmx, catmy = values.reshape(2, nyhi, nxhi)
+    with Dataset(path) as dataset:
+        if not {"catmxx", "catmyy"}.issubset(dataset.variables):
+            raise ValueError(f"{path} must contain catmxx and catmyy NetCDF variables")
+        catmx = np.ma.asarray(dataset.variables["catmxx"][:]).filled(-999).astype(np.int32)
+        catmy = np.ma.asarray(dataset.variables["catmyy"][:]).filled(-999).astype(np.int32)
+    if catmx.shape != (nyhi, nxhi) or catmy.shape != (nyhi, nxhi):
+        raise ValueError(f"{path} assignment grids must have shape {(nyhi, nxhi)}")
 
     valid_x = (catmx >= 1) & (catmx <= nx)
     valid_y = (catmy >= 1) & (catmy <= ny)
@@ -121,12 +123,13 @@ def crop_catchment_data(catmx, catmy, valid, unassigned_land, uparea,
 
 
 def read_visual_categories(path: Path, hires, extent):
-    """Read signed-int8 1-minute FLOW visual classes in Fortran raster order."""
-    values = np.fromfile(path, dtype=np.int8)
-    expected = hires["nx"] * hires["ny"]
-    if values.size != expected:
-        raise ValueError(f"{path} contains {values.size} values; expected {expected}")
-    visual = values.reshape(hires["ny"], hires["nx"])
+    """Read signed-int8 visual classes from the high-resolution NetCDF tile."""
+    with Dataset(path) as source:
+        variable = source.variables["visual"]
+        expected_shape = (hires["ny"], hires["nx"])
+        if variable.dimensions != ("lat", "lon") or variable.shape != expected_shape:
+            raise ValueError(f"{path}: visual must have shape {expected_shape} in (lat, lon) order")
+        visual = np.ma.asarray(variable[:]).filled(-128).astype(np.int8)
     xmin, xmax, ymin, ymax = extent
     resolution = hires["resolution"]
     col0 = max(0, int((xmin - hires["west"]) / resolution) - 1)
@@ -249,17 +252,28 @@ def read_outlets(path: Path, network):
 
 def read_bifurcations(path: Path, outlon, outlat):
     """Read valid directed paths; first-layer width classifies Channel/Overland."""
-    required = ("ix", "iy", "jx", "jy", "width", "end_lon", "end_lat")
+    required = ("ix", "iy", "jx", "jy", "riv_width", "end_lon", "end_lat")
     with Dataset(path) as source:
         for name in required:
             if name not in source.variables:
                 raise ValueError(f"{path} is missing required variable {name!r}")
         indices = {name: np.asarray(source.variables[name][:], dtype=np.int64)
                    for name in ("ix", "iy", "jx", "jy")}
-        widths_var = source.variables["width"]
-        if widths_var.dimensions != ("layer", "path") or getattr(widths_var, "units", "") != "m":
-            raise ValueError(f"{path}:width must use (layer, path) dimensions and metres")
-        widths = np.ma.asarray(widths_var[:], dtype=np.float64).filled(np.nan)
+        widths_var = source.variables["riv_width"]
+        if widths_var.dimensions != ("path",) or getattr(widths_var, "units", "") != "m":
+            raise ValueError(f"{path}:riv_width must use path dimension and metres")
+        widths = np.ma.asarray(widths_var[:], dtype=np.float64).filled(np.nan)[np.newaxis, :]
+        if "ovl_width" in source.variables:
+            overland_var = source.variables["ovl_width"]
+            if (overland_var.dimensions != ("layer", "path") or
+                    getattr(overland_var, "units", "") != "m"):
+                raise ValueError(f"{path}:ovl_width must use (layer, path) dimensions and metres")
+            overland = np.ma.asarray(overland_var[:], dtype=np.float64).filled(np.nan)
+            if overland.ndim != 2 or overland.shape[1] != widths.shape[1] or not overland.shape[0]:
+                raise ValueError(f"{path}:ovl_width dimensions do not match bifurcation paths")
+            widths = np.concatenate((widths, overland), axis=0)
+        elif "layer" in source.dimensions:
+            raise ValueError(f"{path}:layer dimension requires ovl_width")
         end_lon = np.ma.asarray(source.variables["end_lon"][:], dtype=np.float64).filled(np.nan)
         end_lat = np.ma.asarray(source.variables["end_lat"][:], dtype=np.float64).filled(np.nan)
 
@@ -278,8 +292,8 @@ def read_bifurcations(path: Path, outlon, outlat):
             (x0 >= -180) & (x0 <= 360) & (x1 >= -180) & (x1 <= 360) &
             (y0 >= -90) & (y0 <= 90) & (y1 >= -90) & (y1 <= 90))
     ids, x0, y0, x1, y1 = ids[good], x0[good], y0[good], x1[good], y1[good]
-    if not (np.allclose(x1, end_lon[ids], rtol=0, atol=1e-5) and
-            np.allclose(y1, end_lat[ids], rtol=0, atol=1e-5)):
+    if not (np.allclose(x1, end_lon[ids], rtol=0, atol=0.0006) and
+            np.allclose(y1, end_lat[ids], rtol=0, atol=0.0006)):
         raise ValueError(f"{path} destination indices do not match stored outlet coordinates")
 
     segments = np.stack((np.column_stack((x0, y0)),

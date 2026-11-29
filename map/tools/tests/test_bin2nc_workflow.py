@@ -22,7 +22,8 @@ CONVERTER_SOURCE = ROOT / "map/tools/code/convert_map_binary_to_netcdf.py"
 FIELDS = [
     "category_id",
     "category",
-    "binary_filename",
+    "product_kind",
+    "filename",
     "dtype",
     "dimensions",
     "record_index",
@@ -42,7 +43,9 @@ def registry_row(
     return dict(
         zip(
             FIELDS,
-            [category_id, category, filename, dtype, dimensions, record_index, record_count],
+            [category_id, category,
+             "binary_mult" if dimensions == "NX,NY,INPN" or record_count != "1" else "binary_map",
+             filename, dtype, dimensions, record_index, record_count],
         )
     )
 
@@ -65,8 +68,12 @@ def make_workflow_tree(root: Path, *, use_converter_stub: bool, script_source: P
     registry_dir = root / "variable_table"
     registry_dir.mkdir()
     (registry_dir / "map_variables.csv").write_text("unused by the shell fixture\n", encoding="utf-8")
-    for name in ("s01-list_binary.sh", "s02-convert_netcdf.sh"):
+    for name in ("s11-list_bin.sh", "s12-bin2nc.sh"):
         shutil.copyfile(script_source / name, script_dir / name)
+    shutil.copyfile(
+        ROOT / "map/tools/code/list_map_conversion_sources.py",
+        code_dir / "list_map_conversion_sources.py",
+    )
     if use_converter_stub:
         converter = code_dir / "convert_map_binary_to_netcdf.py"
         converter.write_text(
@@ -80,11 +87,12 @@ parser.add_argument('--registry')
 parser.add_argument('--input')
 parser.add_argument('--output')
 parser.add_argument('--force', action='store_true')
+parser.add_argument('--no-overwrite', action='store_true')
 args = parser.parse_args()
 if not Path(args.input).is_file():
     raise SystemExit('input missing')
-if Path(args.output).exists() and not args.force:
-    raise SystemExit('output exists; pass --force to replace it')
+if Path(args.output).exists() and args.no_overwrite:
+    raise SystemExit('output exists; refusing because --no-overwrite was set')
 Path(args.output).parent.mkdir(parents=True, exist_ok=True)
 Path(args.output).write_text('force' if args.force else 'converted')
 print('Converted fixture:', Path(args.input).name)
@@ -151,14 +159,19 @@ def run_tty(script: Path, cwd: Path, response: bytes, prompt: bytes) -> str:
 
 
 class BinaryToNetCDFWorkflowTests(unittest.TestCase):
+    def test_input_matrix_tags_resolve_only_through_generic_registry_rows(self):
+        from map.tools.code.convert_map_binary_to_netcdf import registry_rows, registered_binary_rows
+
+        rows = registry_rows(ROOT / "variable_table/map_variables.csv")
+        for tag in ("test-1deg", "custom-runoff"):
+            selected = registered_binary_rows(f"inpmat_{tag}.bin", rows)
+            self.assertEqual({row["category_id"] for row in selected}, {"23"})
+            self.assertEqual([row["name"] for row in selected], ["inpx", "inpy", "inpa"])
+
     def test_map_local_scripts_match_shared_templates_except_map_directory(self):
-        for name in ("s01-list_binary.sh", "s02-convert_netcdf.sh"):
+        for name in ("s11-list_bin.sh", "s12-bin2nc.sh"):
             template = (SCRIPT_TEMPLATE / name).read_text(encoding="utf-8")
             sample = (SCRIPT_SOURCE / name).read_text(encoding="utf-8")
-            template = template.replace(
-                'MAP_DIR="$SCRIPT_DIR/../../mekong_15min"  # Change this to select another map directory.',
-                'MAP_DIR="$SCRIPT_DIR/.."  # Map root containing params.txt and map Binary files.',
-            )
             self.assertEqual(sample, template)
 
     def test_candidate_list_deduplicates_and_sorts_by_category_then_registry_order(self):
@@ -167,7 +180,8 @@ class BinaryToNetCDFWorkflowTests(unittest.TestCase):
             map_dir = root / "mekong"
             map_dir.mkdir()
             for filename in ("network.bin", "elevation.bin", "late.bin", "matrix.bin", "unregistered.bin"):
-                (map_dir / filename).touch()
+                (map_dir / "binary" / filename).parent.mkdir(parents=True, exist_ok=True)
+                (map_dir / "binary" / filename).touch()
             hires_dir = map_dir / "1min"
             hires_dir.mkdir()
             (hires_dir / "tile.bin").touch()
@@ -201,124 +215,82 @@ class BinaryToNetCDFWorkflowTests(unittest.TestCase):
             self.assertIn("unregistered.bin is not registered", messages)
             self.assertIn("matrix.bin is registered but not supported", messages)
 
-    def test_s01_preserves_existing_list_without_a_terminal_and_regenerates_after_confirmation(self):
+    def test_s11_regenerates_existing_list_without_confirmation(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             script_dir, map_dir = make_workflow_tree(root, use_converter_stub=False)
             registry = root / "variable_table" / "map_variables.csv"
             write_registry(registry, [registry_row("elevtn.bin", "11", "default_rivmap")])
-            (map_dir / "elevtn.bin").write_bytes(b"\0" * 16)
+            (map_dir / "binary" / "elevtn.bin").parent.mkdir(parents=True, exist_ok=True)
+            (map_dir / "binary" / "elevtn.bin").write_bytes(b"\0" * 16)
             list_file = script_dir / "bin2nc_list.txt"
             list_file.write_text("# maintainer selection\n", encoding="utf-8")
-            script = script_dir / "s01-list_binary.sh"
+            script = script_dir / "s11-list_bin.sh"
 
             result = subprocess.run(
                 ["sh", str(script)], cwd=script_dir, input="", text=True, capture_output=True, check=True
             )
-            self.assertIn("non-interactive mode", result.stdout)
-            self.assertEqual(list_file.read_text(), "# maintainer selection\n")
-
-            transcript = run_tty(script, script_dir, b"y\n", b"Regenerate it? [y/N]:")
-            self.assertIn("Generated 1 conversion candidates", transcript)
+            self.assertIn("Listed 1 registered binary source files", result.stdout)
             self.assertIn("elevtn.bin", list_file.read_text())
-            self.assertFalse((map_dir / "netcdf/bin2nc_list.txt").exists())
+            self.assertFalse((map_dir / "bin2nc_list.txt").exists())
 
-    def test_s02_ignores_comments_skips_noninteractive_overwrite_and_accepts_force(self):
+    def test_s12_overwrites_existing_selected_outputs_by_default_without_prompt(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             script_dir, map_dir = make_workflow_tree(root, use_converter_stub=True)
-            (map_dir / "first.bin").write_text("first")
-            (map_dir / "second.bin").write_text("second")
-            netcdf_dir = map_dir / "netcdf"
-            netcdf_dir.mkdir()
+            binary_dir = map_dir / "binary"
+            binary_dir.mkdir()
+            (binary_dir / "first.bin").write_text("first")
+            (binary_dir / "second.bin").write_text("second")
+            netcdf_dir = map_dir
             (script_dir / "bin2nc_list.txt").write_text(
                 "# select files\nfirst.bin\n#second.bin\n\n", encoding="ascii"
             )
-            script = script_dir / "s02-convert_netcdf.sh"
+            script = script_dir / "s12-bin2nc.sh"
             output = netcdf_dir / "first.nc"
+            output.write_text("old")
 
             result = subprocess.run(
                 ["sh", str(script)], cwd=script_dir, text=True, input="", capture_output=True, check=True
             )
             self.assertIn("Converted fixture: first.bin", result.stdout)
             self.assertTrue(output.is_file())
-            self.assertFalse((netcdf_dir / "second.nc").exists())
-
-            output.write_text("keep")
-            result = subprocess.run(
-                ["sh", str(script)], cwd=script_dir, text=True, input="", capture_output=True, check=True
-            )
-            self.assertIn("non-interactive mode", result.stdout)
-            self.assertEqual(output.read_text(), "keep")
-
-            subprocess.run(["sh", str(script), "--force"], cwd=script_dir, check=True, capture_output=True)
             self.assertEqual(output.read_text(), "force")
+            self.assertFalse((netcdf_dir / "second.nc").exists())
+            self.assertNotIn("Overwrite?", result.stdout)
 
-    def test_s02_interactive_overwrite_is_authorized_per_file(self):
+    def test_s12_no_overwrite_preserves_existing_selected_outputs(self):
         for source in (SCRIPT_SOURCE, SCRIPT_TEMPLATE):
             with self.subTest(source=source), tempfile.TemporaryDirectory() as temp:
                 root = Path(temp)
                 script_dir, map_dir = make_workflow_tree(
                     root, use_converter_stub=True, script_source=source
                 )
-                for name in ("first", "second", "third"):
-                    (map_dir / f"{name}.bin").write_text(name)
-                netcdf_dir = map_dir / "netcdf"
-                netcdf_dir.mkdir()
-                (script_dir / "bin2nc_list.txt").write_text(
-                    "first.bin\nsecond.bin\nthird.bin\n", encoding="ascii"
-                )
-                first, second = netcdf_dir / "first.nc", netcdf_dir / "second.nc"
-                first.write_text("old")
-                second.write_text("keep")
-                transcript = run_tty(
-                    script_dir / "s02-convert_netcdf.sh", script_dir,
-                    b"n\nmaybe\nY\nn\n", b"Overwrite all 2 existing selected outputs? [y/N]:",
-                )
-                self.assertIn("Please answer y or N", transcript)
-                self.assertEqual(first.read_text(), "force")
-                self.assertEqual(second.read_text(), "keep")
-                # Approval must not leak to later files or become global --force.
-                self.assertEqual((netcdf_dir / "third.nc").read_text(), "converted")
-                self.assertIn("Converted: 2; skipped: 1", transcript)
+                binary_dir = map_dir / "binary"
+                binary_dir.mkdir()
+                (binary_dir / "first.bin").write_text("first")
+                (binary_dir / "second.bin").write_text("second")
+                netcdf_dir = map_dir
+                output = netcdf_dir / "first.nc"
+                output.write_text("keep")
+                (script_dir / "bin2nc_list.txt").write_text("first.bin\nsecond.bin\n", encoding="ascii")
+                script = script_dir / "s12-bin2nc.sh"
 
-    def test_s02_summary_and_one_confirmation_overwrite_all(self):
-        for source in (SCRIPT_SOURCE, SCRIPT_TEMPLATE):
-            with self.subTest(source=source), tempfile.TemporaryDirectory() as temp:
-                root = Path(temp)
-                script_dir, map_dir = make_workflow_tree(
-                    root, use_converter_stub=True, script_source=source
+                result = subprocess.run(
+                    ["sh", str(script), "--no-overwrite"], cwd=script_dir,
+                    text=True, input="", capture_output=True, check=True
                 )
-                outputs = map_dir / "netcdf"
-                outputs.mkdir()
-                files = [f"field{i}.bin" for i in range(27)]
-                for i, name in enumerate(files):
-                    (map_dir / name).write_text("input")
-                    if i < 26:
-                        (outputs / f"field{i}.nc").write_text("old")
-                # A file not selected in the conversion list must be preserved.
-                untouched = outputs / "unselected.nc"
-                untouched.write_text("keep")
-                (script_dir / "bin2nc_list.txt").write_text("\n".join(files) + "\n")
-                transcript = run_tty(
-                    script_dir / "s02-convert_netcdf.sh", script_dir,
-                    b"invalid\ny\n", b"Overwrite all 26 existing selected outputs? [y/N]:",
-                )
-                self.assertIn("Selected inputs: 27; existing outputs: 26; new outputs: 1", transcript)
-                self.assertIn("Please answer y or N", transcript)
-                self.assertNotIn("Overwrite? [y/N]:", transcript)
-                self.assertIn("Converted: 27; skipped: 0", transcript)
-                self.assertTrue(all((outputs / f"field{i}.nc").read_text() == "force" for i in range(27)))
-                self.assertEqual(untouched.read_text(), "keep")
+                self.assertIn("Existing output preserved", result.stdout)
+                self.assertEqual(output.read_text(), "keep")
+                self.assertEqual((netcdf_dir / "second.nc").read_text(), "converted")
 
-    def test_s02_rejects_missing_and_invalid_list_entries(self):
+    def test_s12_rejects_missing_and_invalid_list_entries(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             script_dir, map_dir = make_workflow_tree(root, use_converter_stub=True)
-            netcdf_dir = map_dir / "netcdf"
-            netcdf_dir.mkdir()
+            netcdf_dir = map_dir
             list_file = script_dir / "bin2nc_list.txt"
-            script = script_dir / "s02-convert_netcdf.sh"
+            script = script_dir / "s12-bin2nc.sh"
             list_file.write_text("missing.bin\n", encoding="ascii")
             result = subprocess.run(["sh", str(script)], cwd=script_dir, text=True, capture_output=True)
             self.assertNotEqual(result.returncode, 0)
@@ -331,27 +303,27 @@ class BinaryToNetCDFWorkflowTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("invalid or non-base filename", result.stderr)
 
-    def test_s02_converts_real_multirecord_and_layered_rasters(self):
+    def test_s12_converts_real_multirecord_and_layered_rasters(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             script_dir, map_dir = make_workflow_tree(root, use_converter_stub=False)
             shutil.copyfile(ROOT / "variable_table/map_variables.csv", root / "variable_table/map_variables.csv")
             (map_dir / "params.txt").write_text("2\n2\n2\n1\n0\n2\n0\n2\n", encoding="ascii")
-            (map_dir / "nextxy.bin").write_bytes(
+            (map_dir / "binary").mkdir()
+            (map_dir / "binary" / "nextxy.bin").write_bytes(
                 struct.pack("<8i", 2, 0, 2, -9999, 1, 2, 0, -9999)
             )
-            (map_dir / "fldhgt.bin").write_bytes(
+            (map_dir / "binary" / "fldhgt.bin").write_bytes(
                 struct.pack("<8f", 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0)
             )
-            (map_dir / "elevtn.bin").write_bytes(struct.pack("<4f", 10.0, 20.0, 30.0, 40.0))
-            netcdf_dir = map_dir / "netcdf"
-            netcdf_dir.mkdir()
+            (map_dir / "binary" / "elevtn.bin").write_bytes(struct.pack("<4f", 10.0, 20.0, 30.0, 40.0))
+            netcdf_dir = map_dir
             (script_dir / "bin2nc_list.txt").write_text(
                 "# selected files\nnextxy.bin\nfldhgt.bin\n#elevtn.bin\n", encoding="ascii"
             )
 
             result = subprocess.run(
-                ["sh", str(script_dir / "s02-convert_netcdf.sh")],
+                ["sh", str(script_dir / "s12-bin2nc.sh")],
                 cwd=script_dir,
                 text=True,
                 capture_output=True,
@@ -365,15 +337,18 @@ class BinaryToNetCDFWorkflowTests(unittest.TestCase):
             self.assertIn("Converted and verified nextx, nexty", result.stdout)
             self.assertIn("Converted and verified fldhgt", result.stdout)
             previous = (netcdf_dir / "nextxy.nc").read_bytes()
-            (map_dir / "nextxy.bin").write_bytes(
+            (map_dir / "binary" / "nextxy.bin").write_bytes(
                 struct.pack("<8i", 1, 0, 2, -9999, 1, 2, 0, -9999)
             )
-            transcript = run_tty(
-                script_dir / "s02-convert_netcdf.sh", script_dir,
-                b"\ny\n\n", b"Overwrite all 2 existing selected outputs? [y/N]:",
+            result = subprocess.run(
+                ["sh", str(script_dir / "s12-bin2nc.sh")],
+                cwd=script_dir,
+                text=True,
+                capture_output=True,
+                check=True,
             )
-            self.assertIn("Converted and verified nextx, nexty", transcript)
-            self.assertIn("Converted: 1; skipped: 1", transcript)
+            self.assertIn("Converted and verified nextx, nexty", result.stdout)
+            self.assertIn("Converted: 2; skipped: 0", result.stdout)
             self.assertNotEqual((netcdf_dir / "nextxy.nc").read_bytes(), previous)
 
 

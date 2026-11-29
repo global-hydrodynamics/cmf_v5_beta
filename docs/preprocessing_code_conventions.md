@@ -89,17 +89,31 @@ code, preprocessor guards or fixed-form source mechanically.
 
 ### Python
 
-Use the [root Python guidance](../AGENTS.md#python-source-readability), rather
-than Fortran layout rules. Follow PEP 8 locally without imposing a 128-character
-Fortran line limit on Python.
+Use [Python Design](python_design.md) for scientific/workflow decisions and
+[Python Style](python_style.md) for local presentation, under the
+[root policy](../AGENTS.md#python-source-readability). The preprocessing contracts
+below remain applicable; do not transfer Fortran layout or line limits to Python.
 
 Give standalone modules a short purpose docstring. Use cohesive functions and
 necessary type hints/docstrings to expose units, array dimension order, dtype,
 missing-value behavior and ownership of I/O. Document automatic masking/scaling
 or raw-bit handling where it affects the tool contract; do not change that
-behavior during readability work. Keep existing dependencies, CLI arguments
-and errors. Avoid trivial helpers, duplicate transformations and framework-like
-abstractions that obscure the data path.
+behavior during readability work. Avoid trivial helpers, duplicate
+transformations and framework-like abstractions that obscure the data path.
+For standalone CLI stdout, follow the input/parameter/calculation/output
+conventions in [Python Design](python_design.md#standalone-cli-output). Keep
+Shell step messages in Shell, and report map files at their resolved paths only
+after successful reads or writes.
+
+For preprocessing CLIs, normally use positional arguments for required core
+inputs and essential parameters that are always supplied; keep their order
+stable and documented. Use lowercase, hyphen-separated named options for
+optional behavior and parameters with defaults. Prefer boolean flags such as
+`--check-map` with `action="store_true"` over optional positional keywords.
+Avoid excessive positional arguments when their meaning becomes difficult to
+distinguish. Apply this convention when creating or refactoring a tool; it does
+not require immediate repository-wide migration. Preserve numerical behavior
+when modernizing an interface.
 
 ### Shell
 
@@ -109,6 +123,51 @@ directory, program calls and meaningful completion/error summaries. Keep the
 `User settings` section near the beginning, use explicit literal assignments,
 and retain environment fallbacks only for documented intentional interfaces.
 
+For every newly written or refactored map-preprocessing workflow, use this
+initialization block immediately after the script header and `set -eu`, in this
+exact order:
+
+```sh
+# CaMa-Flood general setting (check CMF root, import CMF common shell functions)
+PYTHON_CMD="python3"
+: "${CMF_V50_ROOT:?CMF_V50_ROOT is not set. Run s00-configure_cama_root.sh first.}"
+. "$CMF_V50_ROOT/tools/cmf_shell_functions.sh"
+```
+
+When selecting a high-resolution map, explain the selection briefly at the call
+site:
+
+```sh
+HIRES_TAG=$(cmf_select_hires_tag "$HIRES_TAG")  # Select high-res map (e.g., 1min, 15sec, 3sec).
+HIRES_TAG=$(cmf_select_hires_tag "$HIRES_TAG" --single-area)  # Select a single-area high-res map.
+```
+
+For input-matrix workflows, label grid settings as properties of the external
+runoff input, not the CaMa-Flood map domain. For example:
+
+```sh
+# Standard global 1-degree ELSE_GPCC runoff input grid.
+ROFFTAG="test-1deg"  # Runoff dataset/grid identifier.
+GRSIZEIN=1.0         # Input runoff grid resolution [degree].
+WESTIN=-180.0        # Input runoff grid western boundary [degree].
+EASTIN=180.0         # Input runoff grid eastern boundary [degree].
+NORTHIN=90.0         # Input runoff grid northern boundary [degree].
+SOUTHIN=-90.0        # Input runoff grid southern boundary [degree].
+OLAT="NtoS"          # Input runoff grid latitude ordering (north to south).
+HIRES_TAG=""         # Empty recommends the coarsest available high-res map.
+```
+
+Start the separately labeled `User settings` section immediately afterward.
+Keep scientific parameters, dataset identifiers and essential input paths in
+that section; do not duplicate interpreter or ROOT initialization there.
+
+Do not use the obsolete `CMF5_ROOT` or guess the repository root from a
+relative path. Use `cmf_check_init`, `cmf_check_step` and `cmf_check_success`
+instead of inline traps or duplicated progress banners. Locate shared map
+programs with `CODE_DIR="$CMF_V50_ROOT/map/tools/code"`; keep map-specific
+paths relative to the selected map directory. Apply this incrementally as
+individual workflows are refactored, not as a repository-wide cleanup.
+
 Product Shells own dataset/region/period/time-resolution/format settings.
 Download and Convert Shells receive explicit arguments and orchestrate the
 corresponding Python programs. Map wrappers select configuration and sequence
@@ -117,6 +176,45 @@ diagnostics belong to Fortran/Python, not duplicate Shell implementations.
 Keep only the command parsing and job/log control required by the existing
 interface; do not add new parsers, fallback paths, nested helpers or log chatter
 for hypothetical cases. Preserve existing CWD/explicit external-map conventions.
+
+Make the invoked program recognizable at its command site. A shared directory
+variable such as `CODE_DIR` is useful, but avoid separate `EXEC_*` variables
+that hide the program name; prefer `"$PYTHON_CMD" "$CODE_DIR/program.py" ...`
+directly. Do not add preflight `[ -f ]` checks for an explicitly invoked
+program unless the Shell must select or prepare it; let the command fail and
+use the workflow's normal error reporting.
+
+### Standard preprocessing Shell structure
+
+New or refactored preprocessing wrappers use four recognizable parts:
+
+1. **CaMa-Flood general setting:** the standard block above (Python interpreter,
+   ROOT validation and common Shell function import).
+2. **User settings:** scientific parameters, input datasets and essential paths.
+3. **Processing steps:** direct Python calls with required positional arguments,
+   using `cmf_check_init`, `cmf_check_step` and `cmf_check_success` for progress.
+4. **Optional Python CLI flags:** a concise reference at the end, grouped by
+   invoked program. Document only supported options; the comments do not set
+   flags or add Shell selection variables.
+
+Python CLIs should keep essential files and always-required scientific
+parameters as stable positional arguments. Standard choices belong in Python
+defaults (for the channel tools: NetCDF maps, NetCDF runoff and input-matrix
+interpolation). Optional or legacy behavior uses descriptive named flags. Shell
+wrappers retain scientific settings but should not repeat defaults or expose
+rare modes through extra variables. Group optional-flag comments after the
+processing commands and success call, separately for each Python program.
+
+For new or readability-refactored map wrappers, use simple assignments for
+scientific settings and input paths. Put standard processing choices in Python
+defaults rather than repeating them as Shell settings. Add a legacy-mode flag
+directly to a Python invocation only when that workflow needs the legacy mode.
+Retain environment overrides only when they are an intentional, documented
+interface. Load required shared Shell libraries near the start, with each
+required environment-variable check in the calling script immediately before
+the source command. For paths, use the repository root for centrally maintained
+shared data and the map root for map-specific data; keep that ownership clear
+in the setting comment.
 
 ## Component data contracts to keep visible
 
@@ -137,10 +235,15 @@ reader/writer boundary:
 - MPI partition/ordering and parallel task/output ownership; formatting must
   not change reductions, scheduling, shared state or numerical reproducibility.
 
-`diminfo_*.txt` is simulation dimension information for both model and input
-grids; `inpmat_*.bin` is their correspondence matrix. Metadata role, storage
-format and distribution role are separate concerns. Registry maintenance and
-maintainer-controlled fields remain governed by the root metadata policy.
+`diminfo_*.nml` separates model-grid geometry (`&DIMINFO`) from runoff-grid
+mapping metadata (`&INPUTDIM`); `inpmat_*.nc` stores their correspondence
+(with optional Binary compatibility form). Both groups are read and written
+by the maintained Python and Fortran interfaces. Legacy positional TXT input
+is not converted to the new schema because it lacks input-grid bounds and row
+order; regenerate the pair through the Parameter input-matrix workflow.
+Metadata role, storage format and distribution role are separate concerns.
+Registry maintenance and maintainer-controlled fields remain governed by the
+root metadata policy.
 
 ### Runoff inputs
 

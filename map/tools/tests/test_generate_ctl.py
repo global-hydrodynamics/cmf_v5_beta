@@ -5,10 +5,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from map.tools.code.generate_ctl import CtlError, generate_directory, missing_sentinel
+from map.tools.code.generate_ctl import CtlError, generate_directory, missing_sentinel, reference_rows
+from map.tools.code.map_metadata import DimInfo, write_diminfo_nml
 
 FIELDS = [
-    "category_id", "workflow_stage", "category", "product_kind", "binary_filename",
+    "category_id", "workflow_stage", "category", "product_kind", "filename",
     "name", "long_name", "units", "dtype",
     "dimensions", "record_layout", "missing_value", "special_values", "record_index",
     "record_count",
@@ -46,7 +47,7 @@ class GenerateCtlTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def run_generator(self, *, dry_run: bool = False, overwrite: bool = False):
+    def run_generator(self, *, dry_run: bool = False, overwrite: bool = True):
         return generate_directory(self.map_dir, self.registry, dry_run=dry_run, overwrite=overwrite)
 
     def test_numbered_mpi_standard_definition_and_invalid_names(self):
@@ -76,12 +77,17 @@ class GenerateCtlTests(unittest.TestCase):
             self.assertLess(text.index('nextx 1'), text.index('nexty 1'))
         before = binary.with_suffix('.ctl').read_bytes()
         result = generate_directory(self.map_dir, self.registry, input_file=binary, reference_binary='nextxy.bin')
-        self.assertEqual(result.skipped, 1)
+        self.assertEqual(result.generated, 1)
         self.assertEqual(binary.with_suffix('.ctl').read_bytes(), before)
+        binary.with_suffix('.ctl').write_bytes(b'keep')
+        result = generate_directory(self.map_dir, self.registry, input_file=binary,
+                                    reference_binary='nextxy.bin', overwrite=False)
+        self.assertEqual(result.skipped, 1)
+        self.assertEqual(binary.with_suffix('.ctl').read_bytes(), b'keep')
         binary.write_bytes(b'bad')
         result = generate_directory(self.map_dir, self.registry, input_file=binary, reference_binary='nextxy.bin', overwrite=True)
         self.assertEqual(result.failed, 1)
-        self.assertEqual(binary.with_suffix('.ctl').read_bytes(), before)
+        self.assertEqual(binary.with_suffix('.ctl').read_bytes(), b'keep')
 
     def test_explicit_reference_errors_and_canonical_variable_choice(self):
         write_registry(self.registry, [row('upbasin.bin', 'upbasin', 'int32'),
@@ -100,43 +106,58 @@ class GenerateCtlTests(unittest.TestCase):
         result = generate_directory(self.map_dir, self.registry, input_file=Path('missing.bin'), variables=['upbasin'])
         self.assertEqual(result.failed, 1)
 
-    def test_s99_default_variants_and_single_input_cli(self):
+    def test_format_conversion_ctl_wrapper_generates_registered_variants(self):
         import shutil
         import subprocess
         root = Path(__file__).resolve().parents[3]
         work = self.root/'workflow'
         code = work/'map/tools/code'
-        scripts = work/'map/region/script_params'
+        scripts = work/'map/testmap/script_format_conv'
+        common = work/'tools'
         code.mkdir(parents=True)
         scripts.mkdir(parents=True)
+        common.mkdir(parents=True)
         (work/'variable_table').mkdir()
-        shutil.copy2(root/'map/tools/code/generate_ctl.py', code/'generate_ctl.py')
-        shutil.copy2(root/'map/tools/script_params/s99-write_ctl.sh', scripts/'s99-write_ctl.sh')
+        for name in ('generate_ctl.py', 'map_metadata.py', 'hires_metadata.py', 'migrate_map_params.py'):
+            shutil.copy2(root/'map/tools/code'/name, code/name)
+        shutil.copy2(root/'map/tools/script_format_conv/s09-write_ctl.sh', scripts/'s09-write_ctl.sh')
+        (common/'cmf_shell_functions.sh').write_text(
+            'cmf_check_init(){ :; }\ncmf_check_step(){ :; }\ncmf_check_success(){ :; }\n',
+            encoding='utf-8',
+        )
         write_registry(work/'variable_table/map_variables.csv', [
             row('mpireg.bin','mpireg','int32'), row('subbsn.bin','subbsn','int32'),
             row('subcol.bin','subcol','int32'), row('upbasin.bin','upbasin','int32')])
         target = scripts.parent
-        write_params(target/'params.txt')
+        (target/'params.nml').write_text(
+            '&GRID\n NX=3\n NY=2\n NLFP=2\n RESOLUTION=1.0\n/\n'
+            '&DOMAIN\n WEST=-1.5\n EAST=1.5\n SOUTH=-1.0\n NORTH=1.0\n/\n',
+            encoding='utf-8',
+        )
+        binary = target/'binary'
+        binary.mkdir()
         filenames = ['mpireg-4','mpireg-8','mpireg-16','subbsn-sample','subcol-sample','upbasin-2587100']
         for name in filenames:
-            (target/f'{name}.bin').write_bytes(b'\0'*24)
-        script = scripts/'s99-write_ctl.sh'
-        result = subprocess.run(['sh',str(script)], cwd=self.root, capture_output=True, text=True)
+            (binary/f'{name}.bin').write_bytes(b'\0'*24)
+        script = scripts/'s09-write_ctl.sh'
+        import os
+        environment = os.environ.copy()
+        environment['CMF_V50_ROOT'] = str(work)
+        result = subprocess.run(['sh',str(script)], cwd=scripts,
+                                capture_output=True, text=True, env=environment)
         self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+        self.assertTrue((binary/'params.txt').is_file())
+        self.assertEqual((binary/'params.txt').read_text().split()[0], '3')
         for name in filenames:
-            text = (target/f'{name}.ctl').read_text()
+            text = (binary/f'{name}.ctl').read_text()
             self.assertIn(f'dset ^{name}.bin',text)
-            self.assertEqual((target/f'{name}.bin').read_bytes(),b'\0'*24)
-        output=target/'subcol-sample.ctl'
+            self.assertEqual((binary/f'{name}.bin').read_bytes(),b'\0'*24)
+        output=binary/'subcol-sample.ctl'
         output.write_text('preserve existing')
-        result = subprocess.run(['sh',str(script),'--input','subcol-sample.bin','--variables','subcol','--no-overwrite'], capture_output=True,text=True)
+        result = subprocess.run(['sh',str(script),'--no-overwrite'], cwd=scripts,
+                                capture_output=True,text=True,env=environment)
         self.assertEqual(result.returncode,0,result.stdout+result.stderr)
         self.assertEqual(output.read_text(),'preserve existing')
-        result = subprocess.run(['sh',str(script),'--input','subcol-sample.bin','--reference-binary','subcol.bin'],capture_output=True,text=True)
-        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
-        self.assertIn('subcol 1',output.read_text())
-        result = subprocess.run(['sh',str(script),'--variables','subcol'],capture_output=True,text=True)
-        self.assertNotEqual(result.returncode,0)
 
     def test_single_record_float_and_integer_coordinates_and_y_orientation(self):
         write_registry(self.registry, [row("elevtn.bin", "elevtn", "float32"), row("basin.bin", "basin", "int32")])
@@ -199,10 +220,10 @@ class GenerateCtlTests(unittest.TestCase):
     def test_high_resolution_uses_location_geometry_and_area_name(self):
         hires = self.map_dir / "1min"
         hires.mkdir()
-        (hires / "location.txt").write_text(
-            "2 narea\niarea carea west east south north nx ny csize\n"
-            "1 otherarea 0 1 0 1 2 2 0.5\n"
-            "2 testarea 10 12 20 21 4 2 0.5\n", encoding="ascii")
+        (hires / "location.csv").write_text(
+            "iarea,carea,west,east,south,north,nx,ny,csize\n"
+            "1,otherarea,0,1,0,1,2,2,0.5\n"
+            "2,testarea,10,12,20,21,4,2,0.5\n", encoding="ascii")
         filename = "1min/testarea.elevtn.bin"
         write_registry(self.registry, [row("<HIRES>/<AREA>.elevtn.bin", "elevtn_hires", "float32",
                                            "NX_HIRES,NY_HIRES (or NX_TILE,NY_TILE)")])
@@ -242,11 +263,11 @@ class GenerateCtlTests(unittest.TestCase):
             item["units"] = units
             matrix_rows.append(item)
         write_registry(self.registry, matrix_rows)
-        (self.map_dir / "diminfo_test-1deg.txt").write_text(
-            "3 !! nXX\n2 !! nYY\n2 !! floodplain layers\n360 !! input nXX\n"
-            "180 !! input nYY\n4 !! input num\ninpmat_test-1deg.bin\n"
-            "-1.5 !! west\n1.5 !! east\n1.0 !! north\n-1.0 !! south\n",
-            encoding="ascii",
+        write_diminfo_nml(
+            self.map_dir / "diminfo_test-1deg.nml",
+            DimInfo(3, 2, 2, -1.5, 1.5, 1.0, -1.0,
+                    "inpmat_test-1deg.bin", 360, 180, 4,
+                    -180.0, 180.0, 90.0, -90.0, "NtoS"),
         )
         (self.map_dir / "inpmat_test-1deg.bin").write_bytes(b"\0" * (3 * 2 * 4 * 3 * 4))
         result = self.run_generator()
@@ -258,6 +279,9 @@ class GenerateCtlTests(unittest.TestCase):
         self.assertIn("inpx 4 -1,40,4", ctl)
         self.assertIn("inpy 4 -1,40,4", ctl)
         self.assertIn("inpa 4 99", ctl)
+        # Input-grid bounds belong to diminfo; the CTL spatial grid remains
+        # the model map geometry from params.txt.
+        self.assertIn("xdef 3 linear -1 1", ctl)
         for item in matrix_rows:
             item["missing_value"] = "-7"
         write_registry(self.registry, matrix_rows)
@@ -265,7 +289,7 @@ class GenerateCtlTests(unittest.TestCase):
         self.assertEqual(self.run_generator().generated, 1)
         self.assertIn("undef -7", (self.map_dir / "inpmat_test-1deg.ctl").read_text())
 
-    def test_input_matrix_still_accepts_legacy_diminfo_descriptor(self):
+    def test_input_matrix_requires_native_diminfo_namelist(self):
         matrix_rows = []
         for name, index in (("inpx", "1"), ("inpy", "2"), ("inpa", "3")):
             item = row("inpmat_legacy.bin", name, "int32" if name != "inpa" else "float32",
@@ -280,7 +304,7 @@ class GenerateCtlTests(unittest.TestCase):
         )
         (self.map_dir / "inpmat_legacy.bin").write_bytes(b"\0" * (3 * 2 * 1 * 3 * 4))
         result = self.run_generator()
-        self.assertEqual((result.generated, result.skipped, result.failed), (1, 0, 0))
+        self.assertEqual((result.generated, result.skipped, result.failed), (0, 1, 0))
 
     def test_unknown_registry_dimensions_are_skipped_not_reported_as_grid_mismatch(self):
         write_registry(self.registry, [row("width.bin", "width", "float32", "dataset-dependent")])
@@ -297,9 +321,13 @@ class GenerateCtlTests(unittest.TestCase):
         (self.map_dir / "elevtn.ctl").unlink()
         self.assertEqual(self.run_generator(dry_run=True).generated, 1)
         self.assertFalse((self.map_dir / "elevtn.ctl").exists())
+        ctl = self.map_dir / "elevtn.ctl"
+        ctl.write_text("stale")
         self.assertEqual(self.run_generator().generated, 1)
-        self.assertEqual(self.run_generator().skipped, 1)
-        self.assertEqual(self.run_generator(overwrite=True).generated, 1)
+        self.assertNotEqual(ctl.read_text(), "stale")
+        ctl.write_text("keep")
+        self.assertEqual(self.run_generator(overwrite=False).skipped, 1)
+        self.assertEqual(ctl.read_text(), "keep")
 
     def test_missing_grid_metadata_skips_files(self):
         (self.map_dir / "elevtn.bin").write_bytes(b"\0" * 24)
@@ -326,14 +354,14 @@ class GenerateCtlTests(unittest.TestCase):
         with registry.open(newline="", encoding="utf-8") as stream:
             rows = list(csv.DictReader(stream))
         expected = {
-            "<HIRES>/<AREA>.catmz100.bin": (-9, "int8"),
-            "<HIRES>/<AREA>.catmzz.bin": (-9, "int8"),
-            "<HIRES>/<AREA>.flwdir.bin": (-9, "int8"),
-            "<HIRES>/<AREA>.visual.bin": (-9, "int8"),
-            "<HIRES>/<AREA>.downxy.bin": (-9999, "int16"),
+            "<HIRES>/<AREA>.catmz100.nc": (-9, "int8"),
+            "<HIRES>/<AREA>.catmzz.nc": (-9, "int8"),
+            "<HIRES>/<AREA>.flwdir.nc": (-9, "int8"),
+            "<HIRES>/<AREA>.visual.nc": (-9, "int8"),
+            "<HIRES>/<AREA>.downxy.nc": (-9999, "int16"),
         }
         for pattern, (sentinel, dtype) in expected.items():
-            row = next(row for row in rows if row["binary_filename"] == pattern)
+            row = next(row for row in rows if row["filename"] == pattern)
             with self.subTest(pattern=pattern):
                 self.assertEqual(missing_sentinel(row, dtype), (sentinel, False))
 
@@ -352,26 +380,36 @@ class GenerateCtlTests(unittest.TestCase):
         registry = Path(__file__).resolve().parents[3] / "variable_table" / "map_variables.csv"
         with registry.open(newline="", encoding="utf-8") as stream:
             nextx = next(row for row in csv.DictReader(stream)
-                         if row["binary_filename"] == "nextxy.bin" and row["name"] == "nextx")
+                         if row["filename"] == "nextxy.nc" and row["name"] == "nextx")
         self.assertEqual(missing_sentinel(nextx, "int32"), (-9999, False))
         self.assertIn("-9", nextx["special_values"])
         self.assertIn("-10", nextx["special_values"])
-
         expected = {
-            ("downxy.bin", "downx"): ("-9999", ("-1000",)),
-            ("downxy.bin", "downy"): ("-9999", ("-1000",)),
-            ("<HIRES>/<AREA>.downxy.bin", "downx"): ("-9999", ("-999", "-1000")),
-            ("<HIRES>/<AREA>.downxy.bin", "downy"): ("-9999", ("-999", "-1000")),
-            ("<HIRES>/<AREA>.flwdir.bin", "flwdir"): ("-9", ("0", "-1")),
+            ("downxy.nc", "downx"): ("-9999", ("-1000",)),
+            ("downxy.nc", "downy"): ("-9999", ("-1000",)),
+            ("<HIRES>/<AREA>.downxy.nc", "downx"): ("-9999", ("-999", "-1000")),
+            ("<HIRES>/<AREA>.downxy.nc", "downy"): ("-9999", ("-999", "-1000")),
+            ("<HIRES>/<AREA>.flwdir.nc", "flwdir"): ("-9", ("0", "-1")),
         }
         with registry.open(newline="", encoding="utf-8") as stream:
             rows = list(csv.DictReader(stream))
         for (filename, name), (missing, special_codes) in expected.items():
-            item = next(row for row in rows if row["binary_filename"] == filename and row["name"] == name)
+            item = next(row for row in rows if row["filename"] == filename and row["name"] == name)
             self.assertEqual(item["missing_value"], missing)
             for code in special_codes:
                 with self.subTest(variable=name, code=code):
                     self.assertIn(code, item["special_values"])
+
+    def test_default_and_custom_input_matrix_tags_use_generic_template(self):
+        registry = Path(__file__).resolve().parents[3] / "variable_table" / "map_variables.csv"
+        with registry.open(newline="", encoding="utf-8") as stream:
+            registry_rows = list(csv.DictReader(stream))
+        standard = reference_rows(registry_rows, "inpmat_test-1deg.bin", None)
+        self.assertEqual({row["category_id"] for row in standard}, {"23"})
+        self.assertEqual([row["name"] for row in standard], ["inpx", "inpy", "inpa"])
+        configured = reference_rows(registry_rows, "inpmat_custom-runoff.bin", None)
+        self.assertEqual({row["category_id"] for row in configured}, {"23"})
+        self.assertEqual([row["name"] for row in configured], ["inpx", "inpy", "inpa"])
 
     def test_signed_int16_ctl_format_and_sentinel(self):
         write_registry(self.registry, [row("catmxy.bin", "catmxy", "int16", missing="-9999")])

@@ -14,6 +14,11 @@ import subprocess
 import sys
 import tempfile
 
+try:
+    from .map_metadata import read_map_geometry
+except ImportError:  # Direct execution from the map-local Shell workflows.
+    from map_metadata import read_map_geometry
+
 
 NC_NOWRITE = 0
 NC_CLOBBER = 0
@@ -74,13 +79,8 @@ def check(lib: ctypes.CDLL, status: int, action: str) -> None:
 
 
 def read_map_shape(path: Path) -> tuple[int, int, int]:
-    lines = path.read_text(encoding="utf-8").splitlines()
-    if len(lines) < 3:
-        raise ValueError(f"{path} must contain NX, NY, and NLFP on its first three lines")
-    try:
-        return tuple(int(lines[index].split()[0]) for index in range(3))
-    except (IndexError, ValueError) as exc:
-        raise ValueError(f"could not read NX, NY, NLFP from {path}") from exc
+    geometry = read_map_geometry(path)
+    return geometry.nx, geometry.ny, geometry.nlfp
 
 
 def cstring(value: str) -> ctypes.Array:
@@ -221,17 +221,8 @@ def confirm_overwrite(outputs: list[Path], force: bool) -> bool:
     existing = [path for path in outputs if path.exists()]
     if not existing or force:
         return True
-    print("Existing consolidated map file(s): " + ", ".join(str(path) for path in existing))
-    if not sys.stdin.isatty():
-        print("Non-interactive mode: preserving existing files; skipped.")
-        return False
-    try:
-        answer = input("Replace existing output file(s)? [y/N]: ").strip()
-    except EOFError:
-        answer = ""
-    if answer.lower() == "y":
-        return True
-    print("Existing files preserved; skipped.")
+    print("Existing consolidated map file(s) preserved by --no-overwrite: "
+          + ", ".join(str(path) for path in existing))
     return False
 
 
@@ -241,8 +232,8 @@ def assemble(args: argparse.Namespace) -> bool:
     if args.rivwth not in {"rivwth.nc", "rivwth_merit.nc"}:
         raise ValueError("--rivwth must be rivwth.nc or rivwth_merit.nc")
     map_dir = args.map_dir.resolve()
-    netcdf_dir = map_dir / "netcdf"
-    nx, ny, nlfp = read_map_shape(map_dir / "params.txt")
+    netcdf_dir = map_dir
+    nx, ny, nlfp = read_map_shape(map_dir)
     inputs = {
         "network": netcdf_dir / args.nextxy,
         "coordinates": netcdf_dir / "lonlat.nc",
@@ -263,7 +254,7 @@ def assemble(args: argparse.Namespace) -> bool:
     coordinates = [read_var(lib, inputs["coordinates"], name) for name in ("lon", "lat")]
     coord_map = {item["name"]: item for item in coordinates}
     if coordinates[0]["dimensions"] != [("lon", nx)] or coordinates[1]["dimensions"] != [("lat", ny)]:
-        raise ValueError(f"lonlat.nc coordinates do not match params.txt grid size ({nx}, {ny})")
+        raise ValueError(f"lonlat.nc coordinates do not match map geometry ({nx}, {ny})")
     network = [read_var(lib, inputs["network"], name) for name in ("nextx", "nexty")]
     topo = [read_var(lib, inputs[key], key) for key in ("ctmare", "elevtn", "nxtdst", "rivlen", "fldhgt")]
     params = [read_var(lib, inputs[key], key) for key in ("rivwth", "rivhgt", "rivman")]
@@ -319,10 +310,12 @@ def assemble(args: argparse.Namespace) -> bool:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--map-dir", type=Path, required=True, help="map root containing params.txt and netcdf/ individual maps")
+    parser.add_argument("--map-dir", type=Path, required=True, help="map root containing params.nml or legacy params.txt and individual NetCDF maps")
     parser.add_argument("--nextxy", default="nextxy_noedge.nc", help="network file: nextxy.nc or nextxy_noedge.nc")
     parser.add_argument("--rivwth", default="rivwth_merit.nc", help="width file: rivwth.nc or rivwth_merit.nc")
-    parser.add_argument("--force", action="store_true", help="overwrite existing rivclim.nc and rivpar.nc without prompting")
+    parser.add_argument("--force", action="store_true", default=True, help=argparse.SUPPRESS)
+    parser.add_argument("--no-overwrite", dest="force", action="store_false",
+                        help="keep existing rivclim.nc and rivpar.nc")
     args = parser.parse_args()
     try:
         created = assemble(args)

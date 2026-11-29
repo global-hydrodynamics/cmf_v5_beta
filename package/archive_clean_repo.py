@@ -105,8 +105,8 @@ def check_links(repo, entries):
 
 
 def plan(repo, commit, excludes, output, version, branch):
-    if not re.fullmatch(r"v5b01_[A-Za-z0-9][A-Za-z0-9_.-]*", version):
-        raise ValueError("VER must start v5b01_ and contain only letters, numbers, _, . or -")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", version):
+        raise ValueError("VER must start with a letter or number and contain only letters, numbers, _, . or -")
     if os.path.lexists(output):
         raise ValueError(f"Output already exists; refusing overwrite: {output}")
     expected_parent = Path(repo).resolve() / "package"

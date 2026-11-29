@@ -1,4 +1,4 @@
-"""Numbered MPI regions use one standard definition in the normal s01/s02 flow."""
+"""Numbered MPI regions use one standard definition in the s11/s12 flow."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -23,6 +23,7 @@ class MPIRegionConversionTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.scripts, self.map = make_workflow_tree(self.root, use_converter_stub=False)
         shutil.copy2(REGISTRY, self.root/'variable_table/map_variables.csv')
+        (self.map/'binary').mkdir()
         self.values = np.array([[1, 0], [-9999, 12345678]], dtype='<i4')
 
     def run_script(self, name, *arguments):
@@ -31,7 +32,7 @@ class MPIRegionConversionTests(unittest.TestCase):
 
     def verify(self, output, values, map_dir=None):
         nx, ny, _, res, west, _, _, north = converter.read_params((map_dir or self.map)/'params.txt')
-        standard = next(row for row in converter.registry_rows(REGISTRY) if row['binary_filename'] == 'mpireg.bin')
+        standard = next(row for row in converter.registry_rows(REGISTRY) if row['filename'] == 'mpireg.nc')
         with netCDF4.Dataset(output) as ds:
             ds.set_auto_maskandscale(False)
             self.assertEqual(set(ds.variables), {'lon', 'lat', 'mpireg'})
@@ -54,12 +55,12 @@ class MPIRegionConversionTests(unittest.TestCase):
         rejected = ['mpireg-test.bin', 'mpireg-0.bin', 'mpireg-000.bin', 'mpireg--4.bin',
                     'mpireg-4x.bin', 'mpireg-4.0.bin', 'mpireg-+4.bin', 'rivwth-4.bin']
         for name in accepted+rejected+['elevtn.bin', 'bifcol_mpi.bin', 'prmwat.bin']:
-            (self.map/name).write_bytes(self.values.tobytes())
-        (self.map/'nested').mkdir()
-        (self.map/'nested/mpireg-64.bin').write_bytes(self.values.tobytes())
+            (self.map/'binary'/name).write_bytes(self.values.tobytes())
+        (self.map/'binary/nested').mkdir()
+        (self.map/'binary/nested/mpireg-64.bin').write_bytes(self.values.tobytes())
         # A directory with the right suffix is not an actual Binary file.
-        (self.map/'mpireg-128.bin').mkdir()
-        result = self.run_script('s01-list_binary.sh')
+        (self.map/'binary/mpireg-128.bin').mkdir()
+        result = self.run_script('s11-list_bin.sh')
         self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
         text = (self.scripts/'bin2nc_list.txt').read_text()
         listed = [line for line in text.splitlines() if line and not line.startswith('#')]
@@ -71,48 +72,46 @@ class MPIRegionConversionTests(unittest.TestCase):
             self.assertLess(text.index(name), text.index('# [25]'))
         self.assertNotIn('mpireg-64.bin\n', text)
         for name in rejected:
-            self.assertEqual(converter.standard_binary_filename(name), name)
+            self.assertEqual(converter.standard_filename(name), name)
             with self.assertRaises(ValueError):
                 converter.select_variables(name, converter.registry_rows(REGISTRY), None)
 
-    def test_s01_s02_real_converter_skip_force_and_explicit_reference(self):
+    def test_s11_s12_real_converter_skip_force_and_explicit_reference(self):
         for n in (4, 8, 16, 32):
-            (self.map/f'mpireg-{n}.bin').write_bytes(self.values.tobytes())
-        result = self.run_script('s01-list_binary.sh')
+            (self.map/'binary'/f'mpireg-{n}.bin').write_bytes(self.values.tobytes())
+        result = self.run_script('s11-list_bin.sh')
         self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
         # Keep user editing/commenting semantics, then convert remaining files.
         listing = self.scripts/'bin2nc_list.txt'
         listing.write_text(listing.read_text().replace('\nmpireg-32.bin\n', '\n#mpireg-32.bin\n'))
-        # Probe the converter boundary to establish that s02 passes an explicit
+        # Probe the converter boundary to establish that s12 passes an explicit
         # reference, rather than accidentally relying on --variables fallback.
         script = self.root/'map/tools/code/convert_map_binary_to_netcdf.py'
         source = script.read_text()
         script.write_text(source.replace('    args = parser.parse_args()',
             '    args = parser.parse_args()\n    assert args.reference_binary == "mpireg.bin"'))
-        result = self.run_script('s02-convert_netcdf.sh')
+        result = self.run_script('s12-bin2nc.sh')
         self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
-        before = {}
         for n in (4, 8, 16):
-            output = self.map/f'netcdf/mpireg-{n}.nc'
+            output = self.map/f'mpireg-{n}.nc'
             self.verify(output, self.values)
-            before[n] = output.read_bytes()
-            self.assertEqual((self.map/f'mpireg-{n}.bin').read_bytes(), self.values.tobytes())
-        self.assertFalse((self.map/'netcdf/mpireg-32.nc').exists())
-        result = self.run_script('s02-convert_netcdf.sh')
+            self.assertEqual((self.map/'binary'/f'mpireg-{n}.bin').read_bytes(), self.values.tobytes())
+        self.assertFalse((self.map/'mpireg-32.nc').exists())
+        result = self.run_script('s12-bin2nc.sh')
         self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
-        self.assertIn('Converted: 0; skipped: 3', result.stdout)
+        self.assertIn('Converted: 3; skipped: 0', result.stdout)
         for n in (4, 8, 16):
-            self.assertEqual((self.map/f'netcdf/mpireg-{n}.nc').read_bytes(), before[n])
+            self.verify(self.map/f'mpireg-{n}.nc', self.values)
         listing.write_text(listing.read_text().replace('\n#mpireg-32.bin\n', '\nmpireg-32.bin\n'))
-        result = self.run_script('s02-convert_netcdf.sh', '--force')
+        result = self.run_script('s12-bin2nc.sh', '--force')
         self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
-        self.verify(self.map/'netcdf/mpireg-32.nc', self.values)
+        self.verify(self.map/'mpireg-32.nc', self.values)
 
     def test_direct_variables_and_reference_roles_and_missing_definition(self):
         rows = converter.registry_rows(REGISTRY)
         standard = [r for r in rows if r['name'] == 'mpireg']
         self.assertEqual(len(standard), 1)
-        self.assertEqual(standard[0]['binary_filename'], 'mpireg.bin')
+        self.assertEqual(standard[0]['filename'], 'mpireg.nc')
         for filename, requested, reference in [('mpireg-32.bin', None, None),
                 ('mpireg-32.bin', ['mpireg'], None), ('arbitrary.bin', ['mpireg'], None),
                 ('arbitrary.bin', None, 'mpireg.bin')]:
@@ -135,21 +134,22 @@ class MPIRegionConversionTests(unittest.TestCase):
 
     def test_existing_mekong_files_and_new_conversion_match(self):
         sample = ROOT/'map/mekong_15min'
-        shutil.copy2(sample/'params.txt', self.map/'params.txt')
+        binary_sample = sample/'binary'
+        shutil.copy2(binary_sample/'params.txt', self.map/'params.txt')
         for n in (4, 8, 16):
-            source = sample/f'mpireg-{n}.bin'
-            shutil.copy2(source, self.map/source.name)
+            source = binary_sample/f'mpireg-{n}.bin'
+            shutil.copy2(source, self.map/'binary'/source.name)
             values = np.fromfile(source, dtype='<i4').reshape(120, 80)
-            with netCDF4.Dataset(sample/f'netcdf/mpireg-{n}.nc') as ds:
+            with netCDF4.Dataset(sample/f'mpireg-{n}.nc') as ds:
                 ds.set_auto_maskandscale(False)
                 np.testing.assert_array_equal(ds['mpireg'][:], values)
-        result = self.run_script('s01-list_binary.sh')
+        result = self.run_script('s11-list_bin.sh')
         self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
-        result = self.run_script('s02-convert_netcdf.sh')
+        result = self.run_script('s12-bin2nc.sh')
         self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
         for n in (4, 8, 16):
-            self.verify(self.map/f'netcdf/mpireg-{n}.nc',
-                        np.fromfile(sample/f'mpireg-{n}.bin', dtype='<i4').reshape(120, 80))
+            self.verify(self.map/f'mpireg-{n}.nc',
+                        np.fromfile(binary_sample/f'mpireg-{n}.bin', dtype='<i4').reshape(120, 80))
 
 
 if __name__ == '__main__':

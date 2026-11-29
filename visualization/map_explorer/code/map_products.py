@@ -33,7 +33,7 @@ class Products:
         self.messages = []
         self.outlet_source = None
         # Longitude and latitude have different units; validate separately.
-        for path in (reader.path / "netcdf/lonlat.nc", reader.path / "lonlat.nc", reader.path / "lonlat.bin"):
+        for path in (reader.path / "lonlat.nc", reader.path / "netcdf/lonlat.nc", reader.path / "binary/lonlat.bin", reader.path / "lonlat.bin"):
             if not path.is_file():
                 continue
             try:
@@ -48,7 +48,7 @@ class Products:
             except (OSError, ValueError, KeyError) as exc:
                 self.messages.append(f"Outlets skipped: {exc}")
         self.bif_path = next(
-            (p for p in [reader.path / "netcdf/bifprm.nc", reader.path / "bifprm.nc"] if p.is_file()), None
+            (p for p in [reader.path / "bifprm.nc", reader.path / "netcdf/bifprm.nc"] if p.is_file()), None
         )
         self._views = {}
 
@@ -109,10 +109,21 @@ class Products:
                 if v.dimensions != ("path",) or v.dtype.kind not in "iu":
                     raise ValueError(f"bifprm:{name} must contain integer path indices")
                 index.append(np.ma.asarray(v[:]).astype("i8").filled(-9999))
-            var = ds.variables["width"]
-            if var.dimensions != ("layer", "path") or getattr(var, "units", "") != "m" or not var.shape[0]:
-                raise ValueError("bifprm:width requires (layer,path), units m")
-            widths = np.ma.asarray(var[:]).astype(float).filled(np.nan)
+            river_var = ds.variables["riv_width"]
+            if river_var.dimensions != ("path",) or getattr(river_var, "units", "") != "m":
+                raise ValueError("bifprm:riv_width requires (path), units m")
+            widths = np.ma.asarray(river_var[:]).astype(float).filled(np.nan)[np.newaxis, :]
+            if "ovl_width" in ds.variables:
+                overland_var = ds.variables["ovl_width"]
+                if (overland_var.dimensions != ("layer", "path") or
+                        getattr(overland_var, "units", "") != "m" or not overland_var.shape[0]):
+                    raise ValueError("bifprm:ovl_width requires non-empty (layer,path), units m")
+                overland = np.ma.asarray(overland_var[:]).astype(float).filled(np.nan)
+                if overland.shape[1] != widths.shape[1]:
+                    raise ValueError("Bifurcation overland layer/path dimensions disagree")
+                widths = np.concatenate((widths, overland), axis=0)
+            elif "layer" in ds.dimensions:
+                raise ValueError("bifprm:layer dimension requires ovl_width")
             endpoints = {
                 name: np.ma.asarray(ds.variables[name][:]).astype(float).filled(np.nan)
                 for name in ("end_lon", "end_lat")
@@ -140,9 +151,12 @@ class Products:
             expected_x = endpoints["end_lon"][ids]
             if g.periodic:
                 expected_x = g.west + (expected_x - g.west) % 360
+            # Standard bifprm.csv serializes supplementary outlet coordinates
+            # to three decimals; compare at that declared precision while the
+            # integer destination indices remain the authoritative connection.
             if not (
-                np.allclose(x1, expected_x, rtol=0, atol=1e-5)
-                and np.allclose(y1, endpoints["end_lat"][ids], rtol=0, atol=1e-5)
+                np.array_equal(np.round(x1, 3), np.round(expected_x, 3))
+                and np.array_equal(np.round(y1, 3), np.round(endpoints["end_lat"][ids], 3))
             ):
                 raise ValueError("Bifurcation destination indices disagree with recorded outlet coordinates")
         # Gallery f04 keeps the first valid directed endpoint pair. Preserve
