@@ -50,7 +50,7 @@ one tutorial per row.
 
 ### 6. Developer references and learner packages
 
-The [development and distribution design](../docs/development_and_distribution_design.md) separates the GitHub developer environment, Package Additional Data and generated user package. The learner-file selections below are an educational package profile, not instructions to remove developer references or research history from Git. V5 package assembly is still planned.
+The [development and distribution design](../docs/development_and_distribution_design.md) separates the GitHub developer environment, Package Additional Data and generated beta package. The beta Package Builder is implemented; the learner-file selections below are a separate educational profile, not instructions to remove developer references or research history from Git.
 
 Keep complete runnable reference solutions and developer records in each
 tutorial's `design/` directory. Keep figures used as examples under
@@ -60,18 +60,22 @@ without generated images in a learner package. A learner package excludes
 and other completed learner artifacts. It includes starting materials,
 required shared inputs, manuals, approved reference figures, and an empty
 generated-output location where appropriate. A GitHub checkout is a developer
-repository, not automatically a prepared learner package. There is currently
-no tutorial package assembler; the v4-oriented `doc/make_package.sh` is not a
-tutorial packager. Until a suitable tutorial package workflow exists, stage
-and inspect the intended learner files explicitly rather than treating a
-repository ZIP as the package.
+repository, not automatically a prepared learner package. The general beta
+assembler does not apply this learner-specific file profile, and there is no
+dedicated tutorial learner-package assembler. The v4-oriented
+`doc/make_package.sh` is not a tutorial packager; stage and inspect learner
+files explicitly rather than treating a repository ZIP or the general beta
+package as a prepared tutorial package.
 
 ## Available Tutorials
 
 | Tutorial | Learning objective | Manual |
 | --- | --- | --- |
 | [Tutorial01 — Get Started](tutorial01-get_started/tutorial_design.md) | Navigate the v5 repository, locate GOSH inputs, build and run a short Mekong example, and find its outputs. | [Beginner manual](tutorial01-get_started/README.md) |
-| [Tutorial02 — Mekong NetCDF four-experiment comparison](tutorial02-mekong_netcdf_4exp/tutorial_design.md) | Run annual NetCDF experiments and compare model configurations through hydrograph and spatial output analyses. | Manual not yet prepared. |
+| [Tutorial02 — Mekong NetCDF four-experiment comparison](tutorial02-mekong_netcdf_4exp/tutorial_design.md) | Run annual NetCDF experiments and compare model configurations through hydrograph and spatial output analyses; the maintainer reports the intended workflow was operationally exercised for β02. | Manual not yet prepared. |
+
+Tutorial11 and Guide01 are advanced workflows under active development and are
+outside the β02 acceptance scope.
 
 ## Contributor learning resource
 

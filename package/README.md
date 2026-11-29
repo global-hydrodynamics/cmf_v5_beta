@@ -1,6 +1,6 @@
 # CaMa-Flood v5 Package Builder
 
-Status: clean-source extraction, beta distribution-directory assembly, developer Import and read-only Diff are implemented. This root directory holds the Package Builder tools, catalog and documentation. Local assembly does not authorize public redistribution or establish scientific runtime validity.
+Status: clean-source extraction, beta distribution-directory assembly, developer Import and read-only Diff are implemented. The maintainer reports that β02 acceptance included a successful Developer Import of 287 files (2,253,205,642 bytes) from the separate additional-data store. This is a reported operational check, not scientific validation or redistribution approval. This root directory holds the Package Builder tools, catalog and documentation. Local assembly does not itself authorize public redistribution.
 
 ## Working-directory layout
 

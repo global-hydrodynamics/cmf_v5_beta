@@ -466,9 +466,29 @@ Instead, contributors provide focused, tested changes, while maintainers review 
 
 This approach is intended to reduce the technical barriers to community contributions while keeping the CaMa-Flood development and distribution system simple and maintainable.
 
+## β02 release-preparation status (2026-11-29)
+
+This current-status note supplements, but does not retroactively rewrite, the
+dated implementation snapshot and design discussion below. The maintainer
+reports clean-local-environment operational acceptance for all maintained
+`gosh_test/` workflows, Tutorial01, Tutorial02, current `visualization/`
+scripts, and Developer Import of 287 files (2,253,205,642 bytes) from the
+separate Package Additional Data store. Tutorial11 and Guide01 remain in
+development and are outside β02 acceptance. These reported runs do not establish
+independent scientific validation, an all-platform/optional-feature matrix, or
+redistribution permission. Package Developer Import, read-only Diff,
+clean-source extraction, and beta distribution-directory assembly are
+implemented; a public GitHub release/archive has not yet been announced.
+
+Dataset provenance, redistribution terms and attribution remain unresolved in
+the Additional Data notes. The β02 release documentation must preserve that
+limitation and users must review applicable terms for each dataset.
+
 ## 11. Current implementation boundary (2026-11-19)
 
-The principles above are the adopted direction. Their implementation remains incomplete.
+The principles above are the adopted direction. The table below is a dated
+snapshot of implementation as of 2026-11-19; it is retained as historical
+context and is superseded where the β02 status note above records later work.
 
 | Area | Observed state | Remaining work |
 | --- | --- | --- |
@@ -486,7 +506,11 @@ Migration cleanup corrects Guide01's confirmed repository-root calculations with
 
 `doc/` and `etc/` are retained for now. Shared calculation belongs in tools, visualization in visualization, map-specific processing in map, and runoff-specific processing in inp. Category subdirectories under tools should be introduced only when an approved migration needs them; the shared-tools reorganization (DT-0162) establishes `tools/scripts/` for standalone utilities and `tools/<tool_name>/` for independent multi-file workflows. Categories remain catalog metadata in `tools/tools_list.csv`, not category directories. The move does not create a generic tool runner or automatic catalog generator.
 
-The intended ignore policy also remains partly unimplemented: the current broad extension rules can hide extensionless source files or expose additional NetCDF data, and historical snapshots included tracked Python caches. The 2026-11-19 clean-source inventory finds no tracked Python caches or compiler artifacts. Ignore rules cannot protect already tracked files or guarantee that another branch will never track an added-data path. Review dataset destinations and generated-file tracking before implementing installation. Do not introduce a custom protection or coordination service.
+The ignore-policy observations in this paragraph are also part of the
+2026-11-19 snapshot. Current package Import and assembly apply the protections
+documented in [the Package Builder guide](../package/README.md); broader
+repository ignore-policy questions and historical snapshots remain a separate
+maintenance concern.
 
 A developer beta may retain unfinished and explicitly labeled legacy features. The generated user package is the intended complete distribution product; this document does not announce that such a v5 package is already available. Tutorial learner-package selection is a separate educational profile described in the tutorial documents, not a rule to delete developer records or reference solutions from Git.
 
@@ -494,7 +518,13 @@ A developer beta may retain unfinished and explicitly labeled legacy features. T
 
 These related acceptance decisions are tracked as [KG-0036](../research/records/knowledge_gaps/KG-0036.md).
 
-These decisions do not block the present documentation work. Resolve each before its dependent implementation; record the rationale here and the decision history under research.
+The open questions and recommended implementation sequence below preserve the
+design-stage view and are not a current implementation checklist. β02 package
+assembly is now implemented as described in the current status note above.
+Dataset provenance/redistribution and independent regression-reference
+decisions remain open and do not block this documentation update. Record later
+rationales and decisions here and in research without rewriting the original
+design history.
 
 - **Official minimal model test and references (important):** Section 5 requires approved references, but no current single regression contract selects the run period, variables, build/precision settings and tolerances. Earlier 40-day and multi-year Mekong runs are evidence, not an automatic choice of the official reference. This choice controls test cost and numerical acceptance.
 - **Additional-data contract (important):** Select the first datasets, source permissions, destination paths, manifest/version compatibility fields, and copy versus optional read-only links after workflow inspection. Existing mixed code/data directories and absolute legacy links prevent choosing a universal directory-overlay method without further work.

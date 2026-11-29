@@ -6,6 +6,18 @@ Working-tree updates remain proposals until published. V4 maintenance is separat
 
 ## Current v5 work
 
+### β02 pre-release documentation review (DT-0250, 2026-11-29; branch-local proposal)
+
+Current user guidance now describes the maintainer-reported β02 operational
+acceptance scope and separates it from scientific validation, platform/optional
+feature coverage, Tutorial11/Guide01 development, and public release approval.
+Current package/docs state recognizes implemented Developer Import, read-only
+Diff, clean-source extraction and beta directory assembly; external dataset
+provenance and redistribution conditions remain unresolved. No workflows,
+simulations, or package builds were run for this documentation update. See
+[DT-0250](../research/records/DT-0250.md) and
+[VR-0298](../research/records/validation_runs/VR-0298.md).
+
 ### Guide01 downscaler visualization reads NetCDF-first Map data (DT-0248, 2026-11-28; branch-local proposal)
 
 The shared flood-depth visualizer now reads `params.nml`, `location.csv`, and

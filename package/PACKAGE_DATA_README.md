@@ -120,7 +120,11 @@ external snapshots implicitly during catalog maintenance.
 - Developer Import and read-only Diff are implemented in `cmf_v5_beta/package/s01-install_package_data.sh` and `s00-diff_package_data.sh`. Import creates ordinary editable local copies and never deletes target-only files. Both use the same catalog selection/exclusions, leaving this store unchanged. Beta distribution-directory assembly is implemented by `cmf_v5_beta/package/p01-archive_clean_repo.sh` followed by `p02-make_package.sh`; runtime validation and public release approval remain separate.
 
 The logical sibling `cmf_v5_package_data/` may be a symbolic link to externally
-managed storage. Tools must use that logical location without hard-coded
-Dropbox paths and must clearly fail if it or a required dataset is inaccessible;
-no data should be generated or copied as an implicit fallback. Developer Import and Diff use that location by default, with `--source` for an
-alternative store. Distribution-package assembly remains unimplemented.
+managed storage. Tools use that logical location without hard-coded storage
+paths and fail if it or a required dataset is inaccessible; no data are
+generated or copied as an implicit fallback. Developer Import and Diff use that
+location by default, with `--source` for an alternative store. Beta
+distribution-directory assembly is implemented by the Package Builder. A
+successful local copy or assembly does not resolve dataset provenance,
+redistribution terms, required attribution or public-release approval; those
+remain open for the listed datasets.

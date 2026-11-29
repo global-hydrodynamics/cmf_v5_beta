@@ -5,11 +5,11 @@ developing tutorials with Chat AI and Agent AI. It is written for contributors
 who may be new to Git branches, repository permissions, or AI coding tools.
 
 > **Current v5 beta:** Use `global-hydrodynamics/cmf_v5_beta`. Its default/base
-> branch is `main`; the current v5b01 tutorial/input updates are on the approved
-> `feature/package-builder` branch. The maintainer plans one merge into `main`
-> when v5b01 package preparation is ready. Use the matching beta branch below
-> until that integration is published, then use default `main`. No merge or
-> formal release is implied by these setup instructions.
+> branch is `main`; the current β02 preparation revision is on the approved
+> `feature/package-builder` branch. The maintainer has not announced publication
+> of that revision to `main` or a formal release. Use matching source and input
+> revisions. Guide01 itself remains under development and is outside the β02
+> acceptance scope.
 
 ## 1. What you need
 

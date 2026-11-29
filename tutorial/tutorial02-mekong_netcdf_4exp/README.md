@@ -1,5 +1,10 @@
 # Tutorial 02 — Mekong four-experiment comparison
 
+The maintainer reports that Tutorial02's intended experiment and visualization
+workflow was operationally exercised in the clean local environment for β02.
+This is an operational acceptance statement, not independent scientific
+validation or a claim of a completed learner manual.
+
 The learner starting point intentionally provides only the working Default
 experiment. Copy and edit `mek_default.sh` to create independent No
 Bifurcation, Kinematic Wave, and No Floodplain scripts; give each a distinct

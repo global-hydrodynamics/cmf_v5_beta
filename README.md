@@ -2,14 +2,15 @@
 
 **Under active development — this is a beta development repository, not an official stable release. Some features, workflows and documentation are incomplete or have not been fully validated.**
 
-## v5b01 — Internal Beta Test Package
+## v5b02 — Beta release preparation
 
-**v5b01 is for internal beta testing.** Major restructuring will continue for a while, so interfaces, file layouts and workflows may change between beta versions. This is not a stable release.
+**v5b02 is the current usable beta being prepared for release.** It is not a stable production release, and interfaces, file layouts and workflows may still change.
 
-- Bug reports and suggestions for useful features are very welcome. Contact the maintainer or use [GitHub Issues](https://github.com/global-hydrodynamics/cmf_v5_beta/issues).
-- When reporting a problem, include the package version (`v5b01`), OS/compiler, reproduction steps and relevant logs.
-- Not all platforms and optional features have been tested. Start with [Tutorial01](tutorial/tutorial01-get_started/README.md) and check your intended configuration.
-- The GitHub contribution/push policy is still being organized. **Please hold off on pushing code to GitHub until the guidance is ready.** Feedback is welcome in the meantime.
+The maintainer reports successful operational runs in a clean local development environment for all maintained `gosh_test/` workflows, Tutorial01, Tutorial02 and all current `visualization/` scripts (including workflows using tutorial-generated outputs), and a successful Developer Import of the Package Additional Data set. These results support the stated β02 beta scope; they do not establish independent scientific validation, universal platform support, or validation of every optional feature combination. Tutorial11 and Guide01 remain under development and are outside β02 acceptance.
+
+- Report bugs or suggest improvements through [GitHub Issues](https://github.com/global-hydrodynamics/cmf_v5_beta/issues). Include the exact beta/package revision, OS/compiler, reproduction steps and relevant logs.
+- Begin with [Tutorial01](tutorial/tutorial01-get_started/README.md) for the standard build and short run, and [Tutorial02](tutorial/tutorial02-mekong_netcdf_4exp/README.md) for the NetCDF multi-experiment example.
+- Follow the active fork, feature-branch and pull-request process in [CONTRIBUTING.md](CONTRIBUTING.md). A β02 public GitHub release or package publication has not yet been announced.
 
 ## Project Overview
 
@@ -23,10 +24,10 @@ The v5 software effort aims to improve readability and maintainability, make ext
 
 | Category | Current status |
 | --- | --- |
-| Previously exercised | Earlier macOS checks cover stand-alone builds, selected Binary/NetCDF input/output and Restart paths, Mekong simulations, and Tutorial01. See the [model workflow evidence](docs/model_source_workflow_plan.md) and [Tutorial01 validation](research/records/validation_runs/VR-0126.md) for revisions and limits. |
-| Under development | A current end-to-end fresh-clone workflow, independently approved model-regression references and broader platform/optional-feature coverage remain to be established. Earlier runs do not guarantee every current workflow. |
+| β02 operational scope | Maintainer-reported clean-local-environment runs cover maintained `gosh_test/`, Tutorial01, Tutorial02 and current Visualization scripts; Package Additional Data Developer Import completed for 287 files (2,253,205,642 bytes). This is operational evidence, not independent scientific validation or a cross-platform support matrix. |
+| Under development / separate scope | Tutorial11 and Guide01 remain in development. Independently approved model-regression references, broader platform and optional-feature coverage, and formal scientific validation remain separate work. |
 | Retained legacy | Historical v4 model/build/run files are tracked under `legacy/`. Legacy tools also remain in `etc/` and `map/src/`; some are still dependencies of current examples. |
-| Package preparation | Beta package assembly tools are implemented. Versioned additional-data management and end-to-end package validation remain incomplete; see the [package guide](package/README.md). |
+| Package preparation | Developer Import, read-only Diff, clean-source extraction and beta distribution-directory assembly are implemented. Data provenance/redistribution review and runtime/scientific validation remain separate; see the [package guide](package/README.md). |
 
 Automated GitHub Actions checks are temporarily disabled pending a small, reproducible v5 regression suite. Existing checks remain available through the [manual validation guide](docs/migration_consistency_audit.md#manual-checks-retained-from-the-retired-workflow).
 
@@ -94,7 +95,23 @@ For settings and the two-year NetCDF example, see the [developer execution guide
 | --- | --- |
 | **GitHub Repository** | Primary developer environment: source, configuration, documentation, tools and approved small Mekong test inputs. |
 | **Package Additional Data** | Separately maintained global/regional maps and forcing, selected through the package data catalog. Store versioning and distribution documentation remain in progress. |
-| **Distributed Package** | The beta assembler combines committed source and selected additional data into an independent directory, without `.git/` or Git history, and records a SHA-256 manifest. v5b01 is being prepared for internal testing; this does not establish full runtime validation. |
+| **Generated Beta Package** | The beta assembler combines committed source and selected additional data into an independent directory, without `.git/` or Git history, and records a SHA-256 manifest. Assembly is implemented; public release, dataset redistribution clearance and package runtime/scientific validation are separate. |
+
+Developers can reconstruct the supported local environment from a matching Git
+revision plus the separate Package Additional Data store. To inspect differences
+or install editable local copies of selected data, start with:
+
+```bash
+./package/s00-diff_package_data.sh
+./package/s01-install_package_data.sh --dry-run
+./package/s01-install_package_data.sh
+```
+
+Import is optional for package assembly: the builder reads the external store
+directly. See the [Package Builder guide](package/README.md) for source
+extraction, assembly settings, output paths and overwrite protections. Commit
+source changes independently of ignored locally imported data and generated
+run outputs.
 
 Existing v4 packages are separate versioned products; they are not v5 beta releases. See the [development and distribution design](docs/development_and_distribution_design.md) for data policy, reproducibility requirements and open decisions. Dataset-specific access and redistribution terms still apply.
 
@@ -121,15 +138,15 @@ The root `requirements.txt` defines shared Python dependencies. New v5 model wor
 
 ## Tutorials and Visualization
 
-[Tutorials](tutorial/README.md) teach model use through reproducible experiments. Tutorial01 provides a beginner manual and short Mekong run. [Tutorial02](tutorial/tutorial02-mekong_netcdf_4exp/README.md) provides a multi-year NetCDF experiment and comparison workflow; earlier four-experiment execution is recorded in [VR-0123](research/records/validation_runs/VR-0123.md), while its full learner manual remains unfinished. [Guide01](tutorial/guide01_how_to_develop_tutorial/README.md) documents researcher/AI-assisted tutorial development.
+[Tutorials](tutorial/README.md) teach model use through reproducible experiments. Tutorial01 provides a beginner manual and short Mekong run. Tutorial02 provides the maintainer-reported operationally exercised multi-year NetCDF experiment and comparison workflow; its full learner manual remains unfinished. [Guide01](tutorial/guide01_how_to_develop_tutorial/README.md) documents tutorial development but remains under development and is outside β02 acceptance.
 
 The [Visualization Gallery](visualization/README.md) links [river-map examples](visualization/river_map/README.md) and [model-output analysis](visualization/output_analysis/README.md), including discharge, flooded area and flood depth. These projects provide a structure for adding further examples; use their own input and execution instructions rather than assuming every entry point runs from a fresh clone.
 
-In particular, some output-visualization entry points re-extract data from annual model outputs under `out/`, even when compact samples are tracked. Guide01 and flood-depth visualization use the portable Python package in [`tools/downscale_flddph/`](tools/downscale_flddph/); the Fortran implementation in `etc/downscale_flddph/` remains available as a legacy reference. Additional experiments can need external data or locally generated results; incomplete path/dependency work is described in the [design's implementation status](docs/development_and_distribution_design.md#11-current-implementation-boundary-2026-11-15).
+Some output-visualization entry points require annual model outputs or other locally generated intermediates; tracked compact samples do not supply every upstream product. Follow each project README for prerequisites. Guide01 and flood-depth visualization use the portable Python package in [`tools/downscale_flddph/`](tools/downscale_flddph/); the Fortran implementation in `etc/downscale_flddph/` remains a legacy reference. Dated implementation snapshots in the [design document](docs/development_and_distribution_design.md) are historical; current beta status is summarized above.
 
 ## Contributing
 
-During internal beta testing, please send feedback and wait for finalized contribution guidance before pushing code. Once contributions open, develop on a feature branch, run appropriate checks, review and commit only intended changes, and submit a PR against `main`. Maintainers review and can independently test the branch before merging. [CONTRIBUTING.md](CONTRIBUTING.md) explains the workflow, existing component-test commands and minimal versus extended testing; [AGENTS.md](AGENTS.md) defines shared-project coordination and AI-agent instructions. More specific guides for bug fixes, schemes, tutorials and Gallery contributions are planned.
+Use the active contribution process: develop on an authorized feature branch, run proportionate checks, review and commit only intended changes, then submit a PR against `main`. Maintainers review changes and evidence before merging. [CONTRIBUTING.md](CONTRIBUTING.md) explains the workflow and test guidance; [AGENTS.md](AGENTS.md) defines shared-project coordination and AI-agent instructions.
 
 ## Documentation and Legacy References
 

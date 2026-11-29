@@ -49,10 +49,11 @@ and unresolved choices are recorded in
 
 Open a terminal and change to the root of your CaMa-Flood checkout. The
 following commands assume that the checkout contains this Guide01 example.
-Use the v5 repository `global-hydrodynamics/cmf_v5_beta`. During current v5b01
-preparation, obtain the matching `feature/package-builder` revision; default
-`main` becomes the standard route after the maintainer's planned merge when the
-package is ready. See the [current acquisition/setup guide](../guide01_how_to_develop_tutorial/00_SETUP.md).
+Use the v5 repository `global-hydrodynamics/cmf_v5_beta`. During β02
+preparation, obtain the matching `feature/package-builder` revision; the
+maintainer has not announced publication of this revision to default `main`.
+Guide01 remains under development and is outside β02 acceptance. See the
+[current acquisition/setup guide](../guide01_how_to_develop_tutorial/00_SETUP.md).
 Confirm the location before saving it in a shell variable:
 
 ```bash

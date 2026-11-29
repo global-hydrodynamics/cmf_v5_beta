@@ -4,10 +4,11 @@ This tutorial introduces how to obtain and navigate CaMa-Flood, find the files u
 
 ## 0. Obtain CaMa-Flood
 
-Use the v5 repository, `global-hydrodynamics/cmf_v5_beta`. Its default/base
-branch is `main`. The current v5b01 tutorial and renamed input datasets are on
-the approved `feature/package-builder` branch and have not yet been merged into
-`main`. To obtain the version described by this manual during beta preparation:
+Use the CaMa-Flood v5 β02 preparation revision in
+`global-hydrodynamics/cmf_v5_beta`. The current tutorial and matching inputs are
+on the approved `feature/package-builder` branch; the β02 public release and
+integration into the default `main` branch have not yet been announced. To
+obtain the revision described by this manual:
 
 ```bash
 git clone --branch feature/package-builder https://github.com/global-hydrodynamics/cmf_v5_beta.git
@@ -19,16 +20,15 @@ before choosing **Code → Download ZIP**. Extract the archive and use its root;
 the extracted folder name can differ. Place the checkout in a suitable working
 location; no fixed machine-specific path is required.
 
-The maintainer plans to merge the development branch into `main` once the
-**v5b01 package is ready**. After that integration, the standard acquisition
-command will be:
+After the maintainer publishes the β02 revision on `main`, the standard
+acquisition command will be:
 
 ```bash
 git clone https://github.com/global-hydrodynamics/cmf_v5_beta.git
 ```
 
-Until the merge is published, do not assume that default `main` contains the
-renamed input paths used below. Use the tutorial and inputs from the same revision.
+Until that publication, do not assume that default `main` contains the input
+paths used below. Use the tutorial and inputs from the same revision.
 
 Tutorial01's learner starting state does not contain a compiled `src_main/MAIN_cmf` executable or generated run results. You will build the executable in Section 3 and run the experiment later in this tutorial.
 

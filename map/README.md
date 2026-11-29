@@ -70,7 +70,7 @@ Use the [official CaMa-Flood website](https://global-hydrodynamics.github.io/CaM
 
 The official page describes basic map datasets under CC BY 4.0 and notes that some advanced high-resolution data have separate access conditions. Dataset terms can differ. Check the current website and the license or agreement supplied with the exact dataset you use; the source-code license does not automatically apply to map data.
 
-The GitHub repository includes the Mekong development/test map and v5 tools under `map/tools/`, plus historical templates under `map/src/`. The tracked Mekong inputs support the intended minimal repository test; larger maps belong to separately supplied data. The planned user package combines a selected source revision with approved Package Additional Data. The v5 assembler and complete fresh-clone regression workflow remain under development; see [the design specification](../docs/development_and_distribution_design.md).
+The GitHub repository includes the Mekong development/test map and v5 tools under `map/tools/`, plus historical templates under `map/src/`. The tracked Mekong inputs support the documented minimal repository runs; larger maps are supplied separately through Package Additional Data. The beta Package Builder combines a selected committed source revision with catalog-selected additional data. Assembly does not establish scientific validation, redistribution clearance, or the complete independent regression contract; see [the design specification](../docs/development_and_distribution_design.md).
 
 ## Directory organization
 
@@ -254,5 +254,7 @@ from map-root NetCDF files, and `COG/<HIRES>/<area>.<variable>.tif` from `<HIRES
 Native numeric types/values and multiband record/layer order are preserved;
 internal overviews use average for floats and nearest for integer codes/pairs.
 COG trees are normally ignored by Git; the complete repository sample
-`map/mekong_15min/`, including its COGs, is explicitly included. Explorer COG consumption and package inclusion are
-not implemented here. Untracked installed map workflows are not renamed automatically.
+`map/mekong_15min/`, including its COGs, is explicitly included. Explorer COG
+consumption is supported, and the beta Package Builder includes COGs present
+in selected additional-data map directories. Untracked installed map workflows
+are not renamed automatically.

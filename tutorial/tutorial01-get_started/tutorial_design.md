@@ -5,13 +5,12 @@
 ## Section 0: Obtain CaMa-Flood
 
 The v5 source repository is `global-hydrodynamics/cmf_v5_beta`, with default/base
-branch `main`. Current v5b01 work, including the input names in this design, is on
-`feature/package-builder`. During preparation, obtain that approved branch or its
-ZIP so tutorial instructions and bundled data match. The maintainer plans one
-merge into `main` when the v5b01 package is ready; after the merge, default `main`
-becomes the standard acquisition route. This document does not claim that the
-merge or formal release has already occurred. Place the checkout in a suitable
-working directory; do not assume a machine-specific path.
+branch `main`. The current β02 preparation revision, including the input names
+in this design, is on `feature/package-builder`. During preparation, obtain that
+approved branch or its ZIP so tutorial instructions and bundled data match.
+The maintainer has not announced publication of the β02 release revision to
+`main`; use matching tutorial and data revisions. Place the checkout in a
+suitable working directory; do not assume a machine-specific path.
 
 Before the learner starts, the distributable tutorial checkout must not contain a compiled `src_main/MAIN_cmf` executable or Tutorial01-generated results. The learner builds the model with `make all` and then runs the sample. Do not remove shared developer build products while editing the source repository; verify this initial state in a clean learner snapshot.
 
@@ -60,7 +59,7 @@ The repository also contains root setup scripts and shared tools; include them i
 
 ## Starting state and prerequisites
 
-- Use a v5 source revision matching the tutorial and its bundled Mekong inputs. During v5b01 preparation, this is `feature/package-builder`; use `main` after that revision is merged. Require a clean learner snapshot without compiled `MAIN_cmf` or Tutorial01 results; do not clean a shared development checkout to produce it.
+- Use a v5 source revision matching the tutorial and its bundled Mekong inputs. During β02 preparation, this is `feature/package-builder`; use `main` after the maintainer publishes that revision there. Require a clean learner snapshot without compiled `MAIN_cmf` or Tutorial01 results; do not clean a shared development checkout to produce it.
 - The current state of `src_main/MAIN_cmf` and Tutorial01's `out/` is not prescribed. `make all` builds or updates the required executable, and the sample script replaces only its known generated files on rerun. Sample map, runoff, and matching input-matrix data are included; no scientific data download or map generation is required.
 - `CMF_V50_ROOT` identifies the repository root. Run `s00-configure_cama_root.sh` once; source the startup file it identifies or open a new terminal, then check the variable.
 - GNU Make, GNU Fortran with OpenMP, and NetCDF-Fortran are available. Run `s01-setup_fortran.sh`, review its recommended configuration, and manually copy the staged `Mkinclude` to the existing `config/Mkinclude` location before building.
@@ -82,7 +81,7 @@ The repository also contains root setup scripts and shared tools; include them i
 
 ## Required workflow
 
-1. Direct learners to `https://github.com/global-hydrodynamics/cmf_v5_beta`. During v5b01 preparation, show the `feature/package-builder` clone command or select that branch before Download ZIP. State that the default/base branch is `main` and becomes the standard route after the maintainer's planned merge when v5b01 is ready. Use a matching tutorial/data revision and a suitable local working directory.
+1. Direct learners to `https://github.com/global-hydrodynamics/cmf_v5_beta`. During β02 preparation, show the `feature/package-builder` clone command or select that branch before Download ZIP. State that the default/base branch is `main`; use a matching tutorial/data revision until the maintainer publishes the β02 revision there. Use a suitable local working directory.
 2. From the repository root, run `pwd` and `ls -lF`, then `s00-configure_cama_root.sh`. Follow its printed shell-activation command or open a new terminal and verify `CMF_V50_ROOT`; explain that the configuration change does not take effect in the current shell automatically.
 3. Prepare the Fortran environment with `s01-setup_fortran.sh`. Optionally create the Python environment with `s02-python_setup.sh`, then register it using `s03-activate_cmf_pyenv.sh`; source the selected shell configuration or open a new terminal before using `cmfpy`. Python is not needed for the simulation itself.
 4. Activate `config/Mkinclude` by copying the reviewed staged `Mkinclude` manually; `config/` already exists.

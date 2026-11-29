@@ -5,6 +5,13 @@ Project-local figures are tracked and documented in their project READMEs;
 the combined p01-f01 through p01-f06 figures below are the current
 Gallery selections.
 
+The maintainer reports that all current scripts under `visualization/` were
+operationally exercised in a clean local development environment for β02,
+including workflows that use Tutorial-generated model outputs. This does not
+mean every input or intermediate is tracked or that every figure can be
+regenerated from a fresh clone without first running its documented upstream
+workflow. It is operational evidence, not independent scientific validation.
+
 ## Interactive exploration
 
 [Map Explorer v3](map_explorer/README.md) adds a persistent map/settings layout,

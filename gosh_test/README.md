@@ -1,6 +1,6 @@
 # CaMa-Flood v5 developer test workflows
 
-Maintained v5 simulations are `mek01-default_run.sh` and `mek02-2year_netcdf.sh`. Historical scripts under `legacy/` are not automatically supported v5 workflows. The separate root `legacy/gosh/` retains v4 references. Tutorial workflows are independent, with their own tutorial-local output directories.
+Maintained v5 simulations are `mek01-default_run.sh` and `mek02-2year_netcdf.sh`. The maintainer reports that all maintained `gosh_test/` workflows were exercised in a clean local development environment for β02. This operational result does not independently validate model science or every platform/optional configuration. Historical scripts under `legacy/` are not automatically supported v5 workflows. The separate root `legacy/gosh/` retains v4 references. Tutorial workflows are independent, with their own tutorial-local output directories.
 
 ## Project and output-directory convention
 

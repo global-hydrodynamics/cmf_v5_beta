@@ -8,7 +8,7 @@ The experiment contract is [`../tutorial_design.md`](../tutorial_design.md). Sha
 
 Tutorial01 checks introductory navigation and workflow skills only. Readers should be able to:
 
-- Obtain Tutorial01 and its matching inputs from the v5 beta branch, or default main after the planned integration.
+- Obtain Tutorial01 and its matching inputs from the current β02 preparation branch; use default `main` after the maintainer publishes that revision there.
 - Locate the repository root, configure `CMF_V50_ROOT`, and identify the main source, map, input, and tutorial directories.
 - Run the setup scripts and follow their displayed choices without accidentally replacing an existing configuration; optionally activate the local Python environment with `cmfpy`.
 - Build or update `MAIN_cmf` from `src_main/` with `make all`.
@@ -19,8 +19,8 @@ Tutorial01 checks introductory navigation and workflow skills only. Readers shou
 These outcomes do not require learners to explain physical map variables, model parameters, numerical methods, hydrodynamic processes, or the mathematical details of input mapping. The manual may give brief context for terms needed to follow the steps, but Learning Checks should not assess those topics.
 
 Use the v5 repository `global-hydrodynamics/cmf_v5_beta`. Main is its
-default/base branch; during v5b01 preparation, the instructions and matching
-inputs reside on `feature/package-builder` until the maintainer's planned merge.
+default/base branch; during β02 preparation, the instructions and matching
+inputs reside on `feature/package-builder` until the maintainer publishes that revision.
 Acquisition examples must identify the revision being documented. The learner
 snapshot starts without compiled `MAIN_cmf` or generated tutorial results; the
 learner performs the build.
