@@ -736,6 +736,8 @@ def export_scene(
     selected_boundary=None,
     selected_coarse_outline=None,
     pins=None,
+    line_width_scale=1.0,
+    font_size_scale=1.0,
 ):
     from matplotlib.figure import Figure
     from matplotlib.backends.backend_agg import FigureCanvasAgg
@@ -746,7 +748,10 @@ def export_scene(
     g = reader.geometry
     w, e, s, n = extent
     ratio = (e - w) * max(0.05, np.cos(np.deg2rad((s + n) / 2))) / (n - s)
-    figure = Figure(figsize=(float(np.clip(8 * ratio, 6, 15)), 9), layout="constrained")
+    figure = Figure(
+        figsize=(float(np.clip(8 * ratio, 6, 15)) * font_size_scale, 9 * font_size_scale),
+        layout="constrained",
+    )
     FigureCanvasAgg(figure)
     ax = figure.add_subplot()
     ax.set_facecolor("#f5f7fa")
@@ -912,6 +917,9 @@ def export_scene(
     if handles:
         ax.legend(handles=handles, loc="lower left", fontsize=6)
     figure.supxlabel("\n".join(frame.legend), fontsize=7)
+    from rendering_style import scale_matplotlib_figure
+
+    scale_matplotlib_figure(figure, line_width_scale, font_size_scale, font_size_scale)
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     figure.savefig(path, dpi=160)

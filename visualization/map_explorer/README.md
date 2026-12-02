@@ -1,4 +1,4 @@
-# CaMa-Flood Interactive Map Explorer v3
+# CaMa-Flood Interactive Map Explorer
 
 ## Application layout
 
@@ -222,6 +222,14 @@ Grid/Catchment control and Cell Inspector. This only changes the visibility of
 mounted panels: plot, geographic extent, last click, selected geometry, OSM,
 Background/River/Overlays, Gallery selection and Visualization sub-tab all persist.
 A map click updates the current selection in either mode and never switches modes.
+
+The **Style** tab within Visualization switches between **Standard** (default) and
+**Presentation** rendering. Standard uses 1.0× line and font scales; Presentation
+starts at 2.0× line width and 1.5× font size. The two sliders can then be adjusted
+independently. The scales apply to map lines, axes, overlays, selection outlines,
+figure text and PNG export. Outlet/Pin markers and flow arrows follow the font-size
+scale. Changing style redraws the current view without resetting its extent or
+selection.
 
 River and Floodplain Geometry stays visible. **River Network Connectivity** is now
 an Accordion, collapsed initially, alongside the existing collapsed Floodplain
