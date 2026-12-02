@@ -73,10 +73,17 @@ The existing root `.venv` results are modern-environment checks and are not subs
 1. Keep current minimums unchanged pending actual lowest-version tests.
 2. Declare `Pillow`, `requests`, and `param` explicitly because maintained code imports them directly. `Pillow` and `param` are added to the Explorer-specific requirements too.
 3. Do not remove the currently declared `scipy`, `tifffile`, `tqdm`, `lmoments3`, `PyYAML`, or `cftime` in this audit; scope search did not prove their absence from all user workflows, and root comments identify some as optional/maintained features.
-4. `s02-python_setup.sh` now tries the standard requirements and, after installation or validation failure, makes one resolver-based attempt with the 2024 profile. This is a compatibility fallback, not an OS support guarantee. The 2022 profile remains excluded.
+4. Current `s02-python_setup.sh` tries standard, 2024, 2022, and 2020 requirements in order, each in a clean temporary environment. The 2024 profile remains the official β02 compatibility fallback; 2022 and 2020 are experimental attempts and do not expand the official support matrix. All attempts use the same selected Python interpreter, and success is not a cross-platform guarantee.
 5. Before claiming compatibility on additional OS/CPU combinations, perform clean-install tests there and record resolution, `pip check`, runtime and recovery behavior. Cloud's Linux checks fill the scoped 2022 Rasterio gap for Linux amd64; macOS arm64 and broader cross-platform compatibility remain unverified.
 
-Historical profiles constrain direct dependencies, not all transitives. The 2024 profile is the only official β02 fallback and is automatically selected by `s02-python_setup.sh`. The 2022 and 2020 profiles are experimental, manual-only profiles and are never automatically selected. Cloud's scoped Linux checks passed for both; the local macOS 2022 run was partial. The evidence does not establish general cross-platform support.
+Historical profiles constrain direct dependencies, not all transitives. The
+2024 profile is the official β02 fallback. The 2022 and 2020 profiles are
+experimental last-resort attempts selected only after newer profiles fail.
+The root setup still selects Python 3.10 or newer, so attempting the 2020
+profile there does not reproduce its tested CPython 3.8 environment. Cloud's
+scoped Linux checks passed for both historical profiles; the local macOS 2022
+run was partial. The evidence does not establish general cross-platform
+support.
 
 ## Follow-up: isolated Linux legacy compatibility evidence (2026-11-27)
 

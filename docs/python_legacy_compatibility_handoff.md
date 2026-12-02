@@ -5,7 +5,15 @@
 Linux compatibility experiments and document the narrow follow-up adopted in
 the local source.
 
-## Compatibility boundary
+## Follow-up (2026-12-02)
+
+The root setup now tries standard, 2024, 2022, and 2020 requirements in order,
+using isolated temporary environments. The 2024 profile remains the official
+β02 compatibility fallback; 2022 and 2020 are experimental last-resort
+attempts. See the [Python environment guide](python_environment.md) and
+[DT-0251](../research/records/DT-0251.md) for the current setup behavior.
+
+## Compatibility boundary at the evidence date
 
 The oldest official β02 fallback remains the 2024 dependency profile.
 Python 2022 and 2020 are experimental, manual-only probes; neither is selected

@@ -1,4 +1,4 @@
-# Experimental historical direct-dependency profile; not used by s02-python_setup.sh.
+# Experimental historical direct-dependency profile; tried only after standard and 2024 fail.
 # Verified on Linux amd64: Debian 11, CPython 3.10.9 (Cloud Docker experiment).
 # Direct pins only; transitive dependencies are not locked.
 numpy==1.23.5

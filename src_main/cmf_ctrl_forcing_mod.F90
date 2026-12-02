@@ -66,15 +66,11 @@ CHARACTER(LEN=256)              :: CROFCDF             !! NetCDF file used by SE
 CHARACTER(LEN=256)              :: CVNTIME             !! NetCDF time-dimension name
 CHARACTER(LEN=256)              :: CVNROF              !! NetCDF total-runoff variable name
 CHARACTER(LEN=256)              :: CVNSUB              !! NetCDF subsurface-runoff variable name
-INTEGER(KIND=JPIM)              :: SYEARIN             !! First-record year for SEQ; <=0 selects NetCDF CF time
-INTEGER(KIND=JPIM)              :: SMONIN              !! First-record month for an explicitly dated SEQ file
-INTEGER(KIND=JPIM)              :: SDAYIN              !! First-record day for an explicitly dated SEQ file
-INTEGER(KIND=JPIM)              :: SHOURIN             !! First-record hour for an explicitly dated SEQ file
 
 !*** Register the forcing settings in NAMELIST/NFORCE/.
 NAMELIST/NFORCE/ LINTERP, LINPEND, LINPCDF, LITRPCDF, CROFFREQ, CINPMAT, DROFUNIT, &
   CROFDIR, CROFPRE, CROFSUF, CSUBDIR, CSUBPRE, CSUBSUF, &
-  CROFCDF, CVNTIME, CVNROF, CVNSUB, SYEARIN, SMONIN, SDAYIN, SHOURIN
+  CROFCDF, CVNTIME, CVNROF, CVNSUB
 
 !*** Module state for cached Binary forcing files.
 INTEGER(KIND=JPIM)              :: IBINUNIT(2)=0
@@ -89,7 +85,6 @@ TYPE TYPEROF
   INTEGER(KIND=JPIM)              :: NVARID(3)    !! NetCDF variable IDs
   INTEGER(KIND=JPIM)              :: NSTART       !! Start minute for the cached file
   INTEGER(KIND=JPIM)              :: NRECSTART    !! First record corresponding to the current run time
-  LOGICAL                         :: LAUTOTIME    !! TRUE: resolve records using the NetCDF CF time axis
 END TYPE TYPEROF
 TYPE(TYPEROF)                   :: ROFCDF      !! Derived type for Runoff input
 TYPE(cf_time_axis)              :: ROF_TIME_AXIS
@@ -126,11 +121,10 @@ CONTAINS
 ! -- FORCING_UTIL_READ_BIN          : Reuse a direct-access Binary input file
 !####################################################################
 SUBROUTINE CMF_FORCING_NMLIST
-! Read forcing settings and update the shared model time origin when needed.
+! Read forcing settings and report the selected input time configuration.
 ! -- Called from CMF_DRV_NMLIST
-USE YOS_CMF_INPUT,           ONLY: CSETFILE, NSETFILE, LROSPLIT, DTIN
-USE YOS_CMF_TIME,            ONLY: YYYY0, KMINSTAIN
-USE CMF_UTILS_MOD,           ONLY: INQUIRE_FID, DATE2MIN
+USE YOS_CMF_INPUT,           ONLY: CSETFILE, NSETFILE, LROSPLIT
+USE CMF_UTILS_MOD,           ONLY: INQUIRE_FID
 
 IMPLICIT NONE
 !================================================
@@ -170,22 +164,10 @@ IF( LROSPLIT )THEN
   CVNSUB="Qsb"
 ENDIF
 
-SYEARIN=-9999
-SMONIN =-9999
-SDAYIN =-9999
-SHOURIN=-9999
-
 !*** 3. Read and validate the forcing settings
 CALL FORCING_UTIL_READ_NMLIST(NSETFILE)
 
-!*** 4. Set the simulation time origin for explicitly dated SEQ forcing
-IF( SYEARIN>0 .AND. TRIM(CROFFREQ)=='SEQ' ) THEN
-  ! Include the forcing year in the calendar base before converting its first-record date.
-  YYYY0=MIN(YYYY0,SYEARIN)
-  KMINSTAIN=DATE2MIN(SYEARIN*10000+SMONIN*100+SDAYIN,SHOURIN*100)
-ENDIF
-
-!*** 5. Report the selected forcing configuration and close the Namelist
+!*** 4. Report the selected forcing configuration and close the Namelist
 WRITE(LOGNAM,*) 'CMF::FORCING_NMLIST: NFORCE settings'
 WRITE(LOGNAM,*) 'CMF::FORCING_NMLIST: LINPCDF  =',LINPCDF
 WRITE(LOGNAM,*) 'CMF::FORCING_NMLIST: CROFFREQ =',TRIM(CROFFREQ)
@@ -207,12 +189,7 @@ IF( .not. LINPCDF )THEN !! plain binary
 ELSE
   IF( TRIM(CROFFREQ)=='SEQ' )THEN
     WRITE(LOGNAM,*) 'CMF::FORCING_NMLIST: CROFCDF =',TRIM(CROFCDF)
-    IF ( SYEARIN > 0 ) THEN
-      WRITE(LOGNAM,*) 'CMF::FORCING_NMLIST: explicit SEQ start =', &
-      & SYEARIN,SMONIN,SDAYIN,SHOURIN
-    ELSE
-      WRITE(LOGNAM,*) 'CMF::FORCING_NMLIST: SEQ start from NetCDF CF time metadata'
-    ENDIF
+    WRITE(LOGNAM,*) 'CMF::FORCING_NMLIST: SEQ time from NetCDF CF metadata'
   ENDIF
   WRITE(LOGNAM,*) 'CMF::FORCING_NMLIST: CVNTIME =',TRIM(CVNTIME)
   WRITE(LOGNAM,*) 'CMF::FORCING_NMLIST: CVNROF  =',TRIM(CVNROF)
@@ -225,11 +202,6 @@ IF( LINPEND )THEN
 ENDIF
 
 CLOSE(NSETFILE)
-
-!*** 6. Report the resulting start time for explicitly dated forcing
-IF( TRIM(CROFFREQ)=='SEQ' .AND. SYEARIN>0 ) THEN
-  WRITE(LOGNAM,*) 'CMF::FORCING_NMLIST: explicit sequence start KMIN =',KMINSTAIN
-ENDIF
 
 WRITE(LOGNAM,*) 'CMF::FORCING_NMLIST: END'
 WRITE(LOGNAM,*) '!---------------------!'
@@ -453,16 +425,14 @@ END SUBROUTINE CMF_FORCING_END
 ! Private Forcing implementation utilities
 !####################################################################
 SUBROUTINE FORCING_UTIL_READ_NMLIST(NSETFILE)
-! Read and validate NFORCE settings without hiding user-editable defaults.
-USE YOS_CMF_INPUT,           ONLY: LROSPLIT, DTIN
-USE CMF_UTILS_MOD,           ONLY: IMDAYS
+! Read and validate NFORCE grouping, interval, and build settings.
+USE YOS_CMF_INPUT,           ONLY: DTIN
 IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN) :: NSETFILE
 INTEGER(KIND=JPIM)            :: IDTIN, INMLIOS
-LOGICAL                       :: LSTART_DATE_SET
 CHARACTER(LEN=256)            :: CNMLMSG
 !================================================
-! Read NFORCE and validate grouping, date, interval, and build settings.
+! Read NFORCE and validate grouping, interval, and build settings.
 REWIND(NSETFILE)
 READ(NSETFILE,NML=NFORCE,IOSTAT=INMLIOS,IOMSG=CNMLMSG)
 IF( INMLIOS/=0 ) THEN
@@ -478,7 +448,7 @@ ENDIF
 #endif
 IF( LEN_TRIM(CROFFREQ)==0 ) THEN
   WRITE(LOGNAM,*) 'ERROR [CMF::FORCING_NMLIST]: CROFFREQ is required; ', &
-  & 'choose DAY, MON, YEAR, or SEQ.'
+  & 'choose DAY, MON, or YEAR for Binary; add SEQ for NetCDF.'
   STOP 9
 ENDIF
 CROFFREQ=TRIM(FORCING_UTIL_UPPER(ADJUSTL(CROFFREQ)))
@@ -489,40 +459,10 @@ IF( TRIM(CROFFREQ)/='DAY' .AND. TRIM(CROFFREQ)/='MON' .AND. &
   STOP 9
 ENDIF
 
-! Sentinel defaults distinguish omitted date fields from explicit assignments.
-LSTART_DATE_SET=SYEARIN/=-9999 .OR. SMONIN/=-9999 .OR. SDAYIN/=-9999 .OR. SHOURIN/=-9999
-IF( TRIM(CROFFREQ)/='SEQ' .AND. LSTART_DATE_SET ) THEN
-  WRITE(LOGNAM,*) 'ERROR [CMF::FORCING_NMLIST]: explicit start-date fields ', &
-  & 'are only valid with CROFFREQ=SEQ.'
+IF( TRIM(CROFFREQ)=='SEQ' .AND. .NOT. LINPCDF ) THEN
+  WRITE(LOGNAM,*) 'ERROR [CMF::FORCING_NMLIST]: CROFFREQ=SEQ requires NetCDF runoff; ', &
+  & 'Binary SEQ is not supported.'
   STOP 9
-ENDIF
-IF( .NOT. LSTART_DATE_SET ) THEN
-  SYEARIN=0
-  SMONIN=0
-  SDAYIN=0
-  SHOURIN=0
-ENDIF
-IF( TRIM(CROFFREQ)=='SEQ' ) THEN
-  IF( LINPCDF .AND. SYEARIN<=0 ) THEN
-    IF( SMONIN/=-9999 .OR. SDAYIN/=-9999 .OR. SHOURIN/=-9999 ) THEN
-      WRITE(LOGNAM,*) 'ERROR [CMF::FORCING_NMLIST]: NetCDF SEQ date fields ', &
-      & 'must be omitted when SYEARIN<=0.'
-      STOP 9
-    ENDIF
-    SMONIN=0
-    SDAYIN=0
-    SHOURIN=0
-  ELSEIF( SYEARIN>0 ) THEN
-    IF( SMONIN==-9999 .OR. SDAYIN==-9999 .OR. SHOURIN==-9999 ) THEN
-      WRITE(LOGNAM,*) 'ERROR [CMF::FORCING_NMLIST]: explicit SEQ start ', &
-      & 'requires all four date fields.'
-      STOP 9
-    ENDIF
-  ELSEIF( .NOT. LINPCDF ) THEN
-    WRITE(LOGNAM,*) 'ERROR [CMF::FORCING_NMLIST]: Binary SEQ requires ', &
-    & 'explicit SYEARIN, SMONIN, SDAYIN, and SHOURIN.'
-    STOP 9
-  ENDIF
 ENDIF
 
 IF( TRIM(CROFFREQ)/='SEQ' ) THEN
@@ -538,19 +478,6 @@ IF( TRIM(CROFFREQ)/='SEQ' ) THEN
     STOP 9
   ENDIF
 ENDIF
-! Validate explicit SEQ date fields; the caller sets the model time origin.
-! Explicit first-record dates are supported only for SEQ; grouped files use period boundaries.
-IF( SYEARIN>0 .AND. TRIM(CROFFREQ)=='SEQ' ) THEN
-  IF( SYEARIN<1 .OR. SMONIN<1 .OR. SMONIN>12 .OR. SDAYIN<1 .OR. &
-  &   SHOURIN<0 .OR. SHOURIN>23 ) THEN
-    WRITE(LOGNAM,*) 'ERROR [CMF::FORCING_NMLIST]: invalid explicit first-record datetime.'
-    STOP 9
-  ENDIF
-  IF( SDAYIN>IMDAYS(SYEARIN,SMONIN) ) THEN
-    WRITE(LOGNAM,*) 'ERROR [CMF::FORCING_NMLIST]: invalid day in explicit first-record datetime.'
-    STOP 9
-  ENDIF
-ENDIF
 END SUBROUTINE FORCING_UTIL_READ_NMLIST
 
 #ifdef UseCDF_CMF
@@ -558,12 +485,12 @@ SUBROUTINE FORCING_UTIL_INIT_CDF
 ! Open the SEQ NetCDF source and resolve its initial time record.
 USE YOS_CMF_INPUT,           ONLY: LROSPLIT, LWEVAP, DTIN, LLEAPYR
 USE YOS_CMF_TIME,            ONLY: KMINSTAIN, KMINSTART, KMINEND
-USE CMF_UTILS_MOD,           ONLY: NCERROR,MIN2DATE,SPLITHOUR,DATE2MIN
+USE CMF_UTILS_MOD,           ONLY: NCERROR,MIN2DATE,SPLITHOUR
 USE NETCDF
 
 IMPLICIT NONE
 INTEGER(KIND=JPIM)              :: NTIMEID,NCDFSTP,IDATE,IHHMM,IHOUR0,IMIN0
-INTEGER(KIND=JPIM)              :: KMINENDIN,IERR,NREQUIRED,ISTATUS
+INTEGER(KIND=JPIM)              :: IERR,NREQUIRED,ISTATUS
 CHARACTER(LEN=256)               :: CMESSAGE
 !================================================
 ROFCDF%NCID=-1
@@ -573,7 +500,6 @@ IF( TRIM(CROFFREQ)=='SEQ' ) THEN
   ROFCDF%CNAME=TRIM(CROFCDF)
   ROFCDF%CVAR(1)=TRIM(CVNROF)
   ROFCDF%CVAR(2)=TRIM(CVNSUB)
-  ROFCDF%LAUTOTIME=(SYEARIN<=0)
   ROFCDF%NRECSTART=1
   IF ( .not. LROSPLIT ) THEN
     ROFCDF%CVAR(2)="NONE"
@@ -607,9 +533,7 @@ IF( TRIM(CROFFREQ)=='SEQ' ) THEN
   WRITE(LOGNAM,*) '  CMF_FORCING_INIT_CDF: file, ID, runoff variable ID =', &
   & TRIM(ROFCDF%CNAME),ROFCDF%NCID,ROFCDF%NVARID(1)
 
-  !*** 3. Resolve the starting record and check time coverage
-  ! CF time metadata selects the record at simulation start; explicit dates use legacy indexing.
-  IF ( ROFCDF%LAUTOTIME ) THEN
+  !*** 3. Resolve the starting record from CF metadata and check time coverage
     CALL MIN2DATE(KMINSTART,IDATE,IHHMM)
     CALL SPLITHOUR(IHHMM,IHOUR0,IMIN0)
     CALL cf_resolve_time_record(ROFCDF%NCID,TRIM(CVNTIME),IDATE,IHOUR0,IMIN0,LLEAPYR, &
@@ -620,7 +544,6 @@ IF( TRIM(CROFFREQ)=='SEQ' ) THEN
       STOP 9
     ENDIF
     KMINSTAIN=KMINSTART
-    ROFCDF%NSTART=KMINSTART
     NREQUIRED=INT((INT(KMINEND-KMINSTART,KIND=JPIB)*60_JPIB+INT(DTIN,KIND=JPIB)-1_JPIB) &
                  & /INT(DTIN,KIND=JPIB),KIND=JPIM)
     IF ( ROFCDF%NRECSTART+NREQUIRED-1>NCDFSTP ) THEN
@@ -632,21 +555,6 @@ IF( TRIM(CROFFREQ)=='SEQ' ) THEN
     WRITE(LOGNAM,*) '  CMF_FORCING_INIT_CDF: CF calendar: ',TRIM(ROF_TIME_AXIS%CALENDAR)
     WRITE(LOGNAM,*) '  CMF_FORCING_INIT_CDF: forcing interval [min]: ',ROF_TIME_AXIS%DT_MINUTES
     WRITE(LOGNAM,*) '  CMF_FORCING_INIT_CDF: first simulation record: ',ROFCDF%NRECSTART
-  ELSE
-    KMINSTAIN=DATE2MIN(SYEARIN*10000+SMONIN*100+SDAYIN,SHOURIN*100)
-    ROFCDF%NSTART=KMINSTAIN
-    IF ( KMINSTART .LT. KMINSTAIN ) THEN
-      WRITE(LOGNAM,*) 'ERROR [CMF::FORCING_INIT/CMF_FORCING_INIT_CDF]: ', &
-      & 'run starts before forcing data: ',TRIM(ROFCDF%CNAME),KMINSTART,KMINSTAIN
-      STOP 9
-    ENDIF
-    KMINENDIN=KMINSTAIN+NCDFSTP*INT(DTIN/60,JPIM)
-    IF ( KMINEND .GT. KMINENDIN ) THEN
-      WRITE(LOGNAM,*) 'ERROR [CMF::FORCING_INIT/CMF_FORCING_INIT_CDF]: ', &
-      & 'run end exceeds forcing data: ',TRIM(ROFCDF%CNAME),KMINEND,KMINENDIN
-      STOP 9
-    ENDIF
-  ENDIF
 ENDIF
 
 END SUBROUTINE FORCING_UTIL_INIT_CDF
@@ -815,54 +723,26 @@ END SUBROUTINE FORCING_UTIL_INIT_INPMAT_BIN
 
 SUBROUTINE FORCING_UTIL_GET_BIN(PBUFF)
 ! Resolve and read runoff for the current model time.
-USE YOS_CMF_INPUT,           ONLY: NXIN,NYIN,LROSPLIT,DTIN
-USE YOS_CMF_TIME,            ONLY: KMIN,KMINSTAIN
+USE YOS_CMF_INPUT,           ONLY: NXIN,NYIN,LROSPLIT
+USE YOS_CMF_TIME,            ONLY: KMIN
 USE CMF_UTILS_MOD,           ONLY: CONV_END
 
 IMPLICIT NONE
 REAL(KIND=JPRB),INTENT(OUT) :: PBUFF(:,:,:)
 INTEGER(KIND=JPIM)           :: IRECINP,KMINFILE
-INTEGER(KIND=JPIB)            :: IRECOFFSET
 REAL(KIND=JPRM)              :: R2TMP(NXIN,NYIN)
 CHARACTER(LEN=512)           :: CIFNAME,CSUBNAME,CFILETAG
 
 !================================================
-! Resolve the current record once; split runoff uses the same time and grouping.
-IF( TRIM(CROFFREQ)=='SEQ' ) THEN
-  CIFNAME=TRIM(CROFDIR)//'/'//TRIM(CROFPRE)//TRIM(CROFSUF)
-  CFILETAG=' '
-  KMINFILE=KMINSTAIN
-  IF( KMIN<KMINFILE ) THEN
-    WRITE(LOGNAM,*) 'ERROR [CMF::FORCING_GET/CMF_FORCING_GET_BIN]: ', &
-    & 'model time precedes Binary SEQ start:',KMIN,KMINFILE
-    STOP 9
-  ENDIF
-  IF( DTIN<=0 ) THEN
-    WRITE(LOGNAM,*) 'ERROR [CMF::FORCING_GET/CMF_FORCING_GET_BIN]: ', &
-    & 'DTIN must be positive for Binary SEQ.'
-    STOP 9
-  ENDIF
-  IRECOFFSET=(INT(KMIN,KIND=JPIB)-INT(KMINFILE,KIND=JPIB))*60_JPIB
-  IF( MOD(IRECOFFSET,INT(DTIN,KIND=JPIB))/=0_JPIB ) THEN
-    WRITE(LOGNAM,*) 'ERROR [CMF::FORCING_GET/CMF_FORCING_GET_BIN]: ', &
-    & 'model time is not aligned with Binary SEQ records:',KMIN,DTIN
-    STOP 9
-  ENDIF
-  IRECINP=INT(IRECOFFSET/INT(DTIN,KIND=JPIB)+1_JPIB,KIND=JPIM)
-ELSE
-  CALL FORCING_UTIL_RESOLVE_FILE(KMIN,CIFNAME,CFILETAG,KMINFILE,IRECINP)
-ENDIF
+! Resolve the current date-grouped file and record once; split runoff shares this index.
+CALL FORCING_UTIL_RESOLVE_FILE(KMIN,CIFNAME,CFILETAG,KMINFILE,IRECINP)
 CALL FORCING_UTIL_READ_BIN(1,CIFNAME,IRECINP,KMIN,R2TMP)
 IF( LINPEND ) CALL CONV_END(R2TMP,NXIN,NYIN)
 PBUFF(:,:,1)=R2TMP(:,:)
 
 PBUFF(:,:,2)=0._JPRB
 IF( LROSPLIT ) THEN
-  IF( TRIM(CROFFREQ)=='SEQ' ) THEN
-    CSUBNAME=TRIM(CSUBDIR)//'/'//TRIM(CSUBPRE)//TRIM(CSUBSUF)
-  ELSE
-    CSUBNAME=TRIM(CSUBDIR)//'/'//TRIM(CSUBPRE)//TRIM(CFILETAG)//TRIM(CSUBSUF)
-  ENDIF
+  CSUBNAME=TRIM(CSUBDIR)//'/'//TRIM(CSUBPRE)//TRIM(CFILETAG)//TRIM(CSUBSUF)
   CALL FORCING_UTIL_READ_BIN(2,CSUBNAME,IRECINP,KMIN,R2TMP)
   IF( LINPEND ) CALL CONV_END(R2TMP,NXIN,NYIN)
   PBUFF(:,:,2)=R2TMP(:,:)
@@ -872,7 +752,7 @@ END SUBROUTINE FORCING_UTIL_GET_BIN
 
 #ifdef UseCDF_CMF
 SUBROUTINE FORCING_UTIL_GET_CDF(PBUFF)
-! Read from a cached sequence file or a cached calendar-grouped NetCDF file.
+! Read from a cached CF-timed sequence file or a calendar-grouped NetCDF file.
 USE YOS_CMF_TIME,            ONLY: KMIN,KMINSTART
 USE YOS_CMF_INPUT,           ONLY: DTIN,NXIN,NYIN,LROSPLIT,LLEAPYR
 USE CMF_UTILS_MOD,           ONLY: NCERROR,MIN2DATE,SPLITHOUR
@@ -888,15 +768,10 @@ REAL(KIND=JPRB),INTENT(OUT)  :: PBUFF(:,:,:)
 !================================================
 
 IF( TRIM(CROFFREQ)=='SEQ' ) THEN
-  ! SEQ uses one file; Binary needs a start date, while NetCDF may resolve CF time.
+  ! CF metadata resolved the first record at simulation start during initialization.
   CIFNAME=TRIM(ROFCDF%CNAME)
-  IF( ROFCDF%LAUTOTIME ) THEN
-    IOFFSET=(INT(KMIN,KIND=JPIB)-INT(KMINSTART,KIND=JPIB))*60_JPIB
-    IFIRSTREC=ROFCDF%NRECSTART
-  ELSE
-    IOFFSET=(INT(KMIN,KIND=JPIB)-INT(ROFCDF%NSTART,KIND=JPIB))*60_JPIB
-    IFIRSTREC=1
-  ENDIF
+  IOFFSET=(INT(KMIN,KIND=JPIB)-INT(KMINSTART,KIND=JPIB))*60_JPIB
+  IFIRSTREC=ROFCDF%NRECSTART
   IF( DTIN<=0 ) THEN
     WRITE(LOGNAM,*) 'ERROR [CMF::FORCING_GET/CMF_FORCING_GET_CDF]: ', &
     & 'DTIN must be positive for NetCDF SEQ.'

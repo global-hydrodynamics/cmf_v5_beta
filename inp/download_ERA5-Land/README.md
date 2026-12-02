@@ -219,13 +219,17 @@ For example, the historical global source had 3600 × 1801 centers,
 longitude -180..179.9 and latitude 90..-90; cell edges at 0.1 degree are
 -180.05..179.95 and -90.05..90.05. Confirm each product's actual geometry.
 
-**KG-0019 remains unresolved:** ERA5-Land's 00 UTC accumulation can belong to
-the preceding 24-hour interval. First-record attribution and period-boundary
-coverage are not scientifically verified. The existing calendar-date grouping
-and timestamp treatment are compatibility behavior, not a resolution of this
-question. See [KG-0019](../../research/records/knowledge_gaps/KG-0019.md).
-A successful sample or synthetic check does not establish scientific correctness
-or correct temporal attribution.
+**KG-0019 remains open.** ECMWF documents that ERA5-Land's daily forecast
+accumulations run from 00 UTC and that the CDS 00 UTC value represents the
+preceding 24 hours. The current converter groups by UTC date and keeps the first
+value in every group. For subdaily input this means a midnight record containing
+the previous cycle's 24-hour total is retained instead of differenced from the
+preceding date's final cumulative record. A synthetic 1-hour boundary example
+produced 2.4 m where the within-cycle increment was 0.1 m. Do not treat current
+subdaily products as validated interval runoff at midnight until this behavior
+is addressed. Daily inputs with one 00 UTC record per date retain the full
+24-hour amount, but first-record attribution and model-period boundary coverage
+still need confirmation. See [KG-0019](../../research/records/knowledge_gaps/KG-0019.md).
 
 ## Offline checks
 

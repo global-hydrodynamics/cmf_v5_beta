@@ -1757,3 +1757,15 @@ experimental probes; β02's official setup fallback remains the 2024 profile.
 See the [compatibility handoff](python_legacy_compatibility_handoff.md),
 [dependency audit](python_dependency_audit.md), [DT-0219](../research/records/DT-0219.md),
 and [VR-0265](../research/records/validation_runs/VR-0265.md).
+
+### Sequential Python requirements fallback — DT-0251 (2026-12-02)
+
+`s02-python_setup.sh` now tries standard, 2024, 2022, and 2020 profiles in
+order. Each profile uses a fresh temporary virtual environment; only a profile
+that passes installation, `pip check`, required imports, and the colormap check
+is promoted to `.venv`. Existing `.venv` contents remain intact until a
+replacement is validated. The 2024 profile remains the official β02 fallback;
+2022 and 2020 remain experimental attempts. All attempts use the selected
+Python 3.10+ interpreter, so the 2020 attempt does not reproduce the separately
+verified CPython 3.8 environment. See [DT-0251](../research/records/DT-0251.md)
+and [VR-0299](../research/records/validation_runs/VR-0299.md).
