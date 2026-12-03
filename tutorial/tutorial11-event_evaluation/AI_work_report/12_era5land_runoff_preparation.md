@@ -81,8 +81,17 @@ the exclusive end. The earlier noedge output is no longer present in the
 reused `experiment/Rhine2021/` directory. Step 15 and Step 22 were regenerated
 from the extended outputs. Do not infer simulation conditions from the
 acquisition interval.
-KG-0019 remains unresolved: ERA5-Land 00 UTC represents
-the preceding 24-hour accumulation, and conversion first-record/period-boundary
-behavior is not scientifically resolved. Step 12 made no model run; the
-separate Step 14 run and Step 22 exploratory comparison are recorded in their
-own reports.
+At the time of the original Step 12 report, KG-0019 was unresolved and this
+Step had not run the model. The later corrected-converter regeneration is
+recorded in the dated follow-up below. The separate Step 14 simulation and Step
+22 exploratory comparison remain in their own reports; neither was repeated
+with the regenerated forcing.
+
+
+## Subsequent data-regeneration follow-up — 2026-12-03
+
+The affected Rhine hourly forcing was regenerated after the cycle-aware converter correction (DT-0257). The 31 existing July raw files were reused unchanged; only 2021-06-30 was downloaded to supply the predecessor required for the July 1 00 UTC interval. The corrected Product Shell generated 31 daily NetCDF outputs (744 hourly labels) from 32 raw daily files.
+
+Cellwise output values match the corresponding ERA5-Land accumulated-runoff interval differences converted from metres to millimetres. Thirty complete cycles were checked against their 24-hour accumulations. Coordinates, masks, timestamps, dimensions, units, float32 dtype, fill value and compression passed. Maximum arithmetic residual from float32 source values was 4.77e-7 mm. Compared with the previous products, 00 UTC changed at 291,865/291,958 valid cells (maximum 70.49 mm), and 01 UTC at 241 cells (maximum 5.9067 mm). Four tiny negative float32 increments (~−1.49e-5 mm) were retained without clipping.
+
+The Tutorial-local raw data, regenerated outputs and logs remain ignored by Git and are not redistributed. Step 14 and downstream results were not rerun; retained simulation products still use the earlier forcing. See [DT-0259](../../../research/records/DT-0259.md), [VR-0307](../../../research/records/validation_runs/VR-0307.md), and [Step 12 metadata](../metadata/12_era5land_runoff.json).

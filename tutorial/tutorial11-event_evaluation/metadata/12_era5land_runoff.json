@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "step": "12",
-  "status": "existing_data_reinspected_after_extension",
+  "status": "regenerated_and_source_validated",
   "dataset_registry": {
     "path": "runoff_dataset.csv",
     "dataset_id": "tutorial11-ERA5land-Rhine2021Jul",
@@ -74,7 +74,7 @@
       13.55,
       53.55
     ],
-    "interpretation": "These fields summarize file/metadata checks. They do not establish numerical correctness of the conversion or scientific time attribution.",
+    "interpretation": "The original inspection results are retained as historical structural checks. The 2026-12-03 regeneration follow-up validates source-interval arithmetic and current output metadata.",
     "observed_grid_spacing_degrees": 0.1,
     "log_coverage_note": "Retained download and conversion logs cover July 1–20 only; the July 21–31 files exist but their per-day execution logs were not present during this inspection."
   },
@@ -101,11 +101,9 @@
     "notes": "The runoff dates do not by themselves define evaluation dates or prove adequate spin-up. Step 14 used 2021-07-01 00:00 through 2021-08-01 00:00 exclusive; see metadata/14_simulation_setup.json."
   },
   "scientific_and_data_limitations": [
-    "KG-0019 remains open. ERA5-Land 00 UTC accumulation refers to the preceding 24-hour interval; the conversion first-record and period-boundary treatment has not been scientifically resolved.",
-    "No independent reconstruction of converted runoff values from the raw accumulations was performed.",
-    "No CaMa-Flood reader or simulation test was run.",
-    "Originals, converted NetCDF files and logs remain ignored local data and are not redistributed.",
-    "Local raw and converted files were found for all 31 days, but retained per-day download/conversion logs cover only July 1–20; extension execution provenance is based on the files and simulation log, not a complete log set."
+    "The Step 14 simulation and downstream analysis were not rerun after runoff regeneration; retained results use the earlier forcing.",
+    "Small negative interval values caused by float32 source precision were retained without clipping.",
+    "Local Tutorial raw and converted products remain Git-ignored and are not redistributed."
   ],
   "next_step_handoff": {
     "step": "13",
@@ -124,5 +122,17 @@
     "shared_workflow": "inp/download_ERA5-Land/",
     "input_root_option": "--inp-root (Tutorial-local; shared default remains repository inp/)",
     "registry": "tutorial/tutorial11-event_evaluation/runoff_dataset.csv"
+  },
+  "regeneration_follow_up": {
+    "date": "2026-12-03",
+    "task": "DT-0259",
+    "validation": "Cell-by-cell output equals the source accumulated-value interval difference converted to mm; complete-cycle totals match step-24 accumulation; coordinates, masks, dimensions, timestamps, units, float32 dtype, fill value and deflate/shuffle checked. Maximum float32 arithmetic residual 4.77e-7 mm.",
+    "source": "Copernicus Climate Change Service ERA5-Land; source variable ro in metres; current catalogue CC BY 4.0, DOI 10.24381/cds.e2161bac.",
+    "product_settings": "2021-07-01 through 2021-07-31 inclusive; requested bbox 2.5–13.5 E, 44.5–53.5 N; hourly; daily source/output files; NetCDF.",
+    "source_reuse": "Reused all 31 existing July raw daily files unchanged; acquired only 2021-06-30 for the first July 1 00 UTC increment.",
+    "outputs": "31 daily NetCDF files; 744 hourly labels; 32 daily raw files including predecessor; 30 complete forecast cycles; output size 17,906,159 bytes.",
+    "comparison": "Prior output 00 UTC changed at 291865 of 291958 valid values, max absolute difference 70.49 mm; 01 UTC changed at 241 values, max 5.9067 mm. Four tiny negative increments near -1.49e-5 mm were retained as float32 source differences; no clipping.",
+    "execution": "Corrected Product Shell and shared downloader/converter used in temporary staging; verified and atomically promoted. Existing July raw files were reused. Tutorial data and logs remain ignored.",
+    "not_performed": "No CaMa-Flood simulation, Input Matrix regeneration, figure regeneration, downstream impact analysis, or package-store modification."
   }
 }

@@ -58,11 +58,12 @@ duplicating the full dataset specification.
 
 ## Scientific limitations and next steps
 
-KG-0019 remains open. ERA5-Land valid-time 00 UTC represents an accumulation
-for the preceding 24 hours. The converter differences accumulated source
-values within UTC dates and keeps the first record by default; the first-value
-and period-boundary treatment have not been independently established as
-physically complete. No timestamp shift or algorithm change was made.
+At the time of the initial Step 12 review, KG-0019 remained open: the converter
+had not yet been corrected for forecast-cycle boundaries, and no source-value
+validation was available. The later correction and regeneration of the Japan
+and Rhine hourly products are recorded in the dated follow-up below. They
+resolve the identified converter/product issue, while model ingestion and
+hydrological impacts remain untested.
 
 The Step 14 log confirms that the July 31 runoff file was read and 744 steps
 completed at 2021-08-01 00:00. This is an operational coverage check, not
@@ -72,3 +73,12 @@ validation of forcing time attribution. The model was not rerun for this Step
 See the [Step 12 Prompt](../p12-era5land_runoff_preparation.md),
 [Step 12 Metadata](../metadata/12_era5land_runoff.json), and the
 [event process](../00_event_evaluation_process.md).
+
+
+## Subsequent data-regeneration follow-up — 2026-12-03
+
+The affected Rhine hourly forcing was regenerated after the cycle-aware converter correction (DT-0257). The 31 existing July raw files were reused unchanged; only 2021-06-30 was downloaded to supply the predecessor required for the July 1 00 UTC interval. The corrected Product Shell generated 31 daily NetCDF outputs (744 hourly labels) from 32 raw daily files.
+
+Cellwise output values match the corresponding ERA5-Land accumulated-runoff interval differences converted from metres to millimetres. Thirty complete cycles were checked against their 24-hour accumulations. Coordinates, masks, timestamps, dimensions, units, float32 dtype, fill value and compression passed. Maximum arithmetic residual from float32 source values was 4.77e-7 mm. Compared with the previous products, 00 UTC changed at 291,865/291,958 valid cells (maximum 70.49 mm), and 01 UTC at 241 cells (maximum 5.9067 mm). Four tiny negative float32 increments (~−1.49e-5 mm) were retained without clipping.
+
+The Tutorial-local raw data, regenerated outputs and logs remain ignored by Git and are not redistributed. Step 14 and downstream results were not rerun; retained simulation products still use the earlier forcing. See [DT-0259](../../../research/records/DT-0259.md), [VR-0307](../../../research/records/validation_runs/VR-0307.md), and [Step 12 metadata](../metadata/12_era5land_runoff.json).

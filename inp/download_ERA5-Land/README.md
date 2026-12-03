@@ -258,3 +258,8 @@ Tests check requests/dry-run, small synthetic accumulated fields, reset/missing
 behavior, units, dimension order, lossless compression, paths, skip/overwrite
 and failed-job reporting. They never contact CDS. This reorganization performs
 no real download, full global conversion or model simulation.
+
+
+## Real-product regeneration follow-up (2026-12-03)
+
+DT-0259 applied the corrected converter to the tracked Japan hourly sample and the local Tutorial 11 Rhine hourly dataset. The Japan workflow acquired source dates 2007-08-31 through 2007-09-10; the Rhine workflow reused July source files and acquired only June 30. Source-level interval checks and complete-cycle totals passed. See the dataset READMEs, Tutorial 11 Step 12 metadata and VR-0307. This follow-up did not run CaMa-Flood or downstream analyses; it does not alter the documented behavior of synthetic/offline tests.
