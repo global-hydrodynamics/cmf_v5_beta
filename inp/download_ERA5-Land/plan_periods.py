@@ -15,6 +15,10 @@ def main():
     parser.add_argument('--start', type=date.fromisoformat, required=True)
     parser.add_argument('--end', type=date.fromisoformat, required=True)
     parser.add_argument('--unit', choices=['daily', 'monthly', 'yearly'], required=True)
+    parser.add_argument(
+        '--include-previous-day', action='store_true',
+        help='Extend the source request by one day for subdaily accumulation differencing.',
+    )
     args = parser.parse_args()
     if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]*', args.dataset):
         parser.error('dataset must be a single directory name containing letters, digits, _ or -')
@@ -27,7 +31,7 @@ def main():
             parser.error(f'output subdirectory escapes the dataset: {path}')
     if args.end < args.start:
         parser.error('end date precedes start date')
-    current = args.start
+    current = args.start - timedelta(days=1) if args.include_previous_day else args.start
     while current <= args.end:
         if args.unit == 'daily':
             last, tag = current, current.strftime('%Y%m%d')

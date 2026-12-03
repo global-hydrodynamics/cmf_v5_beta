@@ -1,9 +1,4 @@
-"""Offline compatibility tests for the ERA5-Land conversion tools.
-
-These tests use synthetic fields only. They do not contact CDS or read/write
-the tracked Japan samples. The first-record and reset tests intentionally pin
-the current converter behavior; KG-0019 remains open for scientific review.
-"""
+"""Offline tests for ERA5-Land forecast-cycle runoff conversion."""
 
 from __future__ import annotations
 
@@ -80,67 +75,88 @@ class DownloaderRequestTests(unittest.TestCase):
 
 @unittest.skipUnless(CONVERSION_DEPENDENCIES_AVAILABLE, "requires NumPy, pandas, xarray, and NetCDF4")
 class AccumulationCompatibilityTests(unittest.TestCase):
-    def test_nc_conversion_differences_within_each_utc_day(self):
+    def test_midnight_uses_previous_cycle_final_increment(self):
         data = accumulated_field(
-            [0.10, 0.30, 0.05, 0.20],
-            ["2000-01-01T00", "2000-01-01T12", "2000-01-02T00", "2000-01-02T12"],
+            [2.2, 2.3, 2.4],
+            ["2000-01-01T22", "2000-01-01T23", "2000-01-02T00"],
         )
-        increments = convert_nc.accumulated_to_increment_daily_groups(
-            data, first_step="keep", clip_negative=True
+        increments = convert_nc.accumulated_to_increments(
+            data, timestep_hours=1,
+            required_start=np.datetime64("2000-01-02"),
+            required_end=np.datetime64("2000-01-03"),
         )
-        np.testing.assert_allclose(increments.isel(lat=0, lon=0).values, [0.10, 0.20, 0.05, 0.15])
+        np.testing.assert_allclose(increments.isel(lat=0, lon=0).values[-1], 0.1, atol=1e-6)
 
-    def test_current_first_record_and_reset_rules_are_pinned_as_compatibility(self):
+    def test_new_cycle_first_interval_uses_cycle_zero_baseline(self):
         data = accumulated_field(
-            [0.2, 0.4, 0.1, 0.15],
-            ["2000-01-01T00", "2000-01-01T06", "2000-01-01T12", "2000-01-01T18"],
+            [2.2, 2.4, 0.2, 0.5],
+            ["2000-01-01T18", "2000-01-02T00", "2000-01-02T06", "2000-01-02T12"],
         )
-        nc_values = convert_nc.accumulated_to_increment_daily_groups(
-            data, first_step="keep", clip_negative=True
-        ).isel(lat=0, lon=0).values
-        expected = [0.2, 0.2, 0.1, 0.05]
-        np.testing.assert_allclose(nc_values, expected)
+        increments = convert_nc.accumulated_to_increments(
+            data, timestep_hours=6,
+            required_start=np.datetime64("2000-01-02"),
+            required_end=np.datetime64("2000-01-03"),
+        )
+        actual = increments.sel(time=slice("2000-01-02", "2000-01-02 23")).isel(lat=0, lon=0).values
+        np.testing.assert_allclose(actual, [0.2, 0.2, 0.3], atol=1e-6)
 
-    def test_nan_accumulation_remains_missing(self):
+    def test_three_hour_interval_and_complete_cycle_sum_across_year_boundary(self):
+        times = pd.date_range("2000-12-31 00:00", "2001-01-02 00:00", freq="3h")
+        values = []
+        for stamp in times:
+            if stamp.hour == 0:
+                values.append(2.4)
+            else:
+                values.append(stamp.hour / 24.0)
+        data = accumulated_field(values, times)
+        increments = convert_nc.accumulated_to_increments(
+            data, timestep_hours=3,
+            required_start=np.datetime64("2001-01-01"),
+            required_end=np.datetime64("2001-01-02"),
+        )
+        expected = increments.sel(time=slice("2001-01-01 03", "2001-01-02 00"))
+        np.testing.assert_allclose(float(expected.isel(lat=0, lon=0).sum()), 2.4, rtol=1e-6)
+        np.testing.assert_allclose(
+            float(increments.sel(time="2001-01-01 00").isel(lat=0, lon=0)),
+            2.4 - (21.0 / 24.0), rtol=1e-6,
+        )
+
+    def test_daily_accumulations_are_retained(self):
         data = accumulated_field(
-            [0.1, np.nan, 0.3],
-            ["2000-01-01T00", "2000-01-01T08", "2000-01-01T16"],
+            [0.2, 0.3], ["2000-01-01T00", "2000-01-02T00"]
         )
-        increments = convert_nc.accumulated_to_increment_daily_groups(
-            data, first_step="keep", clip_negative=True
-        ).isel(lat=0, lon=0).values
-        self.assertTrue(np.isnan(increments[1]))
+        increments = convert_nc.accumulated_to_increments(data, timestep_hours=24)
+        np.testing.assert_allclose(increments.isel(lat=0, lon=0).values, [0.2, 0.3])
 
+    def test_missing_required_predecessor_fails(self):
+        data = accumulated_field([0.2], ["2000-01-01T00"])
+        with self.assertRaisesRegex(ValueError, "Missing preceding ERA5-Land accumulation"):
+            convert_nc.accumulated_to_increments(data, timestep_hours=6)
 
-@unittest.skipUnless(CONVERSION_DEPENDENCIES_AVAILABLE, "requires NumPy, pandas, xarray, and NetCDF4")
-class IncrementArithmeticTests(unittest.TestCase):
-    def test_intra_cycle_increments_are_differences_of_cumulative_values(self):
-        # Assumption for this arithmetic check: all three values are from one
-        # cumulative forecast cycle. The physical attribution of the first
-        # timestamp is not asserted here (see KG-0019).
+    def test_nan_values_remain_missing(self):
         data = accumulated_field(
-            [0.1, 0.3, 0.6],
-            ["2000-01-01T00", "2000-01-01T06", "2000-01-01T12"],
+            [0.05, 0.1, np.nan, 0.3],
+            ["1999-12-31T18", "2000-01-01T00", "2000-01-01T06", "2000-01-01T12"],
         )
-        increments = convert_nc.accumulated_to_increment_daily_groups(
-            data, first_step="keep", clip_negative=True
-        ).isel(lat=0, lon=0).values
-        np.testing.assert_allclose(increments[1:], [0.2, 0.3])
-
+        increments = convert_nc.accumulated_to_increments(
+            data, timestep_hours=6,
+            required_start=np.datetime64("2000-01-01"),
+            required_end=np.datetime64("2000-01-02"),
+        )
+        self.assertTrue(np.isnan(increments.isel(lat=0, lon=0).values[2]))
 
 @unittest.skipUnless(CONVERSION_DEPENDENCIES_AVAILABLE, "requires NumPy, pandas, xarray, and NetCDF4")
 class OutputFormatTests(unittest.TestCase):
     def test_netcdf_output_units_fill_and_latitude_order(self):
-        times = pd.to_datetime(["2000-01-01T00", "2000-01-01T12"])
         raw = xr.Dataset(
             {"runoff": (("time", "lat", "lon"), np.array([
-                [[0.1, 0.2], [0.3, 0.4]], [[0.2, 0.4], [0.6, 0.8]]
+                [[0.05, 0.10], [0.15, 0.20]], [[0.4, 0.5], [0.6, 0.7]],
+                [[0.6, 0.8], [1.0, 1.2]],
             ], dtype=np.float32), {"units": "m"})},
-            coords={"time": times, "lat": [0.0, 1.0], "lon": [10.0, 11.0]},
+            coords={"time": pd.to_datetime(["1999-12-31T12", "2000-01-01T00", "2000-01-01T12"]), "lat": [0.0, 1.0], "lon": [10.0, 11.0]},
         )
         args = Namespace(
-            input_variable="runoff", output_variable="runoff", first_step="keep",
-            clip_negative=True, timestep_hours=12, lat_order="NtoS", input_file_unit="daily",
+            input_variable="runoff", output_variable="runoff", timestep_hours=12, lat_order="NtoS", input_file_unit="daily",
             input_pattern="synthetic.nc",
         )
         result = convert_nc.build_output_dataset(

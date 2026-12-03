@@ -331,9 +331,9 @@ def make_request(args: argparse.Namespace, file_unit: str) -> dict:
         "year": yyyy,
         "month": mm,
         "day": make_days(args, file_unit),
-        # These are CDS validity times, beginning at 00:00 UTC each day.
-        # The meaning of the 00:00 accumulation for CaMa-Flood date labels
-        # is documented as unresolved in KG-0019; do not shift it here.
+        # These are CDS valid times, beginning at 00:00 UTC each day.
+        # Preserve the source labels; the converter interprets forecast-cycle
+        # accumulation intervals without shifting CaMa-Flood timestamps.
         "time": make_times(args.time_step),
         "area": make_cds_area(args),
         "data_format": "netcdf",

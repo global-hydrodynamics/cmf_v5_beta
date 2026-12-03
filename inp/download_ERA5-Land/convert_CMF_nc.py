@@ -19,7 +19,7 @@
 # Notes:
 #   - ERA5-Land runoff is an accumulated variable in metres.
 #   - Output runoff is mm per input timestep, not a rate or a daily mean.
-#   - UTC-date differencing/labels are retained; 00 UTC attribution remains open (KG-0019).
+#   - Subdaily increments follow the ERA5-Land daily forecast accumulation cycle.
 #   - Longitude is kept as stored in the downloaded NetCDF files.
 #==========================================================
 
@@ -84,17 +84,6 @@ def parse_args() -> argparse.Namespace:
         default="NtoS",
         help="Latitude order in output. Default: NtoS.",
     )
-    parser.add_argument(
-        "--first-step",
-        choices=["keep", "zero", "missing"],
-        default="keep",
-        help=(
-            "How to handle the first accumulated value of each day. "
-            "'keep' uses it as the first timestep accumulation. Default: keep."
-        ),
-    )
-    parser.add_argument("--clip-negative", action="store_true", default=True, help="Clip negative increments to zero.")
-    parser.add_argument("--no-clip-negative", action="store_false", dest="clip_negative")
     parser.add_argument("--require-complete-days", action="store_true", help="Require exactly one record at each expected timestep from 00 UTC through the final day.")
     parser.add_argument("--overwrite", action="store_true", help="Overwrite output file.")
     parser.add_argument("--dry-run", action="store_true", help="List input files and exit.")
@@ -199,6 +188,9 @@ def open_inputs(files: list[Path]) -> xr.Dataset:
 
     if "time" in ds_all.coords:
         ds_all = ds_all.sortby("time")
+        times = pd.DatetimeIndex(pd.to_datetime(ds_all["time"].values))
+        if times.has_duplicates:
+            raise ValueError("Input files contain duplicate time records.")
 
     return ds_all
 
@@ -232,91 +224,71 @@ def normalize_latitude(ds: xr.Dataset, mode: str) -> xr.Dataset:
     raise ValueError(mode)
 
 
-def accumulated_to_increment_daily_groups(
+def accumulated_to_increments(
     da: xr.DataArray,
-    first_step: str,
-    clip_negative: bool,
+    timestep_hours: int,
+    required_start: np.datetime64 | None = None,
+    required_end: np.datetime64 | None = None,
 ) -> xr.DataArray:
-    """Convert accumulated runoff [m] to timestep increments [m].
+    """Convert ERA5-Land forecast accumulations [m] to interval increments [m].
 
-    Differencing is applied within each UTC calendar-date group.
-    This works for both daily input files and monthly input files, because
-    grouping is based on the time coordinate, not on file boundaries.
-    The retained first value and its date attribution are current compatibility
-    behavior; see KG-0019 before interpreting these as UTC-day totals.
+    ERA5-Land accumulation resets at 00 UTC. A record at the first forecast
+    step (``timestep_hours`` UTC) is measured from the cycle's zero baseline.
+    Other subdaily records are differenced from the exact preceding timestep;
+    in particular, 00 UTC is differenced from the previous day's final cycle
+    value. Missing predecessor records are an error rather than an implicit
+    zero or a fallback to the full accumulated value. Daily records at 00 UTC
+    retain the preceding 24-hour accumulation unchanged.
     """
-
     if "time" not in da.dims:
         raise ValueError("Input runoff variable must have a time dimension.")
+    if timestep_hours < 1 or 24 % timestep_hours != 0:
+        raise ValueError("timestep_hours must divide 24 exactly.")
 
-    pieces = []
-    times = pd.to_datetime(da["time"].values)
-    day_keys = pd.to_datetime(times.date).unique()
+    if timestep_hours == 24:
+        return da.copy(deep=False)
 
-    for day in day_keys:
-        day_start = np.datetime64(pd.Timestamp(day))
-        day_end = day_start + np.timedelta64(1, "D")
-        sub = da.sel(time=(da["time"] >= day_start) & (da["time"] < day_end))
+    times = pd.DatetimeIndex(pd.to_datetime(da["time"].values))
+    if times.has_duplicates:
+        raise ValueError("Input runoff contains duplicate time records.")
+    if not times.is_monotonic_increasing:
+        raise ValueError("Input runoff time records must be increasing.")
 
-        if sub.sizes.get("time", 0) == 0:
-            continue
+    cycle_first = times.hour == timestep_hours
+    previous_indices = times.get_indexer(times - pd.Timedelta(hours=timestep_hours))
+    missing_previous = (~cycle_first) & (previous_indices < 0)
+    required = np.ones(len(times), dtype=bool)
+    if required_start is not None:
+        required &= times >= pd.Timestamp(required_start)
+    if required_end is not None:
+        required &= times < pd.Timestamp(required_end)
+    missing_required = missing_previous & required
+    if missing_required.any():
+        missing_times = ", ".join(str(value) for value in times[missing_required][:5])
+        raise ValueError(
+            "Missing preceding ERA5-Land accumulation record(s) needed for "
+            f"{timestep_hours}-hour differencing at: {missing_times}. "
+            "Download the preceding timestep; no value was synthesized."
+        )
 
-        if sub.sizes["time"] == 1:
-            inc = sub.copy()
-            if first_step == "zero":
-                inc = inc * 0.0
-            elif first_step == "missing":
-                inc = inc.where(False)
-            pieces.append(inc)
-            continue
-
-        diff = sub.diff("time", label="upper")
-        first = sub.isel(time=0)
-
-        if first_step == "keep":
-            first_inc = first
-        elif first_step == "zero":
-            first_inc = first * 0.0
-        elif first_step == "missing":
-            first_inc = first.where(False)
-        else:
-            raise ValueError(first_step)
-
-        inc = xr.concat([first_inc, diff], dim=sub["time"])
-        inc = inc.assign_coords(time=sub["time"])
-
-        # Current compatibility rule: after a negative difference, use the
-        # current accumulated value, then optionally clip any negative result.
-        inc = inc.where(inc >= 0.0, sub)
-
-        if clip_negative:
-            inc = inc.clip(min=0.0)
-
-        pieces.append(inc)
-
-    if not pieces:
-        raise ValueError("No time steps found for increment conversion.")
-
-    out = xr.concat(pieces, dim="time")
-    out = out.sortby("time")
-    return out
+    previous = da.isel(time=np.maximum(previous_indices, 0)).assign_coords(time=da["time"])
+    first_step = xr.DataArray(cycle_first, dims=("time",), coords={"time": da["time"]})
+    return xr.where(first_step, da, da - previous)
 
 
 def build_output_dataset(ds_raw: xr.Dataset, args: argparse.Namespace, start: date, end: date) -> xr.Dataset:
     varname = find_variable(ds_raw, args.input_variable)
     runoff_acc_m = ds_raw[varname]
 
-    runoff_inc_m = accumulated_to_increment_daily_groups(
-        runoff_acc_m,
-        first_step=args.first_step,
-        clip_negative=args.clip_negative,
+    start_dt = np.datetime64(start.isoformat())
+    end_dt = np.datetime64((end + timedelta(days=1)).isoformat())
+    runoff_inc_m = accumulated_to_increments(
+        runoff_acc_m, args.timestep_hours, required_start=start_dt, required_end=end_dt
     )
 
     runoff_mm = runoff_inc_m * 1000.0
     runoff_mm.name = args.output_variable
 
-    start_dt = np.datetime64(start.isoformat())
-    end_dt = np.datetime64((end + timedelta(days=1)).isoformat())
     runoff_mm = runoff_mm.sel(time=(runoff_mm["time"] >= start_dt) & (runoff_mm["time"] < end_dt))
 
     runoff_mm.attrs = {
@@ -391,10 +363,13 @@ def main() -> int:
         if args.input_pattern is None:
             args.input_pattern = default_pattern(args.input_file_unit)
 
-        files = input_files(args.indir, args.input_pattern, args.input_file_unit, start, end)
+        input_start = start - timedelta(days=1) if args.timestep_hours < 24 else start
+        files = input_files(args.indir, args.input_pattern, args.input_file_unit, input_start, end)
 
         print("[INFO] convert_CMF_nc.py")
         print(f"[INFO] Period          : {start} to {end}")
+        if input_start != start:
+            print(f"[INFO] Boundary input  : {input_start} to {end} (one prior day for subdaily differencing)")
         print(f"[INFO] Input directory : {args.indir}")
         print(f"[INFO] Input file unit : {args.input_file_unit}")
         print(f"[INFO] Input pattern   : {args.input_pattern}")

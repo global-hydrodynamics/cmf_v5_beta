@@ -1,7 +1,8 @@
 # ERA5-Land Japan hourly repository sample
 
 **Status: ten converted files exist and are Git-tracked; format metadata inspected.
-Scientific time attribution and model integration remain unvalidated.**
+The converter's cycle semantics are corrected, but these stored values and model
+integration remain unvalidated.**
 
 This dataset is an example of the ERA5-Land download/NetCDF conversion
 workflow and an hourly CaMa-Flood runoff input fixture. GOSH
@@ -56,17 +57,18 @@ not in the tool directory. See the [workflow guide](../download_ERA5-Land/README
 
 Daily conversion requires every expected hour exactly once, from 00 to 23 UTC;
 it rejects missing/duplicate timestamps and does not invent replacement records.
-Accumulation differencing, reset/negative handling, missing values, conversion
-from metres to timestep millimetres, and timestamp labels retain the existing
-converter behavior. Output is `runoff(time, lat, lon)`, units `mm` per hourly
-record, with missing value `1e20`. The intended model conversion is
-`IFRQ_INP=1`, `DROFUNIT=3600000`, and `CROFFREQ="DAY"`, subject to later integration.
+Output is `runoff(time, lat, lon)`, units `mm` per hourly record, with missing
+value `1e20`. The converter derives each hourly amount from the ERA5-Land
+forecast cycle and uses the preceding date's 23 UTC accumulation for the 00 UTC
+record. The intended model conversion is `IFRQ_INP=1`, `DROFUNIT=3600000`, and
+`CROFFREQ="DAY"`, subject to later integration.
 
-**Scientific limit:** [KG-0019](../../research/records/knowledge_gaps/KG-0019.md)
-leaves the physical attribution of 00 UTC accumulations and period boundaries
-unresolved. Exactly 24 records per day proves structural completeness, not
-correct physical interval attribution. Splitting or joining files does not
-resolve this issue.
+These ten tracked files predate the cycle-aware fix and may contain an incorrect
+00 UTC record on each day. The raw CDS source files are absent, so their interval
+values cannot be checked or regenerated in this checkout. Treat the sample as
+a structural fixture, not scientifically validated hourly forcing, until it is
+regenerated from its original source data. See the
+[KG-0019 resolution record](../../research/records/knowledge_gaps/KG-0019.md).
 
 ## Source, redistribution and Git policy
 
@@ -95,10 +97,12 @@ checks above are limited evidence, not scientific validation. The converted file
 
 ## Required real-data checks
 
-Before model integration/publication, verify 240 distinct hourly labels,
-source/output coordinate consistency, units, masks, negative/reset behavior,
-float32 layout and compression, and the first/last records at each daily boundary.
-Retain the measured file sizes and establish download-specific attribution
-before publication. A separate scientific review must address KG-0019; a later integration task must supply the
-matching input matrix and validate the GOSH/model reader. The current offline
-checks use only tiny synthetic fields.
+Before model integration/publication, regenerate these files from the source
+data, then verify 240 distinct hourly labels, source/output coordinate
+consistency, units, masks, cycle-boundary increments, float32 layout and
+compression, and the first/last records at each daily boundary. Retain the
+measured file sizes and establish download-specific attribution before
+publication. The raw CDS files are absent, so this regeneration cannot be done
+from the current checkout. A later integration task must supply the matching
+input matrix and validate the GOSH/model reader. The current offline checks use
+only tiny synthetic fields.
