@@ -106,12 +106,14 @@ class LauncherSetupTests(unittest.TestCase):
             def bind(self, *args):
                 pass
 
-        with patch.object(launcher, "validate_environment", return_value=(True, "ready")), \
+        with patch.object(launcher, "validate_environment", return_value=(True, "ready")) as validate, \
              patch.object(launcher, "prepare_environment") as setup, \
+             patch.dict(os.environ, {"VIRTUAL_ENV": str(self.directory / "unrelated-venv")}), \
              patch("map_datasets.resolve_map", return_value=map_dir), \
              patch.object(launcher.socket, "socket", return_value=LocalSocket()), \
              patch("app.main") as serve:
             self.assertEqual(launcher.main([str(map_dir), "--port", "5009", "--no-browser"]), 0)
+        self.assertEqual(Path(validate.call_args.args[2]), Path(sys.prefix))
         setup.assert_not_called()
         serve.assert_called_once()
         self.assertIn(str(map_dir), launcher.sys.argv)

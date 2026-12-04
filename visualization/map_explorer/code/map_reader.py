@@ -17,7 +17,7 @@ MAP_TOOLS_CODE = REPOSITORY / "map" / "tools" / "code"
 if str(MAP_TOOLS_CODE) not in sys.path:
     sys.path.insert(0, str(MAP_TOOLS_CODE))
 from map_metadata import geometry_paths, read_legacy_values, read_nml_values
-from map_variable_names import resolve_netcdf_variables
+from map_variable_names import normalize_variable_name, resolve_netcdf_variables
 
 
 @dataclass(frozen=True)
