@@ -39,6 +39,8 @@ profile fails, review the pip and validation diagnostics; network/DNS errors
 require package-index access, while missing wheels or platform prerequisites
 require a compatible runtime. An existing `.venv` is untouched while profiles
 are tried and is replaced only after a clean environment passes validation.
+Before promotion, setup updates temporary paths embedded in activation scripts and
+command launchers, then checks that activation resolves to the final `.venv`.
 The environment directory is `.venv`, and its activation prompt is `(cmf50)`.
 
 The separate `s03-activate_cmf_pyenv.sh` helper registers the `cmfpy` alias in

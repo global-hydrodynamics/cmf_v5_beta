@@ -82,13 +82,18 @@ cleanup_setup() {
     local exit_status=$?
     trap - EXIT INT TERM
 
-    if [[ "$VENV_REPLACEMENT_STARTED" -eq 1 && -d "$VENV_BACKUP_DIR" ]]; then
-        if ! rm -rf "$VENV_DIR" || ! mv "$VENV_BACKUP_DIR" "$VENV_DIR"; then
-            printf '\n[ERROR] The previous environment could not be restored automatically.\n' >&2
-            printf 'Previous environment backup: %s\n' "$VENV_BACKUP_DIR" >&2
+    if [[ "$VENV_REPLACEMENT_STARTED" -eq 1 ]]; then
+        if [[ -d "$VENV_BACKUP_DIR" ]]; then
+            if ! rm -rf "$VENV_DIR" || ! mv "$VENV_BACKUP_DIR" "$VENV_DIR"; then
+                printf '\n[ERROR] The previous environment could not be restored automatically.\n' >&2
+                printf 'Previous environment backup: %s\n' "$VENV_BACKUP_DIR" >&2
+                exit 1
+            fi
+            printf '\n[INFO] The new environment was not activated; restored the previous .venv.\n' >&2
+        elif ! rm -rf "$VENV_DIR"; then
+            printf '\n[ERROR] The incomplete .venv could not be removed.\n' >&2
             exit 1
         fi
-        printf '\n[INFO] The new environment was not activated; restored the previous .venv.\n' >&2
     fi
 
     if [[ -n "$VENV_TRIAL_DIR" && -e "$VENV_TRIAL_DIR" ]]; then
@@ -126,7 +131,42 @@ discard_trial_venv() {
     VENV_TRIAL_DIR=""
 }
 
+rewrite_trial_venv_paths() {
+    "$VENV_BASE_PYTHON" - "$VENV_TRIAL_DIR" "$VENV_DIR" <<'PY'
+from pathlib import Path
+import sys
+
+source = sys.argv[1]
+destination = sys.argv[2]
+trial = Path(source)
+paths = [trial / "pyvenv.cfg", *(trial / "bin").rglob("*")]
+updated_files = 0
+
+for path in paths:
+    if path.is_symlink() or not path.is_file():
+        continue
+    try:
+        contents = path.read_bytes().decode("utf-8")
+    except UnicodeDecodeError:
+        continue
+    if source in contents:
+        path.write_text(contents.replace(source, destination), encoding="utf-8")
+        updated_files += 1
+
+activation = (trial / "bin" / "activate").read_text(encoding="utf-8")
+if source in activation or destination not in activation:
+    raise SystemExit("The temporary activation script does not contain the final .venv path.")
+
+print(f"[INFO] Updated temporary environment paths in {updated_files} text files.")
+PY
+}
+
 activate_trial_venv() {
+    if ! rewrite_trial_venv_paths; then
+        printf '[ERROR] Could not prepare the environment for its final .venv path.\n' >&2
+        return 1
+    fi
+
     if [[ -e "$VENV_DIR" ]]; then
         VENV_BACKUP_DIR="$SCRIPT_DIR/.venv.backup.$$"
         if [[ -e "$VENV_BACKUP_DIR" ]]; then
@@ -137,18 +177,36 @@ activate_trial_venv() {
             printf '[ERROR] Could not preserve the existing .venv.\n' >&2
             return 1
         fi
-        VENV_REPLACEMENT_STARTED=1
     fi
 
+    VENV_REPLACEMENT_STARTED=1
     if ! mv "$VENV_TRIAL_DIR" "$VENV_DIR"; then
         printf '[ERROR] Could not activate the validated temporary environment.\n' >&2
         return 1
     fi
     VENV_TRIAL_DIR=""
     VENV_PYTHON="$VENV_DIR/bin/python"
+    if ! "$VENV_PYTHON" - "$VENV_DIR" <<'PY'
+from pathlib import Path
+import sys
+
+expected = Path(sys.argv[1]).resolve()
+actual = Path(sys.prefix).resolve()
+if actual != expected:
+    print(f"[ERROR] Activated Python prefix is {actual}, expected {expected}.", file=sys.stderr)
+    raise SystemExit(1)
+PY
+    then
+        printf '[ERROR] The promoted Python environment does not resolve to .venv.\n' >&2
+        return 1
+    fi
+    if ! bash -c 'source "$1/bin/activate" && [[ "$VIRTUAL_ENV" == "$1" && "$(command -v python3)" == "$1/bin/python3" ]]' _ "$VENV_DIR"; then
+        printf '[ERROR] The promoted activation script does not select .venv/bin/python3.\n' >&2
+        return 1
+    fi
     VENV_REPLACEMENT_STARTED=0
 
-    if [[ -n "$VENV_BACKUP_DIR" ]]; then
+    if [[ -n "$VENV_BACKUP_DIR" && -e "$VENV_BACKUP_DIR" ]]; then
         if rm -rf "$VENV_BACKUP_DIR"; then
             printf '[INFO] Removed the previous .venv after the replacement passed validation.\n'
             VENV_BACKUP_DIR=""
