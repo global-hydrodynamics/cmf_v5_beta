@@ -331,7 +331,11 @@ def write_analysis_data(lon, lat, annual_grids, main_segments, main_source_cells
 def read_elevation_background(path, extent):
     """Read and validate a cropped 1-minute elevation raster for map context."""
     with Dataset(path) as data:
-        variable = data.variables["elevtn"]
+        product = f"{path.parent.name}/{path.name}"
+        name = NETWORK_MAPS.resolve_netcdf_variables(
+            data.variables, product, ("elevtn",)
+        )["elevtn"]
+        variable = data.variables[name]
         if variable.dimensions != ("lat", "lon"):
             raise ValueError(f"{path}: unexpected elevtn dimensions {variable.dimensions}")
         if getattr(variable, "units", "") != "m":

@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parents[3]
 MAP_HELPERS = ROOT / "visualization/river_map/script"
 if str(MAP_HELPERS) not in sys.path:
     sys.path.insert(0, str(MAP_HELPERS))
-from river_map_common import read_geometry
+from river_map_common import read_geometry, resolve_map_variables
 
 
 def load_helper(path: Path, module_name: str):
@@ -66,13 +66,16 @@ def read_map(map_dir: Path):
     with Dataset(map_dir / "lonlat.nc") as data:
         lon = np.asarray(data.variables["lon"][:], dtype=np.float64)
         lat = np.asarray(data.variables["lat"][:], dtype=np.float64)
-        outlon = np.ma.asarray(data.variables["outlon"][:], dtype=np.float64).filled(np.nan)
-        outlat = np.ma.asarray(data.variables["outlat"][:], dtype=np.float64).filled(np.nan)
+        names = resolve_map_variables(data, "lonlat.nc", ("outlon", "outlat"))
+        outlon = np.ma.asarray(data.variables[names["outlon"]][:], dtype=np.float64).filled(np.nan)
+        outlat = np.ma.asarray(data.variables[names["outlat"]][:], dtype=np.float64).filled(np.nan)
     with Dataset(map_dir / "uparea.nc") as data:
-        uparea = np.ma.asarray(data.variables["uparea"][:], dtype=np.float64).filled(np.nan)
+        name = resolve_map_variables(data, "uparea.nc", ("uparea",))["uparea"]
+        uparea = np.ma.asarray(data.variables[name][:], dtype=np.float64).filled(np.nan)
     with Dataset(map_dir / "nextxy.nc") as data:
-        nextx = np.ma.asarray(data.variables["nextx"][:]).filled(-9999).astype(np.int32)
-        nexty = np.ma.asarray(data.variables["nexty"][:]).filled(-9999).astype(np.int32)
+        names = resolve_map_variables(data, "nextxy.nc", ("nextx", "nexty"))
+        nextx = np.ma.asarray(data.variables[names["nextx"]][:]).filled(-9999).astype(np.int32)
+        nexty = np.ma.asarray(data.variables[names["nexty"]][:]).filled(-9999).astype(np.int32)
     return lon, lat, uparea, nextx, nexty, outlon, outlat
 
 

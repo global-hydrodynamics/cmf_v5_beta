@@ -6,6 +6,7 @@ from __future__ import annotations
 import csv
 import os
 from pathlib import Path
+import sys
 import tempfile
 
 os.environ.setdefault("MPLCONFIGDIR", str(Path(tempfile.gettempdir()) / "cmf-matplotlib-cache"))
@@ -21,6 +22,10 @@ import xarray as xr
 
 ROOT = Path(__file__).resolve().parent
 REPO = ROOT.parents[1]
+MAP_TOOLS_CODE = REPO / "map/tools/code"
+if str(MAP_TOOLS_CODE) not in sys.path:
+    sys.path.insert(0, str(MAP_TOOLS_CODE))
+from map_variable_names import resolve_netcdf_variables
 OUT = ROOT / "out"
 ANALYSIS = ROOT / "analysis"
 FIGURE = ROOT / "figure"
@@ -63,8 +68,10 @@ def finish(fig: plt.Figure, name: str) -> None:
 
 
 def plot_map_change() -> None:
-    src = xr.open_dataset(REPO / "map/mekong_15min/rivhgt.nc", mask_and_scale=True)
-    base = src["rivhgt"].load()
+    map_path = REPO / "map/mekong_15min/rivhgt.nc"
+    src = xr.open_dataset(map_path, mask_and_scale=True)
+    map_name = resolve_netcdf_variables(src.variables, map_path.name, ("rivhgt",))["rivhgt"]
+    base = src[map_name].load()
     deep = xr.open_dataset(ROOT / "map_modify/rivhgt_deep.nc", mask_and_scale=True)["rivhgt"].load()
     delta = data_values(deep) - data_values(base)
     vals = data_values(base)
@@ -139,7 +146,12 @@ def plot_timeseries() -> None:
 def plot_flooded_area(event: dict[str, str]) -> None:
     bbox = (104.0, 108.0, 8.0, 13.0)
     stamp = np.datetime64(event["time_coordinate_interval_end"])
-    ctmare = xr.open_dataset(REPO / "map/mekong_15min/ctmare.nc", mask_and_scale=True)["ctmare"].load()
+    ctmare_path = REPO / "map/mekong_15min/ctmare.nc"
+    ctmare_ds = xr.open_dataset(ctmare_path, mask_and_scale=True)
+    ctmare_name = resolve_netcdf_variables(
+        ctmare_ds.variables, ctmare_path.name, ("ctmare",)
+    )["ctmare"]
+    ctmare = ctmare_ds[ctmare_name].load()
     fig = plt.figure(figsize=(12, 11), constrained_layout=True)
     grid = fig.add_gridspec(3, 2, height_ratios=(1, 1, 0.8))
     axes = [fig.add_subplot(grid[0, 0]), fig.add_subplot(grid[0, 1]),

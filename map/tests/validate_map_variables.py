@@ -19,7 +19,7 @@ def main() -> None:
         reader = csv.DictReader(stream)
         fields = set(reader.fieldnames or [])
         required = {
-            "filename", "name", "product_kind", "dtype",
+            "filename", "name", "alt_name", "product_kind", "dtype",
             "missing_value", "special_values",
         }
         missing = required - fields
@@ -28,6 +28,8 @@ def main() -> None:
         if "missing_value_convention" in fields:
             raise SystemExit("Legacy free-text column missing_value_convention is still present")
         rows = list(reader)
+        if reader.fieldnames.index("alt_name") != reader.fieldnames.index("name") + 1:
+            raise SystemExit("Registry column alt_name must immediately follow name")
 
     for line, row in enumerate(rows, start=2):
         kind = (row["product_kind"] or "").strip()
@@ -39,7 +41,7 @@ def main() -> None:
 
     binary_files: dict[str, list[dict[str, str]]] = {}
     for row in rows:
-        if row["product_kind"] in {"binary_map", "binary_mult"}:
+        if row["product_kind"] in {"binary_map", "binary_mult", "netcdf"} and row["name"]:
             if not row["filename"].endswith(".nc"):
                 raise SystemExit(
                     f"{row['filename']}: numerical map registry filenames must use the standard .nc suffix"
@@ -88,6 +90,38 @@ def main() -> None:
             raise SystemExit(f"{filename}: file-level NetCDF descriptor cannot be mixed with variable rows")
         if len({row["name"] for row in file_rows}) != len(file_rows):
             raise SystemExit(f"{filename}: duplicate NetCDF variable name")
+
+    def normalize_name(name: str) -> str:
+        normalized = []
+        for character in name:
+            if character in " -_.":
+                continue
+            if "A" <= character <= "Z":
+                character = chr(ord(character) + ord("a") - ord("A"))
+            normalized.append(character)
+        return "".join(normalized)
+
+    products: dict[str, list[dict[str, str]]] = {}
+    for row in rows:
+        if row["product_kind"] not in {"binary_map", "binary_mult", "netcdf"}:
+            continue
+        for filename in (row["filename"] or "").split(";"):
+            if filename.strip():
+                products.setdefault(filename.strip(), []).append(row)
+    for filename, product_rows in products.items():
+        owners: dict[str, str] = {}
+        for row in product_rows:
+            standard = (row["name"] or "").strip()
+            if not standard:
+                continue
+            for candidate in [standard, *(item.strip() for item in (row["alt_name"] or "").split(";") if item.strip())]:
+                normalized = normalize_name(candidate)
+                prior = owners.get(normalized)
+                if prior is not None and prior != standard:
+                    raise SystemExit(
+                        f"{filename}: normalized name {candidate!r} collides between {prior!r} and {standard!r}"
+                    )
+                owners[normalized] = standard
 
     explicit = 0
     blanks = 0

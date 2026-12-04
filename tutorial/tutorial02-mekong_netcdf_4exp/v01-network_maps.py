@@ -31,6 +31,7 @@ FIGURE_DPI = 240
 sys.path.insert(0, str(ROOT / "map" / "tools" / "code"))
 from hires_metadata import read_location_csv
 from map_metadata import read_map_geometry
+from map_variable_names import resolve_netcdf_variables
 
 STATIONS = [
     {"name": "Vientiane", "cell": (51, 69), "station": (102.613, 17.929)},
@@ -55,23 +56,30 @@ def read_map_data():
     with Dataset(NETCDF_DIR / "uparea.nc") as data:
         lon = np.asarray(data.variables["lon"][:])
         lat = np.asarray(data.variables["lat"][:])
-        uparea = np.ma.filled(data.variables["uparea"][:], np.nan).astype(float)
+        name = resolve_netcdf_variables(data.variables, "uparea.nc", ("uparea",))["uparea"]
+        uparea = np.ma.filled(data.variables[name][:], np.nan).astype(float)
     with Dataset(NETCDF_DIR / "nextxy_noedge.nc") as data:
-        nextx = np.ma.filled(data.variables["nextx"][:], -9999).astype(int)
-        nexty = np.ma.filled(data.variables["nexty"][:], -9999).astype(int)
+        names = resolve_netcdf_variables(data.variables, "nextxy_noedge.nc", ("nextx", "nexty"))
+        nextx = np.ma.filled(data.variables[names["nextx"]][:], -9999).astype(int)
+        nexty = np.ma.filled(data.variables[names["nexty"]][:], -9999).astype(int)
     with Dataset(NETCDF_DIR / "lonlat.nc") as data:
-        outlon = np.ma.filled(data.variables["outlon"][:], -9999).astype(float)
-        outlat = np.ma.filled(data.variables["outlat"][:], -9999).astype(float)
+        names = resolve_netcdf_variables(data.variables, "lonlat.nc", ("outlon", "outlat"))
+        outlon = np.ma.filled(data.variables[names["outlon"]][:], -9999).astype(float)
+        outlat = np.ma.filled(data.variables[names["outlat"]][:], -9999).astype(float)
     with Dataset(NETCDF_DIR / "bsncol.nc") as data:
         bsncol = np.ma.asarray(data.variables["bsncol"][:])
     with Dataset(NETCDF_DIR / "bifprm.nc") as data:
-        bif = {name: np.asarray(data.variables[name][:]) for name in
-               ("pth_id", "ix", "iy", "jx", "jy", "riv_width",
-                "start_lon", "start_lat", "end_lon", "end_lat")}
+        standard_names = ("pth_id", "ix", "iy", "jx", "jy", "riv_width",
+                          "start_lon", "start_lat", "end_lon", "end_lat")
+        names = resolve_netcdf_variables(data.variables, "bifprm.nc", standard_names)
+        bif = {name: np.asarray(data.variables[names[name]][:]) for name in standard_names}
         channel_width = bif.pop("riv_width")
         widths = channel_width[np.newaxis, :]
-        if "ovl_width" in data.variables:
-            overland_width = np.asarray(data.variables["ovl_width"][:])
+        optional = resolve_netcdf_variables(
+            data.variables, "bifprm.nc", ("ovl_width",), allow_missing=True
+        )
+        if "ovl_width" in optional:
+            overland_width = np.asarray(data.variables[optional["ovl_width"]][:])
             widths = np.concatenate((widths, overland_width), axis=0)
         elif "layer" in data.dimensions:
             raise ValueError("bifprm.nc layer dimension requires ovl_width")
@@ -112,8 +120,11 @@ def read_catchment_mapping(geometry, river_cells):
     """Read the two int16 catmxy records and their assigned coarse cell values."""
     nx, ny, _, _, _, _, _, nxhi, nyhi, _, _, _, _, _ = geometry
     with Dataset(HIRES_DIR / "1min.catmxy.nc") as dataset:
-        catmx = np.ma.filled(dataset["catmxx"][:], -9999).astype("i2")
-        catmy = np.ma.filled(dataset["catmyy"][:], -9999).astype("i2")
+        names = resolve_netcdf_variables(
+            dataset.variables, "1min/1min.catmxy.nc", ("catmxx", "catmyy")
+        )
+        catmx = np.ma.filled(dataset[names["catmxx"]][:], -9999).astype("i2")
+        catmy = np.ma.filled(dataset[names["catmyy"]][:], -9999).astype("i2")
     if catmx.shape != (nyhi, nxhi) or catmy.shape != (nyhi, nxhi):
         raise ValueError("catmxy dimensions do not match the high-resolution geometry")
     valid = ((catmx >= 1) & (catmx <= nx) & (catmy >= 1) & (catmy <= ny))

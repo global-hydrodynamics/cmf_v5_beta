@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import csv
 from pathlib import Path
+import sys
 
 import numpy as np
 import pandas as pd
@@ -14,6 +15,10 @@ import xarray as xr
 ROOT = Path(__file__).resolve().parent
 REPO = ROOT.parents[1]
 MAP_DIR = REPO / "map/mekong_15min"
+MAP_TOOLS_CODE = REPO / "map/tools/code"
+if str(MAP_TOOLS_CODE) not in sys.path:
+    sys.path.insert(0, str(MAP_TOOLS_CODE))
+from map_variable_names import resolve_netcdf_variables
 OUT = ROOT / "out"
 ANALYSIS = ROOT / "analysis"
 VARIABLES = ("outflw", "rivdph", "sfcelv", "fldfrc")
@@ -83,8 +88,12 @@ def write_outputs(validate_only: bool = False) -> None:
     if times[0] != pd.Timestamp("2000-01-02") or times[-1] != pd.Timestamp("2001-01-01"):
         raise ValueError(f"Unexpected interval-end timestamps: {times[0]} through {times[-1]}")
 
-    ctmare_ds = xr.open_dataset(MAP_DIR / "ctmare.nc", decode_times=False, mask_and_scale=True)
-    ctmare = ctmare_ds["ctmare"].load()
+    ctmare_path = MAP_DIR / "ctmare.nc"
+    ctmare_ds = xr.open_dataset(ctmare_path, decode_times=False, mask_and_scale=True)
+    ctmare_name = resolve_netcdf_variables(
+        ctmare_ds.variables, ctmare_path.name, ("ctmare",)
+    )["ctmare"]
+    ctmare = ctmare_ds[ctmare_name].load()
     if not np.array_equal(ctmare.lon.values, control_ds.lon.values) or not np.array_equal(ctmare.lat.values, control_ds.lat.values):
         raise ValueError("ctmare grid does not match model output grid")
     area = valid_values(ctmare)

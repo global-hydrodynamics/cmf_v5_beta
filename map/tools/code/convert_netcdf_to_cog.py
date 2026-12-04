@@ -27,9 +27,11 @@ from rasterio.windows import Window
 try:
     from . import convert_map_binary_to_netcdf as base
     from . import convert_highres_binary_to_netcdf as hires
+    from .map_variable_names import VariableResolutionError, resolve_netcdf_variables
 except ImportError:
     import convert_map_binary_to_netcdf as base
     import convert_highres_binary_to_netcdf as hires
+    from map_variable_names import VariableResolutionError, resolve_netcdf_variables
 
 DEFAULT_REGISTRY = Path(__file__).resolve().parents[3] / 'variable_table/map_variables.csv'
 # These known non-target inputs coexist with individual numeric raster files.
@@ -62,6 +64,7 @@ class Task:
     rows: list
     geometry: dict
     skip_reason: str = ""
+    registry: Path | None = None
 
 
 @dataclass
@@ -160,7 +163,7 @@ def plan(map_dir, resolutions, variables, registry):
                         continue
                     matched.add(source)
                     tasks.append(Task(source, map_dir / 'COG' / source.with_suffix('.tif').name,
-                                      selected, geometry))
+                                      selected, geometry, registry=registry))
             # Known non-target tables/containers are normal skips, not failed conversions.
             for source in sorted(directory.glob('*.nc')):
                 if source not in matched and (requested is None or source.stem in requested):
@@ -169,7 +172,7 @@ def plan(map_dir, resolutions, variables, registry):
                     if reason or selected:
                         found.add(source.stem)
                     tasks.append(Task(source, map_dir / 'COG' / source.with_suffix('.tif').name,
-                                      selected, geometry, skip_reason=reason))
+                                      selected, geometry, skip_reason=reason, registry=registry))
         else:
             directory = map_dir / resolution
             if not directory.is_dir():
@@ -188,7 +191,7 @@ def plan(map_dir, resolutions, variables, registry):
                         continue
                     selected = hires.rows_for_tile(rows, resolution, str(area['carea']), product)
                     tasks.append(Task(source, map_dir / 'COG' / resolution / source.with_suffix('.tif').name,
-                                      selected, area))
+                                      selected, area, registry=registry))
     if requested is not None and requested - found:
         raise ValueError(f'No registered product selected: {sorted(requested - found)}')
     return tasks
@@ -257,6 +260,16 @@ def nodata_value(var, row):
 
 def registered_source_variable(ds, task, row):
     """Resolve the stored NetCDF variable without confusing it with its file name."""
+    standard_name = row.get("name", "").strip()
+    resolution_error = None
+    if standard_name:
+        try:
+            return resolve_netcdf_variables(
+                ds.variables.keys(), row.get("filename", task.source.name),
+                [standard_name], task.registry, log=print,
+            )[standard_name]
+        except VariableResolutionError as error:
+            resolution_error = error
     registered_name = (row.get('netcdf_variable') or '').strip()
     if ':' in registered_name:
         name = registered_name.rsplit(':', 1)[1].strip()
@@ -277,6 +290,8 @@ def registered_source_variable(ds, task, row):
         var = ds[task.source.stem]
         if len(var.dimensions) >= 2:
             return task.source.stem
+    if resolution_error is not None:
+        raise Unsupported(str(resolution_error)) from resolution_error
     return name
 
 
@@ -297,10 +312,6 @@ def inspect(ds, task):
         if row['dimensions'] not in ('NX,NY', 'NX,NY,NLFP', 'NX_HIRES,NY_HIRES'):
             raise Unsupported(f'{row["name"]}: unsupported registered dimensions {row["dimensions"]}')
         name = registered_source_variable(ds, task, row)
-        if name not in ds.variables and name in ('nextx_noedge', 'nexty_noedge'):
-            name = name.replace('_noedge', '')
-        if name not in ds.variables and name in ('catmxx', 'catmyy'):
-            name = {'catmxx': 'catmx', 'catmyy': 'catmy'}[name]
         if name not in ds.variables:
             raise Unsupported(f'missing registered variable {row["name"]}')
         var = ds[name]

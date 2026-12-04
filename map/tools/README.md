@@ -8,6 +8,8 @@ The Mekong map-local regionalization scripts are maintainer-operated **sample-pr
 
 Maintained Python map tools and model workflows use individual NetCDF products at the map root and NetCDF high-resolution tiles in `<map>/<resolution>/`. The shared `mod_map_io.py` layer selects NetCDF by default; use `--map-format binary` only for an explicit legacy Binary workflow. Generated map products use NetCDF by default. The dedicated INPMAT schema uses `inpx`, `inpy`, and `inpa` with `NX`, `NY`, `INPN`, `NXIN`, `NYIN`, `NLFP`, and domain metadata; it is kept separate from ordinary raster conversion. Binary products and their `.ctl` files belong under `binary/`, COG derivatives under `COG/`. The [architecture and migration procedure](../../docs/map_data_tools_plan.md#approved-v5-map-data-architecture) is authoritative.
 
+NetCDF readers use the runtime [`map_variables.csv` registry](../../variable_table/map_metadata_spec.md#netcdf-variable-name-aliases) for controlled variable-name normalization and product-scoped aliases. Readers prefer the exact canonical name, then its normalized form, then registered aliases. Ambiguous matches are errors; writers always use canonical names. This applies to map rasters, high-resolution products, and NetCDF input matrices, not runoff, model output, restart, or v4 compatibility files.
+
 ## Shared code and execution
 
 - `code/` contains maintained Python map-processing programs, shared Python modules, and the preserved Fortran reference sources under `legacy_fortran/`.

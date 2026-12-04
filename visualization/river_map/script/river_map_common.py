@@ -23,6 +23,12 @@ if str(MAP_TOOLS_CODE) not in sys.path:
     sys.path.insert(0, str(MAP_TOOLS_CODE))
 from hires_metadata import read_location_csv  # noqa: E402
 from map_metadata import read_map_geometry  # noqa: E402
+from map_variable_names import resolve_netcdf_variables  # noqa: E402
+
+
+def resolve_map_variables(dataset, product: str, names: tuple[str, ...] | list[str]) -> dict[str, str]:
+    """Resolve stored NetCDF names against the shared Map registry."""
+    return resolve_netcdf_variables(dataset.variables.keys(), product, names, log=print)
 
 
 def add_map_arguments(parser) -> None:
@@ -67,13 +73,15 @@ def read_map_raster(path: Path, variable_name: str, expected_units: str,
     """Read one 2-D NetCDF map raster and verify its grid against params.nml."""
     nx, ny, resolution, west, east, south, north = geometry
     with Dataset(path) as source:
-        for name in ("lon", "lat", variable_name):
+        product = f"{path.parent.name}/{path.name}" if (path.parent / "location.csv").is_file() else path.name
+        stored_name = resolve_map_variables(source, product, (variable_name,))[variable_name]
+        for name in ("lon", "lat"):
             if name not in source.variables:
-                raise ValueError(f"{path} is missing the required {name!r} variable")
+                raise ValueError(f"{path} is missing the required {name!r} coordinate")
 
         lon = np.asarray(source.variables["lon"][:], dtype=np.float64)
         lat = np.asarray(source.variables["lat"][:], dtype=np.float64)
-        variable = source.variables[variable_name]
+        variable = source.variables[stored_name]
         if variable.dimensions != ("lat", "lon") or variable.shape != (ny, nx):
             raise ValueError(
                 f"{path}:{variable_name} dimensions/shape {variable.dimensions}/"

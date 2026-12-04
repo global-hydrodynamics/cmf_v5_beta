@@ -18,8 +18,10 @@ import numpy as np
 
 try:
     from .map_metadata import has_map_geometry, read_map_geometry
+    from .map_variable_names import resolve_netcdf_variables
 except ImportError:  # Direct execution from the map-local Shell workflows.
     from map_metadata import has_map_geometry, read_map_geometry
+    from map_variable_names import resolve_netcdf_variables
 
 # Direct helper calls retain the old Binary behavior. Maintained CLIs set this
 # explicitly through --map-format, whose production default is NetCDF.
@@ -275,11 +277,14 @@ class RasterTile:
             self.variables = []
             highres = ((self.path.parent / 'location.csv').is_file() if _MAP_FORMAT == 'netcdf'
                        else (self.path.parent / 'location.txt').is_file())
-            for name, _ in _variable_definitions(self.path.stem, highres=highres):
-                if name in self.dataset.variables:
-                    variable = self.dataset.variables[name]
-                    variable.set_auto_maskandscale(False)
-                    self.variables.append(variable)
+            names = [name for name, _ in _variable_definitions(self.path.stem, highres=highres)]
+            resolved = resolve_netcdf_variables(
+                self.dataset.variables.keys(), _logical_product_name(self.path), names, log=print
+            )
+            for name in names:
+                variable = self.dataset.variables[resolved[name]]
+                variable.set_auto_maskandscale(False)
+                self.variables.append(variable)
             self.layered = (len(self.variables) == 1 and self.variables[0].ndim == 3
                             and self.variables[0].shape[0] == records)
             if not self.layered and len(self.variables) != records:
@@ -314,9 +319,13 @@ def read_inpmat(path, nx, ny, slots):
     if path.suffix == '.nc':
         Dataset = _netcdf_module()
         with Dataset(path) as dataset:
+            names = ('inpx', 'inpy', 'inpa')
+            resolved = resolve_netcdf_variables(
+                dataset.variables.keys(), _logical_product_name(path), names, log=print
+            )
             result = []
-            for name in ('inpx', 'inpy', 'inpa'):
-                variable = dataset.variables[name]
+            for name in names:
+                variable = dataset.variables[resolved[name]]
                 variable.set_auto_maskandscale(False)
                 result.append(np.asarray(variable[:]))
             result = tuple(result)
@@ -353,14 +362,17 @@ def write_inpmat(path, inpx, inpy, inpa, metadata):
 def _read_netcdf_shape(path, dtype, records, ny, nx):
     Dataset = _netcdf_module()
     highres = (Path(path).parent / 'location.csv').is_file()
-    names = _variable_definitions(_registry_stem(Path(path).stem), highres=highres)
+    requested = _variable_definitions(_registry_stem(Path(path).stem), highres=highres)
+    requested_names = [name for name, _ in requested]
     target_dtype = np.dtype(dtype)
     with Dataset(path) as dataset:
         variables = []
-        for name, _ in names:
-            if name not in dataset.variables:
-                continue
-            variable = dataset.variables[name]
+        product = _logical_product_name(path)
+        resolved = resolve_netcdf_variables(
+            dataset.variables.keys(), product, requested_names, log=print
+        )
+        for name, _ in requested:
+            variable = dataset.variables[resolved[name]]
             variable.set_auto_maskandscale(False)
             data = np.asarray(variable[:])
             if data.ndim == 3:
@@ -382,6 +394,15 @@ def _read_netcdf_shape(path, dtype, records, ny, nx):
     if result.shape[0] != records:
         raise ValueError(f'{path}: expected {records} record(s), found {result.shape[0]}')
     return result
+
+
+def _logical_product_name(path):
+    """Return the map-relative product path used to select registry aliases."""
+    path = Path(path)
+    try:
+        return path.resolve().relative_to(_MAP_ROOT.resolve()).as_posix() if _MAP_ROOT else path.as_posix()
+    except ValueError:
+        return path.as_posix()
 
 
 def _write_netcdf(path, values, dtype, grid):

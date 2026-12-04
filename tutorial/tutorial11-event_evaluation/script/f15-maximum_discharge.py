@@ -34,6 +34,7 @@ TUTORIAL_DIR = SCRIPT_DIR.parent
 ROOT = SCRIPT_DIR.parents[2]
 sys.path.insert(0, str(ROOT / "visualization" / "river_map" / "script"))
 sys.path.insert(0, str(ROOT / "visualization" / "cmf_colormap"))
+from river_map_common import resolve_map_variables
 
 
 def load_module(path: Path, name: str):
@@ -103,13 +104,16 @@ def read_map_data(map_dir: Path):
     with Dataset(map_dir / "uparea.nc") as data:
         lon = np.asarray(data.variables["lon"][:], dtype=np.float64)
         lat = np.asarray(data.variables["lat"][:], dtype=np.float64)
-        uparea = np.asarray(np.ma.filled(data.variables["uparea"][:], np.nan), dtype=np.float64)
+        name = resolve_map_variables(data, "uparea.nc", ("uparea",))["uparea"]
+        uparea = np.asarray(np.ma.filled(data.variables[name][:], np.nan), dtype=np.float64)
     with Dataset(map_dir / "nextxy.nc") as data:
-        nextx = np.asarray(np.ma.filled(data.variables["nextx"][:], -9999), dtype=np.int32)
-        nexty = np.asarray(np.ma.filled(data.variables["nexty"][:], -9999), dtype=np.int32)
+        names = resolve_map_variables(data, "nextxy.nc", ("nextx", "nexty"))
+        nextx = np.asarray(np.ma.filled(data.variables[names["nextx"]][:], -9999), dtype=np.int32)
+        nexty = np.asarray(np.ma.filled(data.variables[names["nexty"]][:], -9999), dtype=np.int32)
     with Dataset(map_dir / "lonlat.nc") as data:
-        outlon = np.asarray(np.ma.filled(data.variables["outlon"][:], -9999), dtype=np.float64)
-        outlat = np.asarray(np.ma.filled(data.variables["outlat"][:], -9999), dtype=np.float64)
+        names = resolve_map_variables(data, "lonlat.nc", ("outlon", "outlat"))
+        outlon = np.asarray(np.ma.filled(data.variables[names["outlon"]][:], -9999), dtype=np.float64)
+        outlat = np.asarray(np.ma.filled(data.variables[names["outlat"]][:], -9999), dtype=np.float64)
     shape = (lat.size, lon.size)
     if any(array.shape != shape for array in (uparea, nextx, nexty, outlon, outlat)):
         raise ValueError("Rhine map fields do not match the lon/lat grid")

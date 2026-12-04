@@ -7,6 +7,7 @@ import argparse
 import csv
 import os
 from pathlib import Path
+import sys
 import tempfile
 
 import numpy as np
@@ -15,6 +16,10 @@ import xarray as xr
 
 ROOT = Path(__file__).resolve().parent
 REPO = ROOT.parents[1]
+MAP_TOOLS_CODE = REPO / "map/tools/code"
+if str(MAP_TOOLS_CODE) not in sys.path:
+    sys.path.insert(0, str(MAP_TOOLS_CODE))
+from map_variable_names import resolve_netcdf_variables
 EVENT_CSV = ROOT / "analysis/event_selection.csv"
 OUTPUT_DIR = ROOT / "out/downscaling"
 
@@ -33,10 +38,13 @@ def prepare_input(rivdph_path: Path, rivhgt_path: Path, event_time: str | pd.Tim
     target = pd.Timestamp(event_time).to_datetime64()
     with xr.open_dataset(rivdph_path, decode_times=True, mask_and_scale=True) as output_ds, \
          xr.open_dataset(rivhgt_path, decode_times=False, mask_and_scale=True) as map_ds:
-        if "rivdph" not in output_ds or "rivhgt" not in map_ds:
+        if "rivdph" not in output_ds:
             raise ValueError("Required NetCDF variables rivdph/rivhgt were not found")
+        map_name = resolve_netcdf_variables(
+            map_ds.variables, rivhgt_path.name, ("rivhgt",)
+        )["rivhgt"]
         water_depth = output_ds["rivdph"]
-        channel_depth = map_ds["rivhgt"]
+        channel_depth = map_ds[map_name]
         if water_depth.attrs.get("units") != "m" or channel_depth.attrs.get("units") != "m":
             raise ValueError("rivdph and rivhgt must both declare units='m'")
         if not np.array_equal(water_depth.lat.values, channel_depth.lat.values) or \

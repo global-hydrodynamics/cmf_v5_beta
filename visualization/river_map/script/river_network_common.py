@@ -9,7 +9,7 @@ import numpy as np
 from netCDF4 import Dataset
 from matplotlib.patches import FancyArrowPatch
 
-from river_map_common import read_map_raster
+from river_map_common import read_map_raster, resolve_map_variables
 
 
 @dataclass(frozen=True)
@@ -33,11 +33,12 @@ def read_river_network(uparea_path: Path, nextxy_path: Path, geometry) -> RiverN
     uparea = uparea_data.filled(np.nan)
 
     with Dataset(nextxy_path) as source:
-        for name in ("lon", "lat", "nextx", "nexty"):
+        for name in ("lon", "lat"):
             if name not in source.variables:
                 raise ValueError(f"{nextxy_path} is missing required variable {name!r}")
-        nextx_var = source.variables["nextx"]
-        nexty_var = source.variables["nexty"]
+        resolved = resolve_map_variables(source, nextxy_path.name, ("nextx", "nexty"))
+        nextx_var = source.variables[resolved["nextx"]]
+        nexty_var = source.variables[resolved["nexty"]]
         expected_shape = uparea.shape
         for name, variable in (("nextx", nextx_var), ("nexty", nexty_var)):
             if variable.dimensions != ("lat", "lon") or variable.shape != expected_shape:

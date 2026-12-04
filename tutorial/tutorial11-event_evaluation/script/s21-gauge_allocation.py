@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parents[3]
 MAP_HELPERS = ROOT / "visualization/river_map/script"
 if str(MAP_HELPERS) not in sys.path:
     sys.path.insert(0, str(MAP_HELPERS))
-from river_map_common import read_geometry
+from river_map_common import read_geometry, resolve_map_variables
 
 
 def read_csv(path: Path) -> list[dict[str, str]]:
@@ -43,8 +43,9 @@ def load_map(map_dir: Path):
     with Dataset(map_dir / "lonlat.nc") as data:
         lon = np.asarray(data.variables["lon"][:], dtype=np.float64)
         lat = np.asarray(data.variables["lat"][:], dtype=np.float64)
-        outlon_var = data.variables["outlon"]
-        outlat_var = data.variables["outlat"]
+        names = resolve_map_variables(data, "lonlat.nc", ("outlon", "outlat"))
+        outlon_var = data.variables[names["outlon"]]
+        outlat_var = data.variables[names["outlat"]]
         if (outlon_var.dimensions != ("lat", "lon") or
                 outlat_var.dimensions != ("lat", "lon") or
                 getattr(outlon_var, "units", "") != "degrees_east" or
@@ -53,13 +54,15 @@ def load_map(map_dir: Path):
         outlon = np.ma.asarray(outlon_var[:], dtype=np.float64).filled(np.nan)
         outlat = np.ma.asarray(outlat_var[:], dtype=np.float64).filled(np.nan)
     with Dataset(map_dir / "uparea.nc") as data:
-        variable = data.variables["uparea"]
+        name = resolve_map_variables(data, "uparea.nc", ("uparea",))["uparea"]
+        variable = data.variables[name]
         if variable.dimensions != ("lat", "lon") or getattr(variable, "units", "") != "m2":
             raise ValueError("uparea.nc must be a lat/lon grid with units m2")
         uparea = np.ma.asarray(variable[:], dtype=np.float64).filled(np.nan)
     with Dataset(map_dir / "nextxy.nc") as data:
-        nextx = np.ma.asarray(data.variables["nextx"][:]).filled(-9999).astype(np.int32)
-        nexty = np.ma.asarray(data.variables["nexty"][:]).filled(-9999).astype(np.int32)
+        names = resolve_map_variables(data, "nextxy.nc", ("nextx", "nexty"))
+        nextx = np.ma.asarray(data.variables[names["nextx"]][:]).filled(-9999).astype(np.int32)
+        nexty = np.ma.asarray(data.variables[names["nexty"]][:]).filled(-9999).astype(np.int32)
         grid_lon = np.asarray(data.variables["lon"][:], dtype=np.float64)
         grid_lat = np.asarray(data.variables["lat"][:], dtype=np.float64)
     shape = (lat.size, lon.size)
@@ -619,9 +622,11 @@ def main() -> None:
 
     lon, lat, outlon, outlat, uparea, nextx, nexty = load_map(map_dir)
     with Dataset(map_dir / "rivwth_merit.nc") as data:
-        river_width = np.ma.asarray(data.variables["rivwth"][:], dtype=np.float64).filled(0)
+        name = resolve_map_variables(data, "rivwth_merit.nc", ("rivwth",))["rivwth"]
+        river_width = np.ma.asarray(data.variables[name][:], dtype=np.float64).filled(0)
     with Dataset(map_dir / "basin.nc") as data:
-        basin = np.ma.asarray(data.variables["basin"][:]).filled(0).astype(np.int32)
+        name = resolve_map_variables(data, "basin.nc", ("basin",))["basin"]
+        basin = np.ma.asarray(data.variables[name][:]).filled(0).astype(np.int32)
     if river_width.shape != uparea.shape or basin.shape != uparea.shape:
         raise ValueError("basin/rivwth map arrays do not match the current map grid")
     map_data = (lon, lat, outlon, outlat, uparea, nextx, nexty, river_width, basin)

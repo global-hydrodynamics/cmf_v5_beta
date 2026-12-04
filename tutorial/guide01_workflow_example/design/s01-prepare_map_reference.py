@@ -7,12 +7,19 @@ import argparse
 import hashlib
 import os
 from pathlib import Path
+import sys
 import tempfile
 
 import netCDF4
 import numpy as np
 
 SCRIPT_DIR = Path(__file__).resolve().parent
+REPOSITORY_ROOT = SCRIPT_DIR.parents[3]
+MAP_TOOLS_CODE = REPOSITORY_ROOT / "map" / "tools" / "code"
+if str(MAP_TOOLS_CODE) not in sys.path:
+    sys.path.insert(0, str(MAP_TOOLS_CODE))
+from map_variable_names import resolve_netcdf_variables
+
 SOURCE = SCRIPT_DIR.parents[3] / "map/mekong_15min/rivhgt.nc"
 OUTPUT = SCRIPT_DIR.parent / "map_modify/rivhgt_deep.nc"
 
@@ -34,9 +41,10 @@ def build_map(source_path: Path, output_path: Path, force: bool = False) -> dict
     source_hash_before = sha256(source_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with netCDF4.Dataset(source_path, "r") as src:
-        if "rivhgt" not in src.variables:
-            raise ValueError(f"Missing variable 'rivhgt' in {source_path}")
-        source_var = src.variables["rivhgt"]
+        source_name = resolve_netcdf_variables(
+            src.variables, source_path.name, ("rivhgt",)
+        )["rivhgt"]
+        source_var = src.variables[source_name]
         values = np.asarray(source_var[:])
         fill = getattr(source_var, "_FillValue", getattr(source_var, "missing_value", None))
         if values.dtype != np.dtype("float32"):
@@ -62,14 +70,15 @@ def build_map(source_path: Path, output_path: Path, force: bool = False) -> dict
                 for name in src.ncattrs():
                     dst.setncattr(name, src.getncattr(name))
                 for name, var in src.variables.items():
+                    output_name = "rivhgt" if name == source_name else name
                     options = {}
-                    if name == "rivhgt" and "_FillValue" in var.ncattrs():
+                    if name == source_name and "_FillValue" in var.ncattrs():
                         options["fill_value"] = var.getncattr("_FillValue")
-                    target = dst.createVariable(name, var.datatype, var.dimensions, **options)
+                    target = dst.createVariable(output_name, var.datatype, var.dimensions, **options)
                     for attr in var.ncattrs():
                         if attr != "_FillValue":
                             target.setncattr(attr, var.getncattr(attr))
-                    target[:] = modified if name == "rivhgt" else var[:]
+                    target[:] = modified if name == source_name else var[:]
             with netCDF4.Dataset(tmp_path, "r") as check:
                 out = check.variables["rivhgt"][:]
                 out_mask = np.ma.getmaskarray(out)
