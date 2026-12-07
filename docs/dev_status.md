@@ -6,7 +6,7 @@ Working-tree updates remain proposals until published. V4 maintenance is separat
 
 ## Current v5 work
 
-### Upstream inflow Phase 1 preprocessing and readability follow-up (DT-0266, 2026-12-08; branch-local proposal)
+### Upstream inflow Phase 1 preprocessing and mask visualization (DT-0267, 2026-12-08; branch-local proposal)
 
 Added Tutorial point-inspection and scenario-map Shell workflows, a reusable
 NetCDF nextxy_inflow.nc producer, and a focused validation on the current
@@ -14,9 +14,14 @@ Mekong Map. The overlay stores nextx, nexty, and diagnostic upst_mask;
 Base Map and bifprm are unchanged. No Fortran runtime, inflow time series, or
 simulation was implemented or run. The follow-up clarified Shell purposes,
 delegated NetCDF output to the shared Map writer, and kept representative
-output data and metadata unchanged. Remaining bifurcation runtime and water
-accounting checks belong to later integration. See [DT-0266](../research/records/DT-0266.md),
-[VR-0314](../research/records/validation_runs/VR-0314.md), [DT-0265](../research/records/DT-0265.md),
+output data and metadata unchanged. Added a native-grid diagnostic mask Figure
+and confirmed point-cell correspondence on the existing overlay. Remaining
+bifurcation runtime and water accounting checks belong to later integration.
+See [DT-0267](../research/records/DT-0267.md),
+[VR-0315](../research/records/validation_runs/VR-0315.md),
+[DT-0266](../research/records/DT-0266.md),
+[VR-0314](../research/records/validation_runs/VR-0314.md),
+[DT-0265](../research/records/DT-0265.md),
 [VR-0313](../research/records/validation_runs/VR-0313.md), and the
 [Phase 1 design status](upstream_inflow_scheme_design.md).
 
@@ -24,8 +29,9 @@ accounting checks belong to later integration. See [DT-0266](../research/records
 
 Maintainer-confirmed scientific, fixed-interval time-series, Map/mask,
 bifurcation, data-format, Serial/OpenMP, and Tutorial design is documented.
-The ext01 Tutorial has a learning/experiment outline only. No feature code,
-map/input data, build, or model run was changed or validated. KG-0042 and
+The ext01 Tutorial now also has Phase 1 point/Map preprocessing and mask
+visualization implementations. No inflow runtime, build, or model run was
+performed. KG-0042 and
 KG-0043 are formalized; runtime, restart, bifurcation endpoint, water-budget,
 and current-map checks remain implementation evidence requirements, not open
 specification decisions. See [DT-0264](../research/records/DT-0264.md),
