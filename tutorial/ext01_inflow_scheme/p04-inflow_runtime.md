@@ -51,6 +51,12 @@ LUPSINF = .TRUE.
 
 For NetCDF, use `CINFFMT="NC"`, `CINFSUF=".nc"`; each NetCDF partition contains its point metadata, so `CINFPOINT` is not used. Filenames are `inflow.nc`, `inflow_YYYY.nc`, `inflow_YYYYMM.nc`, or `inflow_YYYYMMDD.nc` according to `CINFREQ`. The full interface and time rules are in the [design specification](../../docs/upstream_inflow_scheme_design.md) and [dataset README](../../inflow/README.md).
 
+## Focused developer runtime matrix
+
+To reproduce the compact L1 format/partition check after building `src_main/MAIN_cmf`, run `.venv/bin/python tutorial/ext01_inflow_scheme/design/phase3_runtime_matrix.py` from the repository root. It uses the retained two-year CSV, runs a four-day interval across the 2000/2001 boundary for CSV and NetCDF with `SEQ`, `YEAR`, `MON`, and `DAY`, and compares `outflw` and `runoff` exactly against CSV/SEQ. The runner creates all fixtures and model outputs in a temporary directory and removes them on exit. It also checks rejection of invalid NetCDF units and a populated `missing_value`. This is a focused runtime check, not annual scenario or hydrological validation; details and the observed run are in [VR-0319](../../research/records/validation_runs/VR-0319.md).
+
 ## Human review and completion
 
 Review is recommended for scientific interpretation and map/data compatibility. A missing or malformed input remains a normal execution error. The result record must distinguish a completed run from a validated scientific conclusion.
+
+The completed runtime's focused code-quality and reproducibility follow-up is documented in [p04b](p04b-inflow_runtime_refinement.md). It refines the Phase 3 reader without changing this workflow's runtime contract.

@@ -1,6 +1,6 @@
 # Extension Tutorial — Upstream Inflow Scheme
 
-**Status:** Phase 0 design is confirmed. Phases 1–2 are implemented and L1-validated for the representative Mekong case. Phase 3 Fortran runtime is implemented and L1 functional checks are complete, including CSV/NetCDF × four partitions, restart, and Serial/OpenMP cases; see [DT-0270](../../research/records/DT-0270.md)/[VR-0318](../../research/records/validation_runs/VR-0318.md). The 2000 spin-up and 2001 target hourly CTRL series are retained and supplied as Tutorial inputs. Annual MASK/INFLOW experiments, comparative hydrological analysis, full scientific validation, learner manual, and packaging remain incomplete.
+**Status:** Phase 0 design is confirmed. Phases 1–3 are implemented and L1-validated for the representative Mekong case. Phase 3's runtime refinement was checked across CSV/NetCDF × four partitions with exact output agreement and invalid-input rejection; see [DT-0270](../../research/records/DT-0270.md), [VR-0318](../../research/records/validation_runs/VR-0318.md), [DT-0271](../../research/records/DT-0271.md), and [VR-0319](../../research/records/validation_runs/VR-0319.md). The retained hourly CTRL series covers 2000 spin-up and 2001 target periods. Annual MASK/INFLOW experiments, comparative hydrological analysis, full scientific validation, learner manual, and packaging remain incomplete.
 
 **Scientific/data contract:** [Upstream Inflow Scheme — Confirmed v5 Design](../../docs/upstream_inflow_scheme_design.md).
 

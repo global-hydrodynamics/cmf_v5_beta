@@ -5,8 +5,8 @@ set -eu
 . "$CMF_V50_ROOT/tools/cmf_shell_functions.sh"
 
 # Sample the hourly CTRL outflw at the Phase 1 inflow cells and write the
-# standard fixed-interval CSV dataset. Model values are unchanged; their
-# interval-end CF labels are converted to interval-start dataset labels.
+# standard fixed-interval CSV dataset. CTRL-extracted Q is rounded to one
+# decimal place, and interval-end CF labels are shifted to interval starts.
 
 SCRIPT_DIR=$(CDPATH= cd "$(dirname "$0")" && pwd -P)
 

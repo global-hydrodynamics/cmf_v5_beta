@@ -62,7 +62,12 @@ PATH="$PWD/.venv/bin:$PATH" CMF_V50_ROOT="$PWD" bash tutorial/ext01_inflow_schem
 
 The reproducible Mekong example stores `inflow_points.csv`, `inflow.csv`, and
 `inflow.nc` under `tutorial/ext01_inflow_scheme/inflow/vientiane_ubon/`.
-Its Q series comes from the 2001 hourly CTRL run after a 2000 spin-up. These CTRL-derived series are example inputs, not observed discharge products. The Fortran runtime is available in `src_main/cmf_ctrl_upsinf_mod.F90`; its focused L1 evidence and limits are recorded in [DT-0270](../research/records/DT-0270.md) and [VR-0318](../research/records/validation_runs/VR-0318.md). Annual MASK/INFLOW comparisons and hydrological validation remain outstanding.
+Its Q series contains the hourly 2000 spin-up and 2001 target periods (17,544
+records per point). These CTRL-derived series are example inputs, not observed
+discharge products. The Fortran runtime is available in
+`src_main/cmf_ctrl_upsinf_mod.F90`; its focused L1 evidence and limits are
+recorded in [DT-0270](../research/records/DT-0270.md) and [VR-0318](../research/records/validation_runs/VR-0318.md).
+Annual MASK/INFLOW comparisons and hydrological validation remain outstanding.
 
 ## Fortran runtime interface
 

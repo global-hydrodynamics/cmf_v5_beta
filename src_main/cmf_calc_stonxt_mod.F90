@@ -80,6 +80,7 @@ DO ISEQ=1, NSEQALL
 
   DRIVROF = ( D2RUNOFF(ISEQ,1)+D2GDWRTN(ISEQ,1) ) * ( 1._JPRB-D2FLDFRC(ISEQ,1) ) * DT
   DFLDROF = ( D2RUNOFF(ISEQ,1)+D2GDWRTN(ISEQ,1) ) *           D2FLDFRC(ISEQ,1)   * DT
+  ! External Q is a river supply, not local runoff; do not split it into floodplain runoff.
   IF( LUPSINF ) DRIVROF = DRIVROF + D2UPSINF(ISEQ,1)*DT
   P2RIVSTO(ISEQ,1) = P2RIVSTO(ISEQ,1) + DRIVROF
   P2FLDSTO(ISEQ,1) = P2FLDSTO(ISEQ,1) + DFLDROF
