@@ -1,0 +1,45 @@
+# p03 — CTRL simulation and inflow dataset preparation
+
+## Workflow Summary
+
+- **Inputs:** Mekong 15-minute Base Map, repository `repo-mek_1deg` daily NetCDF runoff, NetCDF-enabled model executable, and the Phase 1 `inflow_points.csv`.
+- **Tasks:** Run a Base Map CTRL with a 2000 spin-up and hourly 2001 `outflw`; sample the configured cells; convert the standard CSV dataset to optional NetCDF; plot the prepared Q series.
+- **Outputs:** `out/CTRL/` (ignored run products), `inflow/vientiane_ubon/inflow.csv`, `inflow.nc`, and `figure/f04-inflow_hydrograph.png`.
+- **Status:** Implemented and L1-validated for the representative two-point Mekong case. This step does not implement or activate the Phase 3 Fortran inflow reader.
+
+## Agent Workflow
+
+1. Read repository/Tutorial instructions, the confirmed inflow design, Phase 1 point metadata, and the Tutorial02 Default workflow. Preserve the shared Base Map and existing forcing.
+2. Run `s03-ctrl_simulation.sh`. It uses the Base Map with the inflow scheme disabled, follows the Tutorial02 Default routing/parameter settings, runs 2000 as initialization, and saves only the target 2001 hourly `outflw` as the dataset source. Keep the spin-up and target periods distinct.
+3. Confirm the actual output dimensions, units, `cell_methods`, CF time units, record count, and interval-end timestamps. Use the point CSV's 1-based `ix/iy` to sample the model output. Preserve its lat/lon as point metadata; they need not equal the gridded map-axis cell centers.
+4. Run `s04-inflow_csv_setup.sh`. Shift each source end-stamp back by the configured fixed interval to label the represented inflow interval start. Do not alter, interpolate, smooth, clip, or scale Q. Reject incomplete/noncontinuous data and negative or non-finite Q rather than silently repairing it.
+5. Run `s05-inflow_netcdf_setup.sh` to create a self-contained CF NetCDF dataset from the standard CSV. Preserve point IDs and optional metadata; include interval-start time bounds and `time: mean` semantics. The CSV remains the standard dataset and is not overwritten by conversion.
+6. Run `f04-inflow_hydrograph.sh` to plot the CSV actually prepared as model input. Visually inspect panel labels, units, annual span, and continuity.
+7. Compare every extracted point value with the source `outflw`, check that CSV/NetCDF values and interval labels match, test partition boundary behavior with small data, and record remaining Phase 3 reader/time/accounting checks.
+
+## Reproducible commands
+
+From the repository root:
+
+```bash
+CMF_V50_ROOT="$PWD" bash tutorial/ext01_inflow_scheme/s03-ctrl_simulation.sh
+CMF_V50_ROOT="$PWD" bash tutorial/ext01_inflow_scheme/s04-inflow_csv_setup.sh
+CMF_V50_ROOT="$PWD" bash tutorial/ext01_inflow_scheme/s05-inflow_netcdf_setup.sh
+CMF_V50_ROOT="$PWD" bash tutorial/ext01_inflow_scheme/f04-inflow_hydrograph.sh
+```
+
+The Shell files contain the editable run period, cadence, partition mode, and paths. The common tools also expose CLI options for annual source filename patterns and all four partition modes. `s03` removes only outputs owned by this isolated CTRL workflow on rerun; generated simulation products remain under ignored `out/`.
+
+## Expected outputs and interpretation
+
+The checked sample produces 8760 hourly interval means for each of Vientiane and Ubon Ratchathani, with interval starts from `2001-01-01T00:00` through `2001-12-31T23:00`. Source `outflw` is labeled at interval end, so source labels run from `2001-01-01 01:00` through `2002-01-01 00:00`. The numerical values are copied unchanged. `inflow_points.csv` defines point IDs and the meaning of Q columns.
+
+`f04-inflow_hydrograph.png` is a model-generated inflow input example, not observed discharge. CTRL/INFLOW equality, water conservation across a routing cut, NetCDF Fortran Reader behavior, Restart selection, and hydrological validity are later Phase 3 integration questions.
+
+## Task metadata
+
+- **Task:** DT-0268
+- **Branch:** `feature/package-builder`
+- **Starting commit:** `29d472da`
+- **Validation:** VR-0316
+- **Level:** L1; functional dataset and visualization completion on one configured Mekong case.

@@ -6,6 +6,10 @@ Working-tree updates remain proposals until published. V4 maintenance is separat
 
 ## Current v5 work
 
+### Upstream inflow Phase 2 CTRL and dataset preparation (DT-0268, 2026-12-08; branch-local proposal)
+
+Ran a Tutorial-local CTRL on the Mekong 15-minute Base Map with a 2000 spin-up and 2001 target year. Generated the 8760-hour point discharge dataset in standard CSV and optional CF NetCDF, plus a hydrograph Figure. Extracted values match source `outflw`; interval labels are documented as interval starts. Phase 2 L1 checks passed. This does not implement or validate the Fortran inflow reader, MASK/INFLOW runs, Restart selection, water-budget integration, or hydrological accuracy. See [DT-0268](../research/records/DT-0268.md), [VR-0316](../research/records/validation_runs/VR-0316.md), and the [confirmed design](upstream_inflow_scheme_design.md).
+
 ### Upstream inflow Phase 1 preprocessing and mask visualization (DT-0267, 2026-12-08; branch-local proposal)
 
 Added Tutorial point-inspection and scenario-map Shell workflows, a reusable

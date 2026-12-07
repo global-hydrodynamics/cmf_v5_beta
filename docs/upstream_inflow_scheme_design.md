@@ -2,7 +2,7 @@
 
 **Design status:** Phase 0 specifications below were confirmed by the maintainer on 2026-12-08. They define intended behavior; they do not imply implementation or validation.
 
-**Implementation status:** Phase 1 point setup and Map preprocessing are implemented and L1-validated on the Mekong 15-minute Map; see [DT-0265](../research/records/DT-0265.md) and [VR-0313](../research/records/validation_runs/VR-0313.md). Phase 0 itself changed no code, map, forcing, or model execution. Inflow time-series handling, Fortran runtime integration, and simulations remain later phases.
+**Implementation status:** Phases 1 and 2 are implemented and L1-validated for the representative Mekong 15-minute case. Phase 1 point setup and Map preprocessing are recorded in [DT-0265](../research/records/DT-0265.md) and [VR-0313](../research/records/validation_runs/VR-0313.md); Phase 2 CTRL execution and dataset preparation are recorded in [DT-0268](../research/records/DT-0268.md) and [VR-0316](../research/records/validation_runs/VR-0316.md). Phase 2 generated a one-year hourly example dataset from a CTRL run. The Fortran inflow runtime, MASK/INFLOW experiments, water-budget integration, and full Tutorial scientific evaluation remain unimplemented or unvalidated.
 
 This document preserves the legacy survey, states the confirmed v5 contract, and separates implementation checks from design decisions. The old implementation is historical evidence, not a requirement for binary or script compatibility.
 
@@ -157,7 +157,7 @@ Keep the scheme disabled by default. Support Serial and OpenMP. MPI is out of sc
 
 ## C. Extension Tutorial design outline
 
-Formal directory: `tutorial/ext01_inflow_scheme/`; design document: [`tutorial_design.md`](../tutorial/ext01_inflow_scheme/tutorial_design.md). Phase 0 established a developer design outline, not a learner manual. Phase 1 now provides point inspection, confirmed Mekong point metadata, and a scenario-local Map overlay; later data, runtime, experiment, and learner materials remain unimplemented.
+Formal directory: `tutorial/ext01_inflow_scheme/`; design document: [`tutorial_design.md`](../tutorial/ext01_inflow_scheme/tutorial_design.md). Phase 0 established a developer design outline, not a learner manual. Phase 1 provides point inspection, confirmed Mekong point metadata, a scenario-local Map overlay, and its diagnostic Figure. Phase 2 provides the CTRL simulation, hourly CSV/optional NetCDF dataset preparation, and a hydrograph Figure for the representative Mekong case. The Fortran runtime, MASK/INFLOW experiments, experiment comparison, and learner materials remain incomplete.
 
 Learning objectives: understand upstream inflow and upstream-area exclusion; allocate inflow points and prepare a scenario-local Map overlay; prepare and use CSV/NetCDF datasets; and assess downstream effects of changing external Q.
 
@@ -180,7 +180,7 @@ Overall learning sequence: inspect/allocate points; create the upstream mask and
 |---|---|---|
 | 0 | Confirm specification and document design | Documentation only; complete here |
 | 1 | Point validation/allocation, mask, combined scenario overlay | L1; invalid/duplicate/nested point checks, synthetic routing cases, current Mekong review, Base Map unchanged, bifurcation endpoint behavior |
-| 2 | CSV standard and optional NetCDF dataset tools, splits | L1; ID/units/time validation, missing/duplicate/gap errors, split boundaries, CSV/NC metadata and value equivalence |
+| 2 | CTRL simulation; CSV standard and optional NetCDF dataset tools, splits, and hydrograph | Complete for representative Mekong case; L1 evidence in VR-0316 covers the one-year hourly CTRL source, values/time semantics, CSV/NetCDF equivalence, focused validation, and Figure |
 | 3 | Fortran reader, time selection, channel injection and water accounting; GOSH interface | L1 components then L2 integration; fixed interval and restart/spin-up alignment, external-volume accounting once, zero/negative Q behavior, default-off behavior, Serial/OpenMP, explicit MPI rejection |
 | 4 | Tutorial extension activities and reproducible outputs | L1 per activity; do only the checks needed for each deliverable |
 | 5 | Cross-component tutorial comparison | L2; run four reference experiments, compare CSV/NC, inspect hydrographs and water budgets, then exercise learner Q modification |
@@ -194,8 +194,10 @@ The following are checks required during later work; they do not reopen the conf
 
 Phase 1 map-preprocessing checks are complete for the representative two-point Mekong case: current NetCDF point allocation, both mask modes, required basin-group handling, invalid/out-of-range/duplicate/nested point input handling, combined NetCDF structure, upstream-mask agreement, active-link integrity, and unchanged Base Map. The existing bifprm runtime endpoint behavior and water-budget effects remain untested and belong to later integration work; see VR-0313.
 
-1. Trace the current runoff input-target-time mechanism and align inflow updates at model step boundaries, including restart and spin-up cases.
-2. Confirm NetCDF CF time decoding, fixed-interval checks, file-split handoff, and the model calendar are consistent.
+Phase 2 dataset-preparation checks are complete for the representative Mekong CTRL case: a 2000 spin-up and 2001 target-year run produced 8760 hourly `outflw` means; source interval-end labels were converted to interval-start labels without changing Q; extracted values matched the selected source cells exactly; CSV and NetCDF representations agreed; focused partition-boundary and input-validation tests passed; and the hydrograph Figure was visually reviewed. This does not test a Fortran inflow reader or prove hydrological accuracy; see [VR-0316](../research/records/validation_runs/VR-0316.md).
+
+1. Trace the current runoff input-target-time mechanism and align Fortran inflow updates at model step boundaries, including Restart and spin-up cases. The Phase 2 dataset time labels and generated CTRL source are verified; runtime record selection remains open for Phase 3.
+2. Confirm the Fortran Reader's NetCDF CF time decoding, fixed-interval checks, file-split handoff, and model calendar are consistent. Python dataset preparation and split-boundary behavior are covered by Phase 2; Reader integration is not.
 3. Verify `READ_BIFPARAM` filters links when one endpoint is excluded and confirm effects on discharge, output, and water-budget accounting. A crossing link is intentionally disabled; quantify/document its effect in the tutorial.
 4. Ensure external Q is counted exactly once in global water-supply diagnostics while still entering the river only.
 5. Verify Serial/OpenMP support and provide a clear MPI unsupported condition; no MPI implementation is in this scope.

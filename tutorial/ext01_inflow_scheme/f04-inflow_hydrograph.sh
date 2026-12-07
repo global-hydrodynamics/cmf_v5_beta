@@ -1,0 +1,28 @@
+#!/bin/sh
+set -eu
+
+: "${CMF_V50_ROOT:?CMF_V50_ROOT is not set. Run s00-configure_cama_root.sh first.}"
+. "$CMF_V50_ROOT/tools/cmf_shell_functions.sh"
+
+# Plot the Q series actually prepared as the Tutorial's inflow input, without
+# resampling or smoothing. One panel is created for each row of inflow_points.csv.
+
+SCRIPT_DIR=$(CDPATH= cd "$(dirname "$0")" && pwd -P)
+
+# ----------------------------------------------------------------------
+# User settings
+# ----------------------------------------------------------------------
+PYTHON_CMD="$CMF_V50_ROOT/.venv/bin/python"                         # Python with Matplotlib and NumPy.
+DATASET_DIR="$SCRIPT_DIR/inflow/vientiane_ubon" # Standard CSV inflow dataset.
+POINTS="$DATASET_DIR/inflow_points.csv"       # Defines point order and labels.
+INPUT="$DATASET_DIR/inflow.csv"               # SEQ CSV written by s04.
+OUTPUT="$SCRIPT_DIR/figure/f04-inflow_hydrograph.png" # Tutorial Figure 4.
+# ----------------------------------------------------------------------
+# User settings end here. Figure generation follows.
+# ----------------------------------------------------------------------
+
+cmf_check_init "Plot Tutorial inflow hydrographs"
+cmf_check_step 1 1 "Plot hourly CTRL-derived inflow series"
+"$PYTHON_CMD" "$SCRIPT_DIR/script/f04-inflow_hydrograph.py" \
+    --csv "$INPUT" --points "$POINTS" --output "$OUTPUT"
+cmf_check_success
