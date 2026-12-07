@@ -8,6 +8,7 @@ cases, and requires exact outflw/runoff agreement with the CSV/SEQ case.
 
 from __future__ import annotations
 
+import argparse
 import shutil
 import subprocess
 import sys
@@ -105,7 +106,30 @@ def require_input_rejection(model: Path, root: Path, label: str, data_dir: Path,
     print(f"NC/{label}: rejected with the expected diagnostic")
 
 
+def run_reference_case(model: Path, data_dir: Path, root: Path) -> dict[str, np.ma.MaskedArray]:
+    """Run the CSV/SEQ case with a supplied reference executable."""
+    run_dir = root / "reference_run"
+    run_dir.mkdir(parents=True)
+    shutil.copy2(model, run_dir / "MAIN_cmf")
+    write_namelist(run_dir, data_dir, "CSV", "SEQ")
+    with (run_dir / "console.log").open("w", encoding="utf-8") as log:
+        subprocess.run(["./MAIN_cmf"], cwd=run_dir, stdout=log, stderr=subprocess.STDOUT, check=True)
+    return {
+        variable: read_output(
+            run_dir / f"o_{variable}phase3_csv_seq.nc", variable
+        )
+        for variable in ("outflw", "runoff")
+    }
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--reference-model",
+        type=Path,
+        help="optional pre-change MAIN_cmf executable for direct CSV/SEQ comparison",
+    )
+    args = parser.parse_args()
     points_path = REPO_ROOT / "tutorial" / "ext01_inflow_scheme" / "inflow" / "vientiane_ubon" / "inflow_points.csv"
     source_dir = points_path.parent
     model = REPO_ROOT / "src_main" / "MAIN_cmf"
@@ -121,6 +145,8 @@ def main() -> None:
 
     if not model.is_file():
         raise FileNotFoundError(f"build the model first: {model}")
+    if args.reference_model is not None and not args.reference_model.is_file():
+        raise FileNotFoundError(f"reference model not found: {args.reference_model}")
     with tempfile.TemporaryDirectory(prefix="cmf-upsinf-phase3-") as temporary:
         root = Path(temporary)
         datasets = root / "datasets"
@@ -154,6 +180,15 @@ def main() -> None:
                     elif not np.ma.allequal(baseline_outputs[variable], result):
                         raise AssertionError(f"{fmt}/{partition} {variable} differs from CSV/SEQ")
                 print(f"{fmt}/{partition}: exact outflw/runoff match")
+
+        if args.reference_model is not None:
+            reference_outputs = run_reference_case(
+                args.reference_model, datasets / "CSV_SEQ", root
+            )
+            for variable, reference in reference_outputs.items():
+                if not np.ma.allequal(baseline_outputs[variable], reference):
+                    raise AssertionError(f"current and reference {variable} differ")
+            print("Current/reference CSV/SEQ: exact outflw/runoff match")
 
         for label, message in (
             ("bad_units", "NetCDF inflow units must represent m3/s"),
