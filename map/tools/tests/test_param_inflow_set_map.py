@@ -57,6 +57,9 @@ class InflowMapTests(unittest.TestCase):
         duplicate_cell = [{"id": 1, "ix": 3, "iy": 1}, {"id": 2, "ix": 3, "iy": 1}]
         with self.assertRaisesRegex(ValueError, "multiple inflow points"):
             build_overlay(nextxy, groups, duplicate_cell, "ALL_BASINS")
+        duplicate_id = [{"id": 1, "ix": 3, "iy": 1}, {"id": 1, "ix": 4, "iy": 1}]
+        with self.assertRaisesRegex(ValueError, "unique and positive"):
+            build_overlay(nextxy, groups, duplicate_id, "ALL_BASINS")
         nested = [{"id": 1, "ix": 3, "iy": 1}, {"id": 2, "ix": 4, "iy": 1}]
         with self.assertRaisesRegex(ValueError, "nested point"):
             build_overlay(nextxy, groups, nested, "ALL_BASINS")

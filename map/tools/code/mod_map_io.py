@@ -69,15 +69,21 @@ class Grid:
         return result[0] if records == 1 else result
 
 
-def write_raster(path, values, dtype, grid=None):
-    """Write a map product in the selected format, replacing only its output."""
+def write_raster(path, values, dtype, grid=None, *, global_attributes=None,
+                 variable_attributes=None, coordinate_attributes=None):
+    """Write a map product, optionally adding product-specific NetCDF metadata."""
     path = Path(path)
     if _MAP_FORMAT == 'netcdf' and path.suffix in {'.bin', '.nc'}:
         if path.suffix == '.bin':
             path = _netcdf_path(path)
         if grid is None:
             grid = _output_grid(path)
-        _write_netcdf(path, np.asarray(values), dtype, grid=grid)
+        _write_netcdf(
+            path, np.asarray(values), dtype, grid=grid,
+            global_attributes=global_attributes,
+            variable_attributes=variable_attributes,
+            coordinate_attributes=coordinate_attributes,
+        )
         return path
     if _MAP_FORMAT == 'binary' and _MAP_ROOT is not None and path.suffix == '.bin':
         path = _binary_path(path)
@@ -413,7 +419,8 @@ def _logical_product_name(path):
         return path.as_posix()
 
 
-def _write_netcdf(path, values, dtype, grid):
+def _write_netcdf(path, values, dtype, grid, *, global_attributes=None,
+                  variable_attributes=None, coordinate_attributes=None):
     Dataset = _netcdf_module()
     values = np.asarray(values, dtype=dtype)
     raw_stem = path.stem.rsplit('.', 1)[-1]
@@ -440,6 +447,10 @@ def _write_netcdf(path, values, dtype, grid):
             lat = dataset.createVariable('lat', 'f8', ('lat',))
             lon[:] = float(grid.west) + (np.arange(grid.nx) + .5) * float(grid.size)
             lat[:] = float(grid.north) - (np.arange(grid.ny) + .5) * float(grid.size)
+            for name, attributes in (coordinate_attributes or {}).items():
+                variable = dataset.variables[name]
+                for attribute, value in attributes.items():
+                    variable.setncattr(attribute, value)
             for index, row in enumerate(names):
                 name = row['name']
                 array = records if layered else records[index]
@@ -453,8 +464,12 @@ def _write_netcdf(path, values, dtype, grid):
                         variable.setncattr(attribute, value)
                 if raw_fill:
                     variable.setncattr('missing_value', fill)
+                for attribute, value in (variable_attributes or {}).get(name, {}).items():
+                    variable.setncattr(attribute, value)
                 variable[:] = array
             dataset.setncattr('Conventions', 'CF-1.8')
+            for attribute, value in (global_attributes or {}).items():
+                dataset.setncattr(attribute, value)
         temporary.replace(path)
     finally:
         temporary.unlink(missing_ok=True)

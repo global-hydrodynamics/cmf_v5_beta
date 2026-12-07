@@ -46,7 +46,7 @@ The transferable skill is separating shared Map inputs from scenario overlays an
 
 Still planned: inflow time-series CSV/NetCDF tools, Fortran runtime integration, reproducible simulation and comparison workflows, figures, a learner manual design, and packaging. Exact later step numbers and run periods are intentionally not set here.
 
-The learner's modified-Q dataset and result must be created during the activity and must not be supplied as a completed learner artifact. Reference outputs may be added only after they are generated and reviewed. This outline does not claim any tutorial activity is implemented, executable, or validated.
+The learner's modified-Q dataset and result must be created during the activity and must not be supplied as a completed learner artifact. Reference outputs may be added only after they are generated and reviewed. This design remains an outline for the full activity. Steps 1–2 are implemented and L1-validated for representative Mekong point allocation and Map preprocessing. Later steps are not implemented; the Tutorial-wide simulation and scientific evaluation have not been run. The learner manual and distribution/package validation are also pending.
 
 ## 5. Validation approach
 

@@ -1,6 +1,14 @@
 #!/bin/sh
 set -eu
 
+# This step assigns an external-inflow location to a cell in the selected
+# CaMa-Flood river network. The coordinate lookup reports the model cell,
+# channel/outlet location, and upstream drainage area so you can judge whether
+# the allocation represents the intended river reach. If it does not, inspect
+# nearby cells with the tool's `xy IX IY` mode before recording a cell in
+# inflow_points.csv. This Shell only displays the evidence; it does not create
+# or edit the CSV. Vientiane and Ubon Ratchathani are the example locations.
+
 # CaMa-Flood general setting (check CMF root, import CMF common shell functions)
 PYTHON_CMD="python3"
 : "${CMF_V50_ROOT:?CMF_V50_ROOT is not set. Run s00-configure_cama_root.sh first.}"

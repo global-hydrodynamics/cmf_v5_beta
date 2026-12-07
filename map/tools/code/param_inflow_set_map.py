@@ -5,22 +5,20 @@ from __future__ import annotations
 import argparse
 import csv
 import json
-import os
 from pathlib import Path
 
 import numpy as np
-from netCDF4 import Dataset
 
 try:
     from .analysis_upbasin import upstream_mask
-    from .mod_map_io import Grid, parser
+    from .mod_map_io import Grid, parser, write_raster
 except ImportError:  # Direct execution from map/tool Shell workflows.
     from analysis_upbasin import upstream_mask
-    from mod_map_io import Grid, parser
+    from mod_map_io import Grid, parser, write_raster
 
 
-def read_points(path: Path, grid: Grid, nextxy: np.ndarray) -> list[dict]:
-    """Read positive point IDs and one-based map indices from the point CSV."""
+def read_points(path: Path) -> list[dict]:
+    """Read the point CSV and convert its required ID and index columns."""
     required = {"id", "ix", "iy"}
     with path.open(newline="", encoding="utf-8-sig") as stream:
         reader = csv.DictReader(stream)
@@ -28,24 +26,11 @@ def read_points(path: Path, grid: Grid, nextxy: np.ndarray) -> list[dict]:
         if missing:
             raise ValueError(f"{path}: missing required column(s): {', '.join(sorted(missing))}")
         points = []
-        ids = set()
-        cells = set()
         for line_number, row in enumerate(reader, start=2):
             try:
                 point_id, ix, iy = int(row["id"]), int(row["ix"]), int(row["iy"])
             except (TypeError, ValueError) as error:
                 raise ValueError(f"{path}:{line_number}: id, ix, and iy must be integers") from error
-            if point_id <= 0 or point_id in ids:
-                raise ValueError(f"{path}:{line_number}: point id must be unique and positive: {point_id}")
-            if not (1 <= ix <= grid.nx and 1 <= iy <= grid.ny):
-                raise ValueError(f"{path}:{line_number}: point {point_id} index ({ix}, {iy}) is outside the map")
-            cell = (iy - 1, ix - 1)
-            if cell in cells:
-                raise ValueError(f"{path}:{line_number}: multiple inflow points use map cell ({ix}, {iy})")
-            if np.all(nextxy[:, cell[0], cell[1]] == -9999):
-                raise ValueError(f"{path}:{line_number}: point {point_id} uses an invalid/ocean cell ({ix}, {iy})")
-            ids.add(point_id)
-            cells.add(cell)
             points.append({
                 "id": point_id,
                 "name": (row.get("name") or "").strip(),
@@ -86,7 +71,7 @@ def build_overlay(nextxy: np.ndarray, groups: np.ndarray | None, points: list[di
     point_groups = set()
     labels_by_id = {}
     for point in points:
-        point_id, ix, iy = int(point["id"]), int(point["ix"]), int(point["iy"])
+        point_id, ix, iy = point["id"], point["ix"], point["iy"]
         if point_id <= 0 or point_id in labels_by_id:
             raise ValueError(f"point id must be unique and positive: {point_id}")
         if not (1 <= ix <= nx and 1 <= iy <= ny):
@@ -148,57 +133,45 @@ def build_overlay(nextxy: np.ndarray, groups: np.ndarray | None, points: list[di
 
 def write_overlay(path: Path, nextxy: np.ndarray, mask: np.ndarray, grid: Grid,
                   map_dir: Path, mode: str, basin_file: str, points: list[dict]) -> None:
-    """Write one compressed NetCDF-4 product, replacing only this output."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(path.name + ".tmp")
-    try:
-        with Dataset(temporary, "w", format="NETCDF4") as dataset:
-            dataset.createDimension("lat", grid.ny)
-            dataset.createDimension("lon", grid.nx)
-            longitude = dataset.createVariable("lon", "f8", ("lon",))
-            latitude = dataset.createVariable("lat", "f8", ("lat",))
-            longitude[:] = float(grid.west) + (np.arange(grid.nx) + 0.5) * float(grid.size)
-            latitude[:] = float(grid.north) - (np.arange(grid.ny) + 0.5) * float(grid.size)
-            longitude.standard_name = "longitude"
-            longitude.units = "degrees_east"
-            longitude.axis = "X"
-            latitude.standard_name = "latitude"
-            latitude.units = "degrees_north"
-            latitude.axis = "Y"
-            for name, values, meaning in (
-                ("nextx", nextxy[0], "Downstream x index; positive indices are one-based; negative endpoint codes are inherited from the Base Map."),
-                ("nexty", nextxy[1], "Downstream y index; positive indices are one-based; negative endpoint codes are inherited from the Base Map."),
-            ):
-                variable = dataset.createVariable(
-                    name, "i4", ("lat", "lon"), zlib=True, complevel=3,
-                    shuffle=True, fill_value=np.int32(-9999),
-                )
-                variable[:] = values
-                variable.long_name = meaning
-                variable.units = "1-based grid index"
-                variable.missing_value = np.int32(-9999)
-                variable.special_values = "-9 and -10 endpoint/boundary values are preserved"
-            diagnostic = dataset.createVariable(
-                "upst_mask", "i4", ("lat", "lon"), zlib=True, complevel=3,
-                shuffle=True, fill_value=np.int32(-9999),
-            )
-            diagnostic[:] = mask
-            diagnostic.long_name = "Upstream inflow map-preprocessing mask"
-            diagnostic.units = "1"
-            diagnostic.missing_value = np.int32(-9999)
-            diagnostic.flag_values = np.asarray([-3, -2, 0], dtype=np.int32)
-            diagnostic.flag_meanings = "excluded_other_basin excluded_upstream ordinary_active_cell"
-            diagnostic.positive_value_meaning = "Positive values identify inflow point IDs."
-            dataset.Conventions = "CF-1.8"
-            dataset.title = "CaMa-Flood upstream inflow scenario Map overlay"
-            dataset.base_map = map_dir.name
-            dataset.mask_mode = mode
-            dataset.basin_file = basin_file if mode == "INFLOW_BASINS" else "not used (ALL_BASINS)"
-            dataset.inflow_points = json.dumps(points, ensure_ascii=False, separators=(",", ":"))
-            dataset.bifprm = "Base Map bifprm is unchanged; no inflow-specific bifurcation product is generated."
-        os.replace(temporary, path)
-    finally:
-        temporary.unlink(missing_ok=True)
+    """Prepare inflow metadata and delegate NetCDF creation to the Map writer."""
+    values = np.stack((nextxy[0], nextxy[1], mask), axis=0)
+    global_attributes = {
+        "title": "CaMa-Flood upstream inflow scenario Map overlay",
+        "base_map": map_dir.name,
+        "mask_mode": mode,
+        "basin_file": basin_file if mode == "INFLOW_BASINS" else "not used (ALL_BASINS)",
+        "inflow_points": json.dumps(points, ensure_ascii=False, separators=(",", ":")),
+        "bifprm": "Base Map bifprm is unchanged; no inflow-specific bifurcation product is generated.",
+    }
+    variable_attributes = {
+        "nextx": {
+            "long_name": "Downstream x index; positive indices are one-based; negative endpoint codes are inherited from the Base Map.",
+            "special_values": "-9 and -10 endpoint/boundary values are preserved",
+            "missing_value": np.int32(-9999),
+        },
+        "nexty": {
+            "long_name": "Downstream y index; positive indices are one-based; negative endpoint codes are inherited from the Base Map.",
+            "special_values": "-9 and -10 endpoint/boundary values are preserved",
+            "missing_value": np.int32(-9999),
+        },
+        "upst_mask": {
+            "long_name": "Upstream inflow map-preprocessing mask",
+            "flag_values": np.asarray([-3, -2, 0], dtype=np.int32),
+            "flag_meanings": "excluded_other_basin excluded_upstream ordinary_active_cell",
+            "positive_value_meaning": "Positive values identify inflow point IDs.",
+            "missing_value": np.int32(-9999),
+        },
+    }
+    coordinate_attributes = {
+        "lon": {"standard_name": "longitude", "units": "degrees_east", "axis": "X"},
+        "lat": {"standard_name": "latitude", "units": "degrees_north", "axis": "Y"},
+    }
+    write_raster(
+        path, values, "<i4", grid=grid,
+        global_attributes=global_attributes,
+        variable_attributes=variable_attributes,
+        coordinate_attributes=coordinate_attributes,
+    )
 
 
 def main():
@@ -215,7 +188,7 @@ def main():
     map_dir = args.map_dir.resolve()
     nextxy_path = map_dir / "nextxy.nc"
     nextxy = grid.raster(nextxy_path, "<i4", 2)
-    points = read_points(args.point_csv, grid, nextxy)
+    points = read_points(args.point_csv)
     basin_file = args.basin_file
     groups = grid.raster(map_dir / basin_file, "<i4") if args.mode == "INFLOW_BASINS" else None
     modified, mask, selected_groups = build_overlay(nextxy, groups, points, args.mode)

@@ -141,6 +141,49 @@ class MapVariableNamesTests(unittest.TestCase):
         finally:
             mod_map_io._MAP_FORMAT, mod_map_io._MAP_ROOT = previous
 
+    def test_shared_writer_writes_registered_inflow_overlay_and_metadata(self):
+        root = Path(self.tempdir.name) / "map"
+        root.mkdir()
+        previous = mod_map_io._MAP_FORMAT, mod_map_io._MAP_ROOT, mod_map_io._REGISTRY
+        mod_map_io._MAP_FORMAT, mod_map_io._MAP_ROOT = "netcdf", root
+        mod_map_io._REGISTRY = [
+            {"filename": "nextxy_inflow.nc", "name": "nextx", "record_index": "1",
+             "long_name": "Downstream x", "units": "1-based grid index",
+             "special_values": "endpoint values", "missing_value": "-9999"},
+            {"filename": "nextxy_inflow.nc", "name": "nexty", "record_index": "2",
+             "long_name": "Downstream y", "units": "1-based grid index",
+             "special_values": "endpoint values", "missing_value": "-9999"},
+            {"filename": "nextxy_inflow.nc", "name": "upst_mask", "record_index": "3",
+             "long_name": "Upstream mask", "units": "1", "special_values": "mask codes",
+             "missing_value": "-9999"},
+        ]
+        grid = mod_map_io.Grid(3, 2, 1, np.float32(1), np.float32(0), np.float32(3),
+                               np.float32(0), np.float32(2))
+        values = np.arange(18, dtype="<i4").reshape(3, 2, 3)
+        try:
+            mod_map_io.write_raster(
+                root / "nextxy_inflow.nc", values, "<i4", grid=grid,
+                global_attributes={"mask_mode": "ALL_BASINS"},
+                variable_attributes={"upst_mask": {"flag_values": np.asarray([-3, -2, 0], dtype="i4")}},
+                coordinate_attributes={"lon": {"standard_name": "longitude", "axis": "X"}},
+            )
+            with Dataset(root / "nextxy_inflow.nc") as dataset:
+                self.assertEqual(dataset.dimensions["lat"].size, 2)
+                self.assertEqual(dataset.dimensions["lon"].size, 3)
+                self.assertEqual(dataset.getncattr("mask_mode"), "ALL_BASINS")
+                self.assertEqual(dataset.getncattr("Conventions"), "CF-1.8")
+                self.assertEqual(dataset.variables["lon"].getncattr("standard_name"), "longitude")
+                self.assertEqual(dataset.variables["lon"].getncattr("axis"), "X")
+                for index, name in enumerate(("nextx", "nexty", "upst_mask")):
+                    variable = dataset.variables[name]
+                    self.assertEqual(variable.dtype, np.dtype("int32"))
+                    self.assertEqual(variable.getncattr("_FillValue"), -9999)
+                    self.assertEqual(variable.getncattr("long_name"), ("Downstream x", "Downstream y", "Upstream mask")[index])
+                    np.testing.assert_array_equal(variable[:], values[index])
+                np.testing.assert_array_equal(dataset.variables["upst_mask"].getncattr("flag_values"), [-3, -2, 0])
+        finally:
+            mod_map_io._MAP_FORMAT, mod_map_io._MAP_ROOT, mod_map_io._REGISTRY = previous
+
     def test_map_reader_prefers_exact_product_and_requested_records(self):
         previous = mod_map_io._REGISTRY
         mod_map_io._REGISTRY = [
