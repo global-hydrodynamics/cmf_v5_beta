@@ -188,13 +188,21 @@ def _variable_rows(stem, highres=False):
     if base.startswith('mpireg-'):
         normalized = 'mpireg.nc'
     rows = []
+    exact_rows = []
     for row in _REGISTRY:
         filenames = [item.strip() for item in row.get('filename', '').split(';')]
         is_highres = any('<HIRES>' in item or '<AREA>' in item for item in filenames)
         if is_highres != highres:
             continue
-        if any(item.rsplit('/', 1)[-1].endswith(normalized) for item in filenames):
+        basenames = [item.rsplit('/', 1)[-1] for item in filenames]
+        if normalized in basenames:
+            exact_rows.append(row)
+        elif any(item.endswith(normalized) for item in basenames):
             rows.append(row)
+    # Prefer an exact product basename. Otherwise, basin.nc also matches the
+    # suffix of upbasin.nc and requests an unrelated registered variable.
+    if exact_rows:
+        rows = exact_rows
     if not rows:
         return [{'name': stem, 'record_index': '1'}]
     rows.sort(key=lambda row: int(row.get('record_index') or 1))
@@ -362,7 +370,7 @@ def write_inpmat(path, inpx, inpy, inpa, metadata):
 def _read_netcdf_shape(path, dtype, records, ny, nx):
     Dataset = _netcdf_module()
     highres = (Path(path).parent / 'location.csv').is_file()
-    requested = _variable_definitions(_registry_stem(Path(path).stem), highres=highres)
+    requested = _variable_definitions(_registry_stem(Path(path).stem), highres=highres)[:records]
     requested_names = [name for name, _ in requested]
     target_dtype = np.dtype(dtype)
     with Dataset(path) as dataset:

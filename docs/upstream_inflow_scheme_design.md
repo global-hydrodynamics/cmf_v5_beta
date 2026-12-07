@@ -2,7 +2,7 @@
 
 **Design status:** Phase 0 specifications below were confirmed by the maintainer on 2026-12-08. They define intended behavior; they do not imply implementation or validation.
 
-**Implementation status:** Phase 1 and later are separate tasks. No code, map, forcing, or model execution was changed in Phase 0.
+**Implementation status:** Phase 1 point setup and Map preprocessing are implemented and L1-validated on the Mekong 15-minute Map; see [DT-0265](../research/records/DT-0265.md) and [VR-0313](../research/records/validation_runs/VR-0313.md). Phase 0 itself changed no code, map, forcing, or model execution. Inflow time-series handling, Fortran runtime integration, and simulations remain later phases.
 
 This document preserves the legacy survey, states the confirmed v5 contract, and separates implementation checks from design decisions. The old implementation is historical evidence, not a requirement for binary or script compatibility.
 
@@ -157,7 +157,7 @@ Keep the scheme disabled by default. Support Serial and OpenMP. MPI is out of sc
 
 ## C. Extension Tutorial design outline
 
-Formal directory: `tutorial/ext01_inflow_scheme/`; design document: [`tutorial_design.md`](../tutorial/ext01_inflow_scheme/tutorial_design.md). This is a developer design outline only; implementation, manual, scripts, datasets, and model results do not yet exist.
+Formal directory: `tutorial/ext01_inflow_scheme/`; design document: [`tutorial_design.md`](../tutorial/ext01_inflow_scheme/tutorial_design.md). Phase 0 established a developer design outline, not a learner manual. Phase 1 now provides point inspection, confirmed Mekong point metadata, and a scenario-local Map overlay; later data, runtime, experiment, and learner materials remain unimplemented.
 
 Learning objectives: understand upstream inflow and upstream-area exclusion; allocate inflow points and prepare a scenario-local Map overlay; prepare and use CSV/NetCDF datasets; and assess downstream effects of changing external Q.
 
@@ -192,12 +192,14 @@ Do not demand L3 qualification during exploratory component work. Add high-risk 
 
 The following are checks required during later work; they do not reopen the confirmed contract:
 
+Phase 1 map-preprocessing checks are complete for the representative two-point Mekong case: current NetCDF point allocation, both mask modes, required basin-group handling, invalid/out-of-range/duplicate/nested point input handling, combined NetCDF structure, upstream-mask agreement, active-link integrity, and unchanged Base Map. The existing bifprm runtime endpoint behavior and water-budget effects remain untested and belong to later integration work; see VR-0313.
+
 1. Trace the current runoff input-target-time mechanism and align inflow updates at model step boundaries, including restart and spin-up cases.
 2. Confirm NetCDF CF time decoding, fixed-interval checks, file-split handoff, and the model calendar are consistent.
 3. Verify `READ_BIFPARAM` filters links when one endpoint is excluded and confirm effects on discharge, output, and water-budget accounting. A crossing link is intentionally disabled; quantify/document its effect in the tutorial.
 4. Ensure external Q is counted exactly once in global water-supply diagnostics while still entering the river only.
 5. Verify Serial/OpenMP support and provide a clear MPI unsupported condition; no MPI implementation is in this scope.
 6. Resolve implementation details such as NetCDF strings/dimension order and GOSH filename pattern using current v5 I/O conventions.
-7. Recheck Vientiane/Ubon map indices and upstream areas on the current v5 Mekong map; legacy sample values are not a verified allocation.
+7. Recheck Vientiane/Ubon map indices and upstream areas on the current v5 Mekong Map; completed for the Phase 1 sample in DT-0265/VR-0313. Re-evaluate allocation when a different Base Map or coordinates are selected.
 
 No Phase 0 decision remains blocked. These implementation checks must be recorded as evidence in the phase that performs them. No feature implementation or scientific/runtime validation was done in Phase 0. See [DT-0264](../research/records/DT-0264.md); the original legacy/source survey is retained in [DT-0263](../research/records/DT-0263.md).

@@ -6,6 +6,17 @@ Working-tree updates remain proposals until published. V4 maintenance is separat
 
 ## Current v5 work
 
+### Upstream inflow Phase 1 point setup and Map preprocessing implemented (DT-0265, 2026-12-08; branch-local proposal)
+
+Added Tutorial point-inspection and scenario-map Shell workflows, a reusable
+NetCDF nextxy_inflow.nc producer, and a focused validation on the current
+Mekong Map. The overlay stores nextx, nexty, and diagnostic upst_mask;
+Base Map and bifprm are unchanged. No Fortran runtime, inflow time series, or
+simulation was implemented or run. Remaining bifurcation runtime and water
+accounting checks belong to later integration. See [DT-0265](../research/records/DT-0265.md),
+[VR-0313](../research/records/validation_runs/VR-0313.md), and the
+[Phase 1 design status](upstream_inflow_scheme_design.md).
+
 ### Upstream inflow Phase 0 specification finalized (DT-0264, 2026-12-08; branch-local proposal)
 
 Maintainer-confirmed scientific, fixed-interval time-series, Map/mask,

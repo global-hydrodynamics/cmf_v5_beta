@@ -1,6 +1,6 @@
 # Extension Tutorial — Upstream Inflow Scheme
 
-**Status:** design outline only; no scripts, datasets, manual, or experiment results are implemented.
+**Status:** Phase 0 design confirmed; Phase 1 point setup and Map preprocessing are implemented and L1-validated. Inflow time-series tools, model runtime changes, simulations, learner manual, and packaging are not implemented.
 
 **Scientific/data contract:** [Upstream Inflow Scheme — Confirmed v5 Design](../../docs/upstream_inflow_scheme_design.md).
 
@@ -38,11 +38,13 @@ Use CTRL `outflw` at the selected cells directly as Q for the two inflow cases. 
 5. Compare hydrographs and water budgets, explain differences, and check the CSV/NetCDF equivalence.
 6. Create a learner-owned modified-Q dataset, rerun the inflow case, and compare it with the reference.
 
-The transferable skill is separating shared Map inputs from scenario overlays and preparing a time-consistent external river-flow input. Completion should be observable from the generated overlay/dataset, run metadata, expected model outputs, and comparison artifacts defined in the later activity specifications.
+Steps 1–2 now have executable reference workflows: s01-inflow_point_setup.sh checks the selected Mekong cells using the current NetCDF Base Map, and s02-inflow_map_setup.sh generates the combined scenario overlay from the reviewed inflow_points.csv. The overlay is kept under this Tutorial and does not modify the Base Map. See the Phase 1 work and validation records in [DT-0265](../../research/records/DT-0265.md) and [VR-0313](../../research/records/validation_runs/VR-0313.md).
+
+The transferable skill is separating shared Map inputs from scenario overlays and preparing a time-consistent external river-flow input. Completion of later activities should be observable from generated datasets, run metadata, expected model outputs, and comparison artifacts defined in their specifications.
 
 ## 4. Planned materials and intentionally absent artifacts
 
-Planned at a later stage: Agent Workflow Prompt(s), reproducible processing/visualization Shells, dataset examples, scenario metadata, figures, Survey/Work Reports, and a learner manual design if needed. The exact step numbers, run period, visualization, packaging selection, and commands are intentionally not set here.
+Still planned: inflow time-series CSV/NetCDF tools, Fortran runtime integration, reproducible simulation and comparison workflows, figures, a learner manual design, and packaging. Exact later step numbers and run periods are intentionally not set here.
 
 The learner's modified-Q dataset and result must be created during the activity and must not be supplied as a completed learner artifact. Reference outputs may be added only after they are generated and reviewed. This outline does not claim any tutorial activity is implemented, executable, or validated.
 

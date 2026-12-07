@@ -187,3 +187,24 @@ See [migration status and CLI examples](python_migration_status.md),
 candidates at their tested workloads; see stated limits before use on larger maps.
 Focused checks can be run with
 `python3 map/tools/tests/test_python_parallel.py` from the repository root.
+
+## Upstream-inflow Map overlay
+
+The maintained program `param_inflow_set_map.py` creates a scenario-local
+combined NetCDF overlay from the read-only Base Map `nextxy.nc`, selected
+`bifbsn.nc` basin groups (or `basin.nc`), and point metadata. `INFLOW_BASINS` is
+the default mode; `ALL_BASINS` retains other groups too. Both modes exclude
+each point's upstream cells on the original main-channel `nextxy` network and
+retain the point cell. The output contains `nextx`, `nexty`, and diagnostic
+`upst_mask`; see the registry and [confirmed inflow design](../../docs/upstream_inflow_scheme_design.md#b3-map-preprocessing-and-routing)
+for mask codes and the bifurcation limitation. Example:
+
+```bash
+python3 map/tools/code/param_inflow_set_map.py \
+  tutorial/ext01_inflow_scheme/inflow/vientiane_ubon/inflow_points.csv \
+  tutorial/ext01_inflow_scheme/map/vientiane_ubon/nextxy_inflow.nc \
+  --map-dir map/mekong_15min --mode INFLOW_BASINS --basin-file bifbsn.nc
+```
+
+Existing outputs owned by the tool are replaced; the Base Map and unrelated
+files are preserved.

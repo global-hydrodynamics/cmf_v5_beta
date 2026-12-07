@@ -141,6 +141,24 @@ class MapVariableNamesTests(unittest.TestCase):
         finally:
             mod_map_io._MAP_FORMAT, mod_map_io._MAP_ROOT = previous
 
+    def test_map_reader_prefers_exact_product_and_requested_records(self):
+        previous = mod_map_io._REGISTRY
+        mod_map_io._REGISTRY = [
+            {"filename": "basin.nc", "name": "basin", "record_index": "1"},
+            {"filename": "upbasin.nc", "name": "upbasin", "record_index": "1"},
+            {"filename": "nextxy_inflow.nc", "name": "nextx", "record_index": "1"},
+            {"filename": "nextxy_inflow.nc", "name": "nexty", "record_index": "2"},
+            {"filename": "nextxy_inflow.nc", "name": "upst_mask", "record_index": "3"},
+        ]
+        try:
+            self.assertEqual(mod_map_io._variable_definitions("basin"), [("basin", 1)])
+            self.assertEqual(
+                mod_map_io._variable_definitions("nextxy_inflow")[:2],
+                [("nextx", 1), ("nexty", 2)],
+            )
+        finally:
+            mod_map_io._REGISTRY = previous
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -97,6 +97,21 @@ Dimensions use symbolic names and Fortran array order where verified, such as `N
 
 The column order is intentional. Fields before `usage` are the concise, human-facing inventory; `record_index` and `record_count` appear before `record_layout` for quick scanning. `usage` and the columns to its right are supporting workflow, provenance, and verification notes, and may contain more detail. CSV consumers use column names, so the display order does not define processing order.
 
+### Upstream-inflow Map overlay
+
+The optional scenario product nextxy_inflow.nc is one NetCDF-4 file with
+three separate int32(lat,lon) variables in the logical order nextx, nexty,
+and upst_mask. It uses the selected Base Map's cell-center coordinates and
+dimensions. Positive nextx/nexty indices remain Fortran-style one-based;
+original negative endpoint values are preserved on active cells, while
+excluded cells and invalid cells have both indices set to -9999. upst_mask
+uses -9999 for invalid cells, -3 for other basin groups excluded by
+INFLOW_BASINS, -2 for excluded upstream cells, 0 for ordinary active cells,
+and positive inflow point IDs. The mode, basin product, Base Map name, and
+point metadata are stored in global NetCDF attributes. bifprm is not
+rewritten; bifurcation links crossing an excluded area remain a later
+runtime-validation limitation.
+
 For high-resolution GrADS CTL output, the generator removes a terminal `_hires` from the registry `name` when writing the variable declaration. The suffix can distinguish high-resolution products in the shared registry, while the shorter GrADS variable name is easier to use in plotting commands. The registry value itself is unchanged.
 
 ### Categories and sorting
