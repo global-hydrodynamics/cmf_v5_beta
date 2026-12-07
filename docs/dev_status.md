@@ -12,6 +12,8 @@ Implemented the opt-in CSV/NetCDF inflow reader, four file partitions, fixed-int
 
 The Phase 3 follow-up unified CSV/NetCDF interval selection, removed unused cache state and repeated Q updates, tightened NetCDF units/missing-value checks, and made the runtime validation reproducible with a temporary-data eight-case runner. Exact pre-change/refined `outflw`/`runoff` agreement for CSV/SEQ, equality across CSV/NetCDF × SEQ/YEAR/MON/DAY, and focused invalid-input rejection passed; binary-only and MPI-guard compilation passed. This remains a focused Mekong runtime check, not annual scientific validation. See [DT-0271](../research/records/DT-0271.md), [VR-0319](../research/records/validation_runs/VR-0319.md), and [p04b](../tutorial/ext01_inflow_scheme/p04b-inflow_runtime_refinement.md).
 
+A final localized review corrected a model-time/CF-time basis mismatch in the inflow interval-crossing guard. The NetCDF build, format/partition matrix, exact-end case, in-interval Restart parity, and explicit crossing rejection passed focused L1 checks. Phase 4 remains unstarted. See [DT-0272](../research/records/DT-0272.md), [VR-0320](../research/records/validation_runs/VR-0320.md), and [p04c](../tutorial/ext01_inflow_scheme/p04c-inflow_runtime_boundary_refinement.md).
+
 ### Upstream inflow Phase 2 follow-up: full Base Map routing and dataset convention (DT-0269, 2026-12-08; branch-local proposal)
 
 The representative CTRL now uses the full `map/mekong_15min/nextxy.nc` network;
