@@ -6,6 +6,18 @@ Working-tree updates remain proposals until published. V4 maintenance is separat
 
 ## Current v5 work
 
+### Upstream inflow Phase 2 follow-up: full Base Map routing and dataset convention (DT-0269, 2026-12-08; branch-local proposal)
+
+The representative CTRL now uses the full `map/mekong_15min/nextxy.nc` network;
+the `nextxy_noedge.nc` comparison found 3,113 edge-connected cells masked to
+`-9999`. The run was regenerated from a fresh 2000 spin-up through hourly 2001
+output. CTRL-derived CSV values use one decimal place, generic CSV conversion
+does not impose decimal-place rounding, and NetCDF time uses CF `standard`
+calendar. The refreshed CSV/NetCDF and Figure passed focused verification. See
+[DT-0269](../research/records/DT-0269.md),
+[VR-0317](../research/records/validation_runs/VR-0317.md), and the
+[Phase 2 workflow](../tutorial/ext01_inflow_scheme/p03-inflow_dataset_preparation.md).
+
 ### Upstream inflow Phase 2 CTRL and dataset preparation (DT-0268, 2026-12-08; branch-local proposal)
 
 Ran a Tutorial-local CTRL on the Mekong 15-minute Base Map with a 2000 spin-up and 2001 target year. Generated the 8760-hour point discharge dataset in standard CSV and optional CF NetCDF, plus a hydrograph Figure. Extracted values match source `outflw`; interval labels are documented as interval starts. Phase 2 L1 checks passed. This does not implement or validate the Fortran inflow reader, MASK/INFLOW runs, Restart selection, water-budget integration, or hydrological accuracy. See [DT-0268](../research/records/DT-0268.md), [VR-0316](../research/records/validation_runs/VR-0316.md), and the [confirmed design](upstream_inflow_scheme_design.md).

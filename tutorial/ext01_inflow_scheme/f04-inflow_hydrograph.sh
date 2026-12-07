@@ -12,7 +12,7 @@ SCRIPT_DIR=$(CDPATH= cd "$(dirname "$0")" && pwd -P)
 # ----------------------------------------------------------------------
 # User settings
 # ----------------------------------------------------------------------
-PYTHON_CMD="$CMF_V50_ROOT/.venv/bin/python"                         # Python with Matplotlib and NumPy.
+PYTHON_CMD="python3"                          # Use the activated standard Python environment.
 DATASET_DIR="$SCRIPT_DIR/inflow/vientiane_ubon" # Standard CSV inflow dataset.
 POINTS="$DATASET_DIR/inflow_points.csv"       # Defines point order and labels.
 INPUT="$DATASET_DIR/inflow.csv"               # SEQ CSV written by s04.

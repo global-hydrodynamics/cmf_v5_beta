@@ -13,7 +13,7 @@ SCRIPT_DIR=$(CDPATH= cd "$(dirname "$0")" && pwd -P)
 # ----------------------------------------------------------------------
 # User settings
 # ----------------------------------------------------------------------
-PYTHON_CMD="$CMF_V50_ROOT/.venv/bin/python"                         # Python with NumPy and netCDF4.
+PYTHON_CMD="python3"                          # Use the activated standard Python environment.
 CTRL_DIR="$SCRIPT_DIR/out/CTRL"              # s03 CTRL NetCDF outputs.
 POINTS="$SCRIPT_DIR/inflow/vientiane_ubon/inflow_points.csv" # Phase 1 point IDs and cells.
 DATASET_DIR="$SCRIPT_DIR/inflow/vientiane_ubon" # Shared location for points and Q data.

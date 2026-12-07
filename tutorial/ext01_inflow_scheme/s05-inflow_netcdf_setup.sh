@@ -12,7 +12,7 @@ SCRIPT_DIR=$(CDPATH= cd "$(dirname "$0")" && pwd -P)
 # ----------------------------------------------------------------------
 # User settings
 # ----------------------------------------------------------------------
-PYTHON_CMD="$CMF_V50_ROOT/.venv/bin/python"                         # Python with NumPy and netCDF4.
+PYTHON_CMD="python3"                          # Use the activated standard Python environment.
 POINTS="$SCRIPT_DIR/inflow/vientiane_ubon/inflow_points.csv" # Point metadata shared with CSV.
 DATASET_DIR="$SCRIPT_DIR/inflow/vientiane_ubon" # CSV input and NetCDF output directory.
 START="2001-01-01T00:00"                     # First represented interval start.

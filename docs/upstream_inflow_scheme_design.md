@@ -2,7 +2,7 @@
 
 **Design status:** Phase 0 specifications below were confirmed by the maintainer on 2026-12-08. They define intended behavior; they do not imply implementation or validation.
 
-**Implementation status:** Phases 1 and 2 are implemented and L1-validated for the representative Mekong 15-minute case. Phase 1 point setup and Map preprocessing are recorded in [DT-0265](../research/records/DT-0265.md) and [VR-0313](../research/records/validation_runs/VR-0313.md); Phase 2 CTRL execution and dataset preparation are recorded in [DT-0268](../research/records/DT-0268.md) and [VR-0316](../research/records/validation_runs/VR-0316.md). Phase 2 generated a one-year hourly example dataset from a CTRL run. The Fortran inflow runtime, MASK/INFLOW experiments, water-budget integration, and full Tutorial scientific evaluation remain unimplemented or unvalidated.
+**Implementation status:** Phases 1 and 2 are implemented and L1-validated for the representative Mekong 15-minute case. Phase 1 point setup and Map preprocessing are recorded in [DT-0265](../research/records/DT-0265.md) and [VR-0313](../research/records/validation_runs/VR-0313.md); Phase 2 CTRL execution and dataset preparation are recorded in [DT-0268](../research/records/DT-0268.md) and [VR-0316](../research/records/validation_runs/VR-0316.md). The Phase 2 follow-up selected the full `nextxy.nc` Base Map for CTRL, documented the difference from `nextxy_noedge.nc`, and aligned output precision/calendar handling; see [DT-0269](../research/records/DT-0269.md) and [VR-0317](../research/records/validation_runs/VR-0317.md). Phase 2 provides a one-year hourly example dataset from a CTRL run. The Fortran inflow runtime, MASK/INFLOW experiments, water-budget integration, and full Tutorial scientific evaluation remain unimplemented or unvalidated.
 
 This document preserves the legacy survey, states the confirmed v5 contract, and separates implementation checks from design decisions. The old implementation is historical evidence, not a requirement for binary or script compatibility.
 
@@ -132,6 +132,8 @@ id,name,ix,iy,lat,lon,uparea
 
 The Q table has an initial `time` column and one `Q<ID>` column per point. Map values by ID, not by column order. Values are m³/s and follow B2. No additional required metadata sidecar is introduced.
 
+For the representative CTRL-derived Tutorial dataset, extraction writes CSV Q values to one decimal place (maximum decimal-rounding error 0.05 m³/s). This precision rule is specific to that extracted example; it does not constrain user-created CSV datasets. CSV readers and CSV-to-NetCDF conversion do not apply decimal-place rounding, and a future Fortran reader must consume the supplied values without such rounding. NetCDF represents Q using its declared Float32 type.
+
 ```csv
 time,Q1,Q2
 2000-01-01T00:00,801.07,47.68
@@ -157,7 +159,7 @@ Keep the scheme disabled by default. Support Serial and OpenMP. MPI is out of sc
 
 ## C. Extension Tutorial design outline
 
-Formal directory: `tutorial/ext01_inflow_scheme/`; design document: [`tutorial_design.md`](../tutorial/ext01_inflow_scheme/tutorial_design.md). Phase 0 established a developer design outline, not a learner manual. Phase 1 provides point inspection, confirmed Mekong point metadata, a scenario-local Map overlay, and its diagnostic Figure. Phase 2 provides the CTRL simulation, hourly CSV/optional NetCDF dataset preparation, and a hydrograph Figure for the representative Mekong case. The Fortran runtime, MASK/INFLOW experiments, experiment comparison, and learner materials remain incomplete.
+Formal directory: `tutorial/ext01_inflow_scheme/`; design document: [`tutorial_design.md`](../tutorial/ext01_inflow_scheme/tutorial_design.md). Phase 0 established a developer design outline, not a learner manual. Phase 1 provides point inspection, confirmed Mekong point metadata, a scenario-local Map overlay, and its diagnostic Figure. Phase 2 provides the CTRL simulation on full `nextxy.nc`, hourly CSV/optional NetCDF dataset preparation, and a hydrograph Figure for the representative Mekong case. CTRL extraction writes one decimal place; generic CSV-to-NetCDF conversion does not apply that decimal rounding, and the generated CF time calendar is `standard`. See DT-0269/VR-0317 for the follow-up evidence. The Fortran runtime, MASK/INFLOW experiments, experiment comparison, and learner materials remain incomplete.
 
 Learning objectives: understand upstream inflow and upstream-area exclusion; allocate inflow points and prepare a scenario-local Map overlay; prepare and use CSV/NetCDF datasets; and assess downstream effects of changing external Q.
 
@@ -180,7 +182,7 @@ Overall learning sequence: inspect/allocate points; create the upstream mask and
 |---|---|---|
 | 0 | Confirm specification and document design | Documentation only; complete here |
 | 1 | Point validation/allocation, mask, combined scenario overlay | L1; invalid/duplicate/nested point checks, synthetic routing cases, current Mekong review, Base Map unchanged, bifurcation endpoint behavior |
-| 2 | CTRL simulation; CSV standard and optional NetCDF dataset tools, splits, and hydrograph | Complete for representative Mekong case; L1 evidence in VR-0316 covers the one-year hourly CTRL source, values/time semantics, CSV/NetCDF equivalence, focused validation, and Figure |
+| 2 | CTRL simulation; CSV standard and optional NetCDF dataset tools, splits, and hydrograph | Complete for representative Mekong case; VR-0316 and the DT-0269/VR-0317 follow-up cover full-`nextxy` CTRL, one-year hourly source, one-decimal CTRL CSV precision, standard CF calendar, CSV/NetCDF handoff, focused validation, and Figure |
 | 3 | Fortran reader, time selection, channel injection and water accounting; GOSH interface | L1 components then L2 integration; fixed interval and restart/spin-up alignment, external-volume accounting once, zero/negative Q behavior, default-off behavior, Serial/OpenMP, explicit MPI rejection |
 | 4 | Tutorial extension activities and reproducible outputs | L1 per activity; do only the checks needed for each deliverable |
 | 5 | Cross-component tutorial comparison | L2; run four reference experiments, compare CSV/NC, inspect hydrographs and water budgets, then exercise learner Q modification |
@@ -194,7 +196,7 @@ The following are checks required during later work; they do not reopen the conf
 
 Phase 1 map-preprocessing checks are complete for the representative two-point Mekong case: current NetCDF point allocation, both mask modes, required basin-group handling, invalid/out-of-range/duplicate/nested point input handling, combined NetCDF structure, upstream-mask agreement, active-link integrity, and unchanged Base Map. The existing bifprm runtime endpoint behavior and water-budget effects remain untested and belong to later integration work; see VR-0313.
 
-Phase 2 dataset-preparation checks are complete for the representative Mekong CTRL case: a 2000 spin-up and 2001 target-year run produced 8760 hourly `outflw` means; source interval-end labels were converted to interval-start labels without changing Q; extracted values matched the selected source cells exactly; CSV and NetCDF representations agreed; focused partition-boundary and input-validation tests passed; and the hydrograph Figure was visually reviewed. This does not test a Fortran inflow reader or prove hydrological accuracy; see [VR-0316](../research/records/validation_runs/VR-0316.md).
+Phase 2 dataset-preparation checks are complete for the representative Mekong CTRL case: a 2000 spin-up and 2001 target-year run produced 8760 hourly `outflw` means using the full Base Map `nextxy.nc`. Compared with `nextxy.nc`, `nextxy_noedge.nc` masks 3,113 edge-connected cells as `-9999`. Source interval-end labels are converted to interval-start labels; CTRL extraction rounds Q to 0.1 m³/s, while the generic CSV reader and CSV-to-NetCDF conversion do not impose that decimal rounding. NetCDF uses the model-compatible CF `standard` calendar. Focused tests and the regenerated hydrograph were reviewed; see [VR-0316](../research/records/validation_runs/VR-0316.md) and [VR-0317](../research/records/validation_runs/VR-0317.md). These checks do not test a Fortran inflow reader or prove hydrological accuracy.
 
 1. Trace the current runoff input-target-time mechanism and align Fortran inflow updates at model step boundaries, including Restart and spin-up cases. The Phase 2 dataset time labels and generated CTRL source are verified; runtime record selection remains open for Phase 3.
 2. Confirm the Fortran Reader's NetCDF CF time decoding, fixed-interval checks, file-split handoff, and model calendar are consistent. Python dataset preparation and split-boundary behavior are covered by Phase 2; Reader integration is not.

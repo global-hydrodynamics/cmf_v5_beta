@@ -27,8 +27,9 @@ Partition names are based on interval-start timestamps:
 The optional NetCDF product stores `time`, `time_bounds`, `point_id`, `name`,
 `ix`, `iy`, and available point coordinates/upstream area with `inflow(time,
 point)`. Time uses CF units/calendar and interval-start bounds; `inflow` is
-Float32, `m3/s`, and `time: mean`. NetCDF uses lossless compression. The file
-is self-contained with point metadata. The Fortran Reader's eventual view of
+Float32, `m3/s`, and `time: mean`. CF time uses the `standard` calendar, matching
+the model calendar used by the CTRL example. NetCDF uses lossless compression.
+The file is self-contained with point metadata. The Fortran Reader's eventual view of
 the NetCDF dimensions remains a Phase 3 integration check.
 
 ## Tools
@@ -43,15 +44,21 @@ the NetCDF dimensions remains a Phase 3 integration check.
   partitioned self-contained NetCDF. It supports `SEQ`, `YEAR`, `MON`, and
   `DAY` input/output modes.
 
-Both tools use the repository Python environment (`.venv`) and accept explicit
+The Tutorial CTRL extraction formats its generated CSV Q values to one decimal
+place (maximum rounding error 0.05 m³/s, apart from floating-point representation).
+This is specific to that CTRL output. Generic CSV reading and CSV-to-NetCDF
+conversion do not apply decimal-place rounding; NetCDF values use their declared
+Float32 storage type.
+
+The tools use the active Python environment and accept explicit
 point metadata, input/output directories, half-open period bounds, interval,
 and partition options. For example:
 
 ```bash
-CMF_V50_ROOT="$PWD" bash tutorial/ext01_inflow_scheme/s03-ctrl_simulation.sh
-CMF_V50_ROOT="$PWD" bash tutorial/ext01_inflow_scheme/s04-inflow_csv_setup.sh
-CMF_V50_ROOT="$PWD" bash tutorial/ext01_inflow_scheme/s05-inflow_netcdf_setup.sh
-CMF_V50_ROOT="$PWD" bash tutorial/ext01_inflow_scheme/f04-inflow_hydrograph.sh
+PATH="$PWD/.venv/bin:$PATH" CMF_V50_ROOT="$PWD" bash tutorial/ext01_inflow_scheme/s03-ctrl_simulation.sh
+PATH="$PWD/.venv/bin:$PATH" CMF_V50_ROOT="$PWD" bash tutorial/ext01_inflow_scheme/s04-inflow_csv_setup.sh
+PATH="$PWD/.venv/bin:$PATH" CMF_V50_ROOT="$PWD" bash tutorial/ext01_inflow_scheme/s05-inflow_netcdf_setup.sh
+PATH="$PWD/.venv/bin:$PATH" CMF_V50_ROOT="$PWD" bash tutorial/ext01_inflow_scheme/f04-inflow_hydrograph.sh
 ```
 
 The reproducible Mekong example stores `inflow_points.csv`, `inflow.csv`, and

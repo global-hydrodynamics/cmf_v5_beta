@@ -4,10 +4,14 @@ set -eu
 : "${CMF_V50_ROOT:?CMF_V50_ROOT is not set. Run s00-configure_cama_root.sh first.}"
 . "$CMF_V50_ROOT/tools/cmf_shell_functions.sh"
 
-# Run a base-Map control simulation to create the reference discharge series
-# used by the later inflow dataset. The first year (2000) is spin-up only; the
-# target year (2001) writes hourly outflw. No inflow overlay or inflow dataset is
-# selected here. The annual Restart carries the initialized state into 2001.
+# Run a control simulation on the Mekong Base Map to create the discharge
+# dataset used by later inflow activities. Use the complete `nextxy.nc` network
+# so CTRL, MASK, and INFLOW experiments share the same river connectivity except
+# where the inflow preprocessing intentionally changes it. The 2000 segment is
+# spin-up; its final Restart initializes the 2001 target segment, which writes
+# hourly `outflw`. Upstream inflow remains disabled. Inputs are the existing
+# NetCDF model executable, Base Map, annual `repo-mek_1deg` runoff, and input
+# matrix. Outputs and logs belong only to this Tutorial's ignored `out/CTRL/`.
 
 SCRIPT_DIR=$(CDPATH= cd "$(dirname "$0")" && pwd -P)
 
@@ -31,26 +35,12 @@ INPMAT="$MAPDIR/inpmat_repo-mek_1deg.nc"
 cmf_check_init "Upstream Inflow Tutorial CTRL simulation"
 
 mkdir -p "$RUNDIR"
-if [ ! -x "$EXEC_CMF" ]; then
-    printf '[ERROR] NetCDF-enabled model executable not found: %s\n' "$EXEC_CMF" >&2
-    exit 1
-fi
-for YEAR in "$SPINUP_YEAR" "$TARGET_YEAR"; do
-    if [ ! -f "$RUNOFF_DIR/runoff${YEAR}.nc" ]; then
-        printf '[ERROR] Missing annual runoff file: %s\n' "$RUNOFF_DIR/runoff${YEAR}.nc" >&2
-        exit 1
-    fi
-done
-
-# Remove only files owned by this two-year CTRL workflow, so reruns regenerate them.
-rm -f "$RUNDIR/o_outflw${TARGET_YEAR}.nc" \
-      "$RUNDIR/restart$(printf '%04d010100' "$TARGET_YEAR").nc" \
-      "$RUNDIR/restart$(printf '%04d010100' "$((TARGET_YEAR + 1))").nc" \
-      "$RUNDIR/input_cmf.nam" "$RUNDIR/input_cmf_${SPINUP_YEAR}.nam" \
-      "$RUNDIR/input_cmf_${TARGET_YEAR}.nam" "$RUNDIR/console_${SPINUP_YEAR}.log" \
-      "$RUNDIR/console_${TARGET_YEAR}.log" "$RUNDIR/log_CaMa_${SPINUP_YEAR}.txt" \
-      "$RUNDIR/log_CaMa_${TARGET_YEAR}.txt" "$RUNDIR/run_time_${SPINUP_YEAR}.log" \
-      "$RUNDIR/run_time_${TARGET_YEAR}.log" "$RUNDIR/MAIN_cmf" "$RUNDIR/mapdata.nml"
+# This dedicated run directory is owned by this workflow; clear its outputs so
+# the spin-up Restart is always regenerated with the currently selected Map.
+rm -f "$RUNDIR"/o_outflw*.nc "$RUNDIR"/restart*.nc \
+      "$RUNDIR"/input_cmf*.nam "$RUNDIR"/console_*.log \
+      "$RUNDIR"/log_CaMa*.txt "$RUNDIR"/run_time_*.log \
+      "$RUNDIR"/MAIN_cmf "$RUNDIR"/mapdata.nml "$RUNDIR"/mapdata.txt
 cp "$EXEC_CMF" "$RUNDIR/MAIN_cmf"
 
 YEAR=$SPINUP_YEAR
@@ -63,17 +53,11 @@ while [ "$YEAR" -le "$TARGET_YEAR" ]; do
         IFRQ_OUT=24
     else
         PREVIOUS_RESTART="$RUNDIR/restart$(printf '%04d010100' "$YEAR").nc"
-        if [ ! -f "$PREVIOUS_RESTART" ]; then
-            printf '[ERROR] Missing spin-up Restart: %s\n' "$PREVIOUS_RESTART" >&2
-            exit 1
-        fi
         LRESTART=".TRUE."
         CRESTSTO="$PREVIOUS_RESTART"
         CVARSOUT="outflw"
         IFRQ_OUT=1
     fi
-    RUNOFF_FILE="$RUNOFF_DIR/runoff${YEAR}.nc"
-
     cmf_check_step "$((YEAR - SPINUP_YEAR + 1))" 2 "Run CTRL segment for ${YEAR}"
 
     cat > "$RUNDIR/input_cmf.nam" <<EOF
@@ -111,7 +95,7 @@ EHOUR = 0
 /
 &NMAP
 LMAPCDF = .FALSE.
-CNEXTXY = "$MAPDIR/nextxy_noedge.nc"
+CNEXTXY = "$MAPDIR/nextxy.nc"
 CGRAREA = "$MAPDIR/ctmare.nc"
 CELEVTN = "$MAPDIR/elevtn.nc"
 CNXTDST = "$MAPDIR/nxtdst.nc"
@@ -154,13 +138,8 @@ IFRQ_OUT = $IFRQ_OUT
 /
 EOF
     cp "$RUNDIR/input_cmf.nam" "$RUNDIR/input_cmf_${YEAR}.nam"
-    if (cd "$RUNDIR" && OMP_NUM_THREADS="$OMP_NUM_THREADS" ./MAIN_cmf > "console_${YEAR}.log" 2>&1); then
-        cp "$RUNDIR/log_CaMa.txt" "$RUNDIR/log_CaMa_${YEAR}.txt"
-    else
-        STATUS=$?
-        printf '[ERROR] CTRL year %s failed; see %s/console_%s.log\n' "$YEAR" "$RUNDIR" "$YEAR" >&2
-        exit "$STATUS"
-    fi
+    (cd "$RUNDIR" && OMP_NUM_THREADS="$OMP_NUM_THREADS" ./MAIN_cmf > "console_${YEAR}.log" 2>&1)
+    cp "$RUNDIR/log_CaMa.txt" "$RUNDIR/log_CaMa_${YEAR}.txt"
     YEAR=$NEXT_YEAR
 done
 

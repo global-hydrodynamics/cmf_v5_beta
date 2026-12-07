@@ -157,8 +157,9 @@ def read_csv_partitions(
 def write_csv_partitions(
     directory: Path, points: list[dict], partition: str,
     times: list[datetime], values: np.ndarray,
+    decimal_places: int | None = None,
 ) -> list[Path]:
-    """Write ID-keyed CSV values using the requested file partition convention."""
+    """Write ID-keyed CSV values, optionally using fixed decimal places."""
     directory.mkdir(parents=True, exist_ok=True)
     grouped: dict[Path, list[int]] = {}
     for index, timestamp in enumerate(times):
@@ -169,7 +170,12 @@ def write_csv_partitions(
             writer = csv.writer(stream, lineterminator="\n")
             writer.writerow(fields)
             for index in indices:
-                writer.writerow([format_time(times[index]), *(format(value, ".17g") for value in values[index])])
+                formatted = (
+                    format(value, f".{decimal_places}f") if decimal_places is not None
+                    else format(value, ".17g")
+                    for value in values[index]
+                )
+                writer.writerow([format_time(times[index]), *formatted])
     return list(grouped)
 
 
@@ -193,12 +199,12 @@ def write_netcdf_partitions(
             output.createDimension("bounds", 2)
             time_var = output.createVariable("time", "f8", ("time",))
             bounds = output.createVariable("time_bounds", "f8", ("time", "bounds"), zlib=True, complevel=3, shuffle=True)
-            time_var[:] = date2num(selected_times, units, calendar="proleptic_gregorian")
+            time_var[:] = date2num(selected_times, units, calendar="standard")
             end_times = [value + timedelta(hours=interval_hours) for value in selected_times]
-            bounds[:, 0] = date2num(selected_times, units, calendar="proleptic_gregorian")
-            bounds[:, 1] = date2num(end_times, units, calendar="proleptic_gregorian")
+            bounds[:, 0] = date2num(selected_times, units, calendar="standard")
+            bounds[:, 1] = date2num(end_times, units, calendar="standard")
             time_var.units = units
-            time_var.calendar = "proleptic_gregorian"
+            time_var.calendar = "standard"
             time_var.bounds = "time_bounds"
             time_var.long_name = "beginning of represented inflow interval"
             bounds.units = units

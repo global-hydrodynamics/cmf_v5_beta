@@ -87,7 +87,9 @@ def main() -> None:
     times = [times[index] for index in order]
     values = values[order]
     validate_values(times, values, requested, args.interval_hours)
-    written = write_csv_partitions(args.output_dir, points, args.partition, times, values)
+    written = write_csv_partitions(
+        args.output_dir, points, args.partition, times, values, decimal_places=1,
+    )
     print(f"CTRL input: {args.source_dir} ({args.source_pattern})")
     print(f"Points: {args.points}; interval: {args.interval_hours} h; source end-stamps shifted to starts")
     print(f"Extracted {len(times)} records for {len(points)} points; wrote {len(written)} CSV file(s) under {args.output_dir}")

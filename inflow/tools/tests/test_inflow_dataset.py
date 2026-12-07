@@ -82,7 +82,35 @@ class InflowDatasetTests(unittest.TestCase):
                 decoded = num2date(dataset.variables["time"][:], dataset.variables["time"].units,
                                    calendar=dataset.variables["time"].calendar,
                                    only_use_cftime_datetimes=False)
+                self.assertEqual(dataset.variables["time"].calendar, "standard")
                 self.assertEqual(decoded[0].day, 31)
+
+    def test_extracted_csv_precision_is_one_decimal(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            paths = write_csv_partitions(
+                Path(temporary), self.points, "SEQ", self.times[:2],
+                self.values[:2], decimal_places=1,
+            )
+            with paths[0].open(newline="", encoding="utf-8") as stream:
+                rows = list(csv.reader(stream))
+            self.assertEqual(rows[1], ["2001-12-31T00:00", "0.0", "0.0"])
+            _, rounded = read_csv_partitions(Path(temporary), self.points, "SEQ", self.times[:2])
+            np.testing.assert_array_equal(rounded, np.round(self.values[:2], 1))
+            self.assertLessEqual(float(np.max(np.abs(rounded - self.values[:2]))), 0.05)
+
+    def test_user_csv_precision_is_not_rounded_during_netcdf_conversion(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            values = np.array([[1.23456789, 9.87654321], [2.34567891, 8.76543219]])
+            write_csv_partitions(directory, self.points, "SEQ", self.times[:2], values)
+            _, loaded = read_csv_partitions(directory, self.points, "SEQ", self.times[:2])
+            np.testing.assert_array_equal(loaded, values)
+            files = write_netcdf_partitions(
+                directory / "nc", self.points, "SEQ", self.times[:2], loaded, 1,
+                self.times[0], "precision check",
+            )
+            with Dataset(files[0]) as dataset:
+                np.testing.assert_array_equal(dataset.variables["inflow"][:], values.astype("f4"))
 
     def test_csv_and_netcdf_support_every_partition(self) -> None:
         expected_files = {"SEQ": 1, "YEAR": 2, "MON": 2, "DAY": 2}
