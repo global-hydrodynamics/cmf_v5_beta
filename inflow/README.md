@@ -29,8 +29,7 @@ The optional NetCDF product stores `time`, `time_bounds`, `point_id`, `name`,
 point)`. Time uses CF units/calendar and interval-start bounds; `inflow` is
 Float32, `m3/s`, and `time: mean`. CF time uses the `standard` calendar, matching
 the model calendar used by the CTRL example. NetCDF uses lossless compression.
-The file is self-contained with point metadata. The Fortran Reader's eventual view of
-the NetCDF dimensions remains a Phase 3 integration check.
+The file is self-contained with point metadata. The Phase 3 Fortran Reader supports this schema and resolves discharge values by point ID; NetCDF time and bounds are checked against the model calendar and configured fixed interval.
 
 ## Tools
 
@@ -63,6 +62,20 @@ PATH="$PWD/.venv/bin:$PATH" CMF_V50_ROOT="$PWD" bash tutorial/ext01_inflow_schem
 
 The reproducible Mekong example stores `inflow_points.csv`, `inflow.csv`, and
 `inflow.nc` under `tutorial/ext01_inflow_scheme/inflow/vientiane_ubon/`.
-Its Q series comes from the 2001 hourly CTRL run after a 2000 spin-up. This is
-an example input dataset, not an observed discharge product or proof that the
-full upstream-inflow runtime is implemented.
+Its Q series comes from the 2001 hourly CTRL run after a 2000 spin-up. These CTRL-derived series are example inputs, not observed discharge products. The Fortran runtime is available in `src_main/cmf_ctrl_upsinf_mod.F90`; its focused L1 evidence and limits are recorded in [DT-0270](../research/records/DT-0270.md) and [VR-0318](../research/records/validation_runs/VR-0318.md). Annual MASK/INFLOW comparisons and hydrological validation remain outstanding.
+
+## Fortran runtime interface
+
+Enable the scheme with `LUPSINF=.TRUE.` and provide `&NUPSINF` in the model
+namelist. The default interval is 24 hours; the hourly Tutorial dataset sets
+`IFRQ_INF=1`. For CSV, set `CINFFMT="CSV"`, `CINFREQ="SEQ"`, `CINFDIR`,
+`CINFPOINT`, `CINFPRE="inflow"`, and `CINFSUF=".csv"`. For self-contained
+NetCDF, use `CINFFMT="NC"`, `CINFREQ` as appropriate, and `.nc` suffix; the
+point-table path is unused. `SEQ`, `YEAR`, `MON`, and `DAY` are supported
+with `inflow.csv` / `inflow_YYYY.csv` / `inflow_YYYYMM.csv` /
+`inflow_YYYYMMDD.csv` and corresponding `.nc` files. The current partition
+file is loaded into memory; fixed-interval records are selected using the
+interval-start timestamps and model time. Serial and OpenMP are supported;
+MPI builds reject enabled inflow at runtime. The `runoff` output diagnostic
+includes external supply, while `runoffsub` and the routing-only `DERROR` do
+not. See the confirmed [design specification](../docs/upstream_inflow_scheme_design.md#b6-model-and-gosh-interface).

@@ -15,7 +15,7 @@ SCRIPT_DIR=$(CDPATH= cd "$(dirname "$0")" && pwd -P)
 PYTHON_CMD="python3"                          # Use the activated standard Python environment.
 POINTS="$SCRIPT_DIR/inflow/vientiane_ubon/inflow_points.csv" # Point metadata shared with CSV.
 DATASET_DIR="$SCRIPT_DIR/inflow/vientiane_ubon" # CSV input and NetCDF output directory.
-START="2001-01-01T00:00"                     # First represented interval start.
+START="2000-01-01T00:00"                     # First represented interval start.
 END="2002-01-01T00:00"                       # Exclusive end of the represented period.
 INTERVAL_HOURS=1                              # Fixed mean-discharge interval.
 INPUT_PARTITION="SEQ"                        # Partition used by the input CSV files.

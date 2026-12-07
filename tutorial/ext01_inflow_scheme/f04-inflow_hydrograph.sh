@@ -17,6 +17,8 @@ DATASET_DIR="$SCRIPT_DIR/inflow/vientiane_ubon" # Standard CSV inflow dataset.
 POINTS="$DATASET_DIR/inflow_points.csv"       # Defines point order and labels.
 INPUT="$DATASET_DIR/inflow.csv"               # SEQ CSV written by s04.
 OUTPUT="$SCRIPT_DIR/figure/f04-inflow_hydrograph.png" # Tutorial Figure 4.
+DISPLAY_START="2001-01-01T00:00"            # Keep the learner Figure focused on the target year.
+DISPLAY_END="2002-01-01T00:00"              # Exclusive end of display period.
 # ----------------------------------------------------------------------
 # User settings end here. Figure generation follows.
 # ----------------------------------------------------------------------
@@ -24,5 +26,6 @@ OUTPUT="$SCRIPT_DIR/figure/f04-inflow_hydrograph.png" # Tutorial Figure 4.
 cmf_check_init "Plot Tutorial inflow hydrographs"
 cmf_check_step 1 1 "Plot hourly CTRL-derived inflow series"
 "$PYTHON_CMD" "$SCRIPT_DIR/script/f04-inflow_hydrograph.py" \
-    --csv "$INPUT" --points "$POINTS" --output "$OUTPUT"
+    --csv "$INPUT" --points "$POINTS" --output "$OUTPUT" \
+    --start "$DISPLAY_START" --end "$DISPLAY_END"
 cmf_check_success

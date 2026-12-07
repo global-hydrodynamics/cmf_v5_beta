@@ -8,8 +8,9 @@ set -eu
 # dataset used by later inflow activities. Use the complete `nextxy.nc` network
 # so CTRL, MASK, and INFLOW experiments share the same river connectivity except
 # where the inflow preprocessing intentionally changes it. The 2000 segment is
-# spin-up; its final Restart initializes the 2001 target segment, which writes
-# hourly `outflw`. Upstream inflow remains disabled. Inputs are the existing
+# spin-up and its hourly `outflw` is retained for the matching inflow dataset;
+# its final Restart initializes the 2001 target segment, whose hourly `outflw`
+# is also retained. Upstream inflow remains disabled. Inputs are the existing
 # NetCDF model executable, Base Map, annual `repo-mek_1deg` runoff, and input
 # matrix. Outputs and logs belong only to this Tutorial's ignored `out/CTRL/`.
 
@@ -20,7 +21,7 @@ SCRIPT_DIR=$(CDPATH= cd "$(dirname "$0")" && pwd -P)
 # ----------------------------------------------------------------------
 OMP_NUM_THREADS=4                    # OpenMP threads for the serial-domain sample.
 DT=600                                # Base model timestep [s], matching Tutorial 02.
-SPINUP_YEAR=2000                      # Initialization year; its outflw is not retained.
+SPINUP_YEAR=2000                      # Initialization year; hourly outflw is retained for inflow preparation.
 TARGET_YEAR=2001                      # Full year exported as hourly mean discharge.
 MAPDIR="$CMF_V50_ROOT/map/mekong_15min" # Read-only Base Map; no inflow overlay.
 RUNOFF_DIR="$CMF_V50_ROOT/inp/repo-mek_1deg" # Daily NetCDF runoff input.
@@ -49,8 +50,8 @@ while [ "$YEAR" -le "$TARGET_YEAR" ]; do
     if [ "$YEAR" -eq "$SPINUP_YEAR" ]; then
         LRESTART=".FALSE."
         CRESTSTO="NONE"
-        CVARSOUT=""
-        IFRQ_OUT=24
+        CVARSOUT="outflw"
+        IFRQ_OUT=1
     else
         PREVIOUS_RESTART="$RUNDIR/restart$(printf '%04d010100' "$YEAR").nc"
         LRESTART=".TRUE."
@@ -144,5 +145,5 @@ EOF
 done
 
 cmf_check_success
-printf 'CTRL spin-up: %s; hourly target output: %s/o_outflw%s.nc\n' \
-    "$SPINUP_YEAR" "$RUNDIR" "$TARGET_YEAR"
+printf 'CTRL hourly outputs retained: %s/o_outflw%s.nc and %s/o_outflw%s.nc\n' \
+    "$RUNDIR" "$SPINUP_YEAR" "$RUNDIR" "$TARGET_YEAR"

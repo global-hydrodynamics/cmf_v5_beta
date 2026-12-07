@@ -44,9 +44,17 @@ def main() -> None:
     parser.add_argument("--csv", type=Path, required=True)
     parser.add_argument("--points", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--start", default="2001-01-01T00:00", help="Inclusive display start")
+    parser.add_argument("--end", default="2002-01-01T00:00", help="Exclusive display end")
     args = parser.parse_args()
 
     points, times, values = read_series(args.csv, args.points)
+    start, end = datetime.fromisoformat(args.start), datetime.fromisoformat(args.end)
+    selected = np.asarray([start <= time < end for time in times])
+    if not selected.any():
+        raise ValueError(f"no inflow records in display interval [{start}, {end})")
+    times = [time for time, keep in zip(times, selected) if keep]
+    values = values[selected, :]
     figure, axes = plt.subplots(len(points), 1, figsize=(10, max(4, 2.8 * len(points))), sharex=True, squeeze=False)
     for index, (point, axis) in enumerate(zip(points, axes[:, 0])):
         axis.plot(times, values[:, index], color="#1769aa", linewidth=0.65)

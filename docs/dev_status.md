@@ -6,6 +6,10 @@ Working-tree updates remain proposals until published. V4 maintenance is separat
 
 ## Current v5 work
 
+### Upstream inflow Phase 3 Fortran runtime (DT-0270, 2026-12-08; branch-local proposal)
+
+Implemented the opt-in CSV/NetCDF inflow reader, four file partitions, fixed-interval time selection, restart handling, river injection, and supply/output diagnostics. Focused L1 checks passed for eight format/partition combinations, default-off behavior, Serial/OpenMP, restart continuation, and supply-volume totals. The CTRL-derived Tutorial datasets now cover 2000 spin-up and 2001 target hourly periods. Annual MASK/INFLOW experiments, Phase 5 comparison, and hydrological interpretation remain untested. See [DT-0270](../research/records/DT-0270.md), [VR-0318](../research/records/validation_runs/VR-0318.md), and [p04](../tutorial/ext01_inflow_scheme/p04-inflow_runtime.md).
+
 ### Upstream inflow Phase 2 follow-up: full Base Map routing and dataset convention (DT-0269, 2026-12-08; branch-local proposal)
 
 The representative CTRL now uses the full `map/mekong_15min/nextxy.nc` network;
