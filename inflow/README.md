@@ -36,8 +36,11 @@ The file is self-contained with point metadata. The Phase 3 Fortran Reader suppo
 - [`tools/extract_inflow_csv.py`](tools/extract_inflow_csv.py) samples annual
   CaMa-Flood `outflw` NetCDF at point cells. It checks CF time, units, mean
   semantics, index bounds, fixed coverage, finite values, and nonnegative Q.
-  Source output timestamps denote interval ends; the tool shifts labels back
-  one configured interval without changing Q.
+  Source output timestamps denote interval ends; the tool shifts each label
+  back one configured interval to represent the interval start. CTRL-derived Q
+  values are separately formatted to one decimal place, so this extraction
+  rounds Q (maximum theoretical difference 0.05 m³/s, subject to Float32
+  representation); the timestamp shift itself does not change the value.
 - [`tools/convert_inflow_csv_to_netcdf.py`](tools/convert_inflow_csv_to_netcdf.py)
   validates CSV points/time/value consistency and converts partitioned CSV to
   partitioned self-contained NetCDF. It supports `SEQ`, `YEAR`, `MON`, and

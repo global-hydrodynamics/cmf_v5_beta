@@ -31,6 +31,7 @@ USE CMF_CF_TIME_MOD,          ONLY: cf_time_axis, cf_read_time_axis, cf_calendar
 USE NETCDF
 #endif
 USE, INTRINSIC :: IEEE_ARITHMETIC, ONLY: IEEE_IS_FINITE
+
 IMPLICIT NONE
 PRIVATE
 SAVE
@@ -91,6 +92,7 @@ CONTAINS
 SUBROUTINE CMF_UPSINF_NMLIST
 ! Read and validate the optional inflow namelist.
 USE YOS_CMF_INPUT, ONLY: CSETFILE, NSETFILE
+
 IMPLICIT NONE
 INTEGER(KIND=JPIM) :: IOS
 CHARACTER(LEN=256) :: MESSAGE
@@ -165,7 +167,7 @@ SUBROUTINE CMF_UPSINF_UPDATE
 ! This is a high-frequency hook; it logs only when the active Q record changes.
 IMPLICIT NONE
 INTEGER(KIND=JPIM) :: I,IREC,IDATE,IHHMM,IHOUR,IMIN,INTERVAL_MIN,IOS
-INTEGER(KIND=JPIB) :: NOW_MIN
+INTEGER(KIND=JPIB) :: NOW_MIN,NEXT_MIN
 CHARACTER(LEN=256) :: MESSAGE
 
 !================================================
@@ -181,7 +183,9 @@ IF (IOS/=0) CALL UPSINF_UTIL_ERROR('cannot resolve current inflow time: '//TRIM(
 
 !*** 2. Select the record and validate the selected interval boundary
 IREC=UPSINF_UTIL_SELECT_RECORD(NOW_MIN)
-IF (KMINNEXT>KMIN .AND. KMINNEXT>INF_TIME(IREC)+INT(INTERVAL_MIN,JPIB)) &
+! KMIN is elapsed from YYYY0; compare the step end in the Inflow CF time basis.
+NEXT_MIN=NOW_MIN+INT(KMINNEXT-KMIN,JPIB)
+IF (KMINNEXT>KMIN .AND. NEXT_MIN>INF_TIME(IREC)+INT(INTERVAL_MIN,JPIB)) &
   CALL UPSINF_UTIL_ERROR('a model base timestep crosses an inflow interval boundary; reduce DT or align the start time')
 
 !*** 3. Update receiving cells only when the selected record changes
