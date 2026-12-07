@@ -6,6 +6,32 @@ Working-tree updates remain proposals until published. V4 maintenance is separat
 
 ## Current v5 work
 
+### Upstream inflow Phase 0 specification finalized (DT-0264, 2026-12-08; branch-local proposal)
+
+Maintainer-confirmed scientific, fixed-interval time-series, Map/mask,
+bifurcation, data-format, Serial/OpenMP, and Tutorial design is documented.
+The ext01 Tutorial has a learning/experiment outline only. No feature code,
+map/input data, build, or model run was changed or validated. KG-0042 and
+KG-0043 are formalized; runtime, restart, bifurcation endpoint, water-budget,
+and current-map checks remain implementation evidence requirements, not open
+specification decisions. See [DT-0264](../research/records/DT-0264.md),
+[HI-0017](../research/records/human_interventions/HI-0017.md),
+[VR-0312](../research/records/validation_runs/VR-0312.md), [the confirmed
+design](upstream_inflow_scheme_design.md), and [the Tutorial outline](../tutorial/ext01_inflow_scheme/tutorial_design.md).
+
+### Initial upstream inflow survey and proposal (DT-0263; superseded by Phase 0 specification)
+
+Reviewed the retained CSV-based legacy scheme and current v5 map/runtime
+interfaces, and drafted a design covering scientific/data contracts, isolated
+NetCDF routing overlays, processing interfaces, tutorial experiments, and
+staged validation. No implementation, map/data change, tutorial run, or model
+simulation was performed. Input time/boundary semantics and routing-cut/mask
+behavior remain open maintainer decisions (KG-0042, KG-0043). The existing
+Mekong point-info sample could not run because the active Python lacks NumPy;
+no fresh allocation result is claimed. See [DT-0263](../research/records/DT-0263.md),
+[VR-0311](../research/records/validation_runs/VR-0311.md), and the
+[design proposal](upstream_inflow_scheme_design.md).
+
 ### β02 pre-release documentation review (DT-0250, 2026-11-29; branch-local proposal)
 
 Current user guidance now describes the maintainer-reported β02 operational
