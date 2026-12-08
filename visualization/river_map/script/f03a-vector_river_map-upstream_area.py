@@ -11,7 +11,9 @@ import numpy as np
 from matplotlib.colors import BoundaryNorm, ListedColormap
 from netCDF4 import Dataset
 
-from river_map_common import create_map_axes, read_geometry, read_map_raster, save_panel
+from river_map_common import (
+    create_map_axes, read_geometry, read_map_raster, resolve_map_variables, save_panel,
+)
 
 
 AREA_COLORS = ("#5E88BE", "#4F80BF", "#285A9B", "#103A70")
@@ -41,13 +43,14 @@ def read_network(uparea_path: Path, nextxy_path: Path, lonlat_path: Path,
     expected_shape = uparea.shape
 
     with Dataset(nextxy_path) as data:
-        for name in ("lon", "lat", "nextx", "nexty"):
+        for name in ("lon", "lat"):
             if name not in data.variables:
                 raise ValueError(f"{nextxy_path} is missing required variable {name!r}")
+        resolved = resolve_map_variables(data, nextxy_path.name, ("nextx", "nexty"))
         next_lon = np.asarray(data.variables["lon"][:], dtype=np.float64)
         next_lat = np.asarray(data.variables["lat"][:], dtype=np.float64)
-        nextx_var = data.variables["nextx"]
-        nexty_var = data.variables["nexty"]
+        nextx_var = data.variables[resolved["nextx"]]
+        nexty_var = data.variables[resolved["nexty"]]
         if not (np.issubdtype(nextx_var.dtype, np.integer) and
                 np.issubdtype(nexty_var.dtype, np.integer)):
             raise ValueError(f"{nextxy_path}:nextx/nexty must contain integer indices")
@@ -60,8 +63,9 @@ def read_network(uparea_path: Path, nextxy_path: Path, lonlat_path: Path,
         for name in ("lon", "lat", "outlon", "outlat"):
             if name not in data.variables:
                 raise ValueError(f"{lonlat_path} is missing required variable {name!r}")
-        outlet_lon_var = data.variables["outlon"]
-        outlet_lat_var = data.variables["outlat"]
+        names = resolve_map_variables(data, lonlat_path.name, ("outlon", "outlat"))
+        outlet_lon_var = data.variables[names["outlon"]]
+        outlet_lat_var = data.variables[names["outlat"]]
         outlet_lon_dimensions, outlet_lon_shape = outlet_lon_var.dimensions, outlet_lon_var.shape
         outlet_lat_dimensions, outlet_lat_shape = outlet_lat_var.dimensions, outlet_lat_var.shape
         outlon = np.ma.asarray(outlet_lon_var[:]).filled(np.nan).astype(np.float64)

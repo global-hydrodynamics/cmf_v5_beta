@@ -21,6 +21,7 @@ from river_map_common import (
     read_geometry,
     read_high_resolution_areas,
     read_map_raster,
+    resolve_map_variables,
     save_panel,
 )
 from f04_layout import add_f04_legend, create_f04_layout, format_f04_colorbar
@@ -64,10 +65,10 @@ def read_catchment_mapping(path: Path, location_path: Path, geometry,
         raise ValueError(f"{location_path} grid geometry does not match params.nml")
 
     with Dataset(path) as dataset:
-        if not {"catmxx", "catmyy"}.issubset(dataset.variables):
-            raise ValueError(f"{path} must contain catmxx and catmyy NetCDF variables")
-        catmx = np.ma.asarray(dataset.variables["catmxx"][:]).filled(-999).astype(np.int32)
-        catmy = np.ma.asarray(dataset.variables["catmyy"][:]).filled(-999).astype(np.int32)
+        product = f"{path.parent.name}/{path.name}"
+        resolved = resolve_map_variables(dataset, product, ("catmxx", "catmyy"))
+        catmx = np.ma.asarray(dataset.variables[resolved["catmxx"]][:]).filled(-999).astype(np.int32)
+        catmy = np.ma.asarray(dataset.variables[resolved["catmyy"]][:]).filled(-999).astype(np.int32)
     if catmx.shape != (nyhi, nxhi) or catmy.shape != (nyhi, nxhi):
         raise ValueError(f"{path} assignment grids must have shape {(nyhi, nxhi)}")
 
@@ -231,7 +232,8 @@ def read_outlets(path: Path, network):
         for name in ("lon", "lat", "outlon", "outlat"):
             if name not in source.variables:
                 raise ValueError(f"{path} is missing required variable {name!r}")
-        outlon_var, outlat_var = source.variables["outlon"], source.variables["outlat"]
+        names = resolve_map_variables(source, path.name, ("outlon", "outlat"))
+        outlon_var, outlat_var = source.variables[names["outlon"]], source.variables[names["outlat"]]
         if (outlon_var.dimensions != ("lat", "lon") or
                 outlat_var.dimensions != ("lat", "lon") or
                 outlon_var.shape != network.uparea.shape or

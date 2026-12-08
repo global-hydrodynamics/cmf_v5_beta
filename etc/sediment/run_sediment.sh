@@ -121,10 +121,6 @@ LROSPLIT=".FALSE."                          # .TRUE. for sub-surface runoff
 ###CROFCDF=""     # see (3) set each year        # netCDF runoff file
 ###CVNROF="Runoff"                               # netCDF runoff    variable name
 ###CVNSUB=""                                     # netCDF runoffsub variable name
-###SYEARIN=""     # see (3) set each year        #   netCDF runoff file, start date
-###SMONIN=""      # see (3) set each year
-###SDAYIN=""      # see (3) set each year
-###SHOURIN=""     # see (3) set each year
 
 #============================
 #*** 1f. river map & topography
@@ -306,10 +302,6 @@ do
   COUTTAG=${CSYEAR}                  # output file tag
 
   #CROFCDF="${CROFDIR}/${CROFPRE}${CSYEAR}.nc"  # input netCDF runoff file
-  #SYEARIN=$IYR
-  #SMONIN=1
-  #SDAYIN=1
-  #SHOURIN=0
 
 
 
@@ -444,10 +436,6 @@ DROFUNIT = ${DROFUNIT}                 ! runoff unit conversion
 CROFCDF  = "${CROFCDF}"                ! * netCDF input runoff file name
 CVNROF   = "${CVNROF}"                 ! * netCDF input runoff variable name
 CVNSUB   = "${CVNSUB}"                 ! * netCDF input runoff variable name
-SYEARIN  = ${SYEARIN}                  ! * netCDF input start year
-SMONIN   = ${SMONIN}                   ! * netCDF input start year
-SDAYIN   = ${SDAYIN}                   ! * netCDF input start year
-SHOURIN  = ${SHOURIN}                  ! * netCDF input start year
 /
 EOF
 

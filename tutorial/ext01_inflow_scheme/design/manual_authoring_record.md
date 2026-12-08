@@ -1,0 +1,11 @@
+
+- **Final review and status:** The maintainer approved the User Guide's scientific and educational content through commit `7d8a772e`. The guide and this authoring stage are complete. Tutorial package assembly/distribution validation, a learner-owned modified-Q activity, and additional scientific assessments remain separate future work; no release validation is claimed.
+# Manual authoring record — ext01 Upstream Inflow Scheme
+
+- **Deliverable:** Learner-facing English guide at tutorial/ext01_inflow_scheme/README.md.
+- **Basis:** Approved design/manual_design.md, tutorial_design.md, docs/upstream_inflow_scheme_design.md, inflow/README.md, maintained Shell scripts, reference CSV/NetCDF and Figures, and VR-0321.
+- **Figures:** Four explanatory SVGs are linked from manual_figure/. The existing f02, f04, and f08 result PNGs were copied unchanged from figure/ into sample_figure/. Generation scripts and figure/ outputs were not changed.
+- **Scope:** The initial guide authoring copied approved reference images without changing the source Figures. A later focused refinement aligned the guide and Manual Design with the actual padded CSV examples and added concise interpretation of saved 2001 results. The same refinement added space-padded comma-separated CSV output and input compatibility in the relevant Python readers. No model settings, scientific algorithms, annual results, or Figures were changed or regenerated.
+- **Evidence and limits:** Commands, sample CSV rows, locations, units, timing semantics, outputs, and CSV/NetCDF agreement are described from current files and VR-0321. Reference timestamps are documented without an assumed timezone. The reference experiment does not establish observational skill or detailed water-budget closure.
+- **CSV readability checks:** Reference point and discharge records were reformatted by padding fields only; parsed values and order were checked unchanged. Focused Python tests cover padded and unpadded CSV and all four partition modes. The conversion, f04 reader and Map overlay generator accepted the padded inputs; temporary CSV-to-NetCDF output matched the checked-in reference data. A one-day run of the existing Fortran binary read the padded CSV and wrote output/Restart products in a temporary directory. No annual model run or Figure regeneration was performed.
+

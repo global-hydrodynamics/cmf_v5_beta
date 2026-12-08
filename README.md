@@ -26,7 +26,7 @@ The v5 software effort aims to improve readability and maintainability, make ext
 | --- | --- |
 | β02 operational scope | Maintainer-reported clean-local-environment runs cover maintained `gosh_test/`, Tutorial01, Tutorial02 and current Visualization scripts; Package Additional Data Developer Import completed for 287 files (2,253,205,642 bytes). This is operational evidence, not independent scientific validation or a cross-platform support matrix. |
 | Under development / separate scope | Tutorial11 and Guide01 remain in development. Independently approved model-regression references, broader platform and optional-feature coverage, and formal scientific validation remain separate work. |
-| Retained legacy | Historical v4 model/build/run files are tracked under `legacy/`. Legacy tools also remain in `etc/` and `map/src/`; some are still dependencies of current examples. |
+| Retained legacy | Historical v4 model/build/run files are tracked under `legacy/`; remaining legacy tools are in `etc/` and `map/src/`. Migrated components are archived under [`etc/legacy_migrated/`](etc/legacy_migrated/README.md) and are not current v5 dependencies. |
 | Package preparation | Developer Import, read-only Diff, clean-source extraction and beta distribution-directory assembly are implemented. Data provenance/redistribution review and runtime/scientific validation remain separate; see the [package guide](package/README.md). |
 
 Automated GitHub Actions checks are temporarily disabled pending a small, reproducible v5 regression suite. Existing checks remain available through the [manual validation guide](docs/migration_consistency_audit.md#manual-checks-retained-from-the-retired-workflow).
@@ -83,7 +83,7 @@ cmfpy
 deactivate
 ```
 
-`s02-python_setup.sh` asks before changing the local environment and only diagnoses without an interactive terminal. It creates or reuses `.venv` with the `(cmf50)` prompt. Running `s03-activate_cmf_pyenv.sh` registers `cmfpy` in the detected Bash or Zsh configuration, using the active macOS Bash login file when applicable. Python setup tries `requirements.txt` first, then automatically tries the 2024 compatibility profile if installation or validation fails; fallback uses a clean `.venv` and restores the previous environment if installation or validation fails. See the [Python guide](docs/python_environment.md) for platform limits and external environment use.
+`s02-python_setup.sh` asks before changing the local environment and only diagnoses without an interactive terminal. It tries the standard requirements, then 2024, 2022, and 2020 profiles in clean temporary environments, promoting the first profile that passes installation and validation to `.venv`. An existing `.venv` is preserved until then. The 2024 profile is the official β02 compatibility fallback; 2022 and 2020 remain experimental last-resort attempts. Running `s03-activate_cmf_pyenv.sh` registers `cmfpy` in the detected Bash or Zsh configuration, using the active macOS Bash login file when applicable. See the [Python guide](docs/python_environment.md) for platform limits and external environment use.
 
 The basic experiment uses the tracked `map/mekong_15min/` map, daily Binary forcing in monthly files under `inp/repo-mek_1deg_bin/`, and their matching input matrix. It runs 40 days from 2000-01-01 to 2000-02-10 (end exclusive), without the large additional-data package. Results go to `gosh_test/out/mek01/` (override the project with `PROJ`, or the complete path with `RUNDIR`); reruns replace this sample's known generated outputs. The script must run from `gosh_test/`, as shown above.
 
@@ -131,7 +131,7 @@ Existing v4 packages are separate versioned products; they are not v5 beta relea
 | [docs/](docs/) | Current design, workflow and development-status documents. |
 | [research/](research/) | Evidence-linked development history, decisions and validation records. |
 | [legacy/](legacy/) | Historical v4 `src/`, `gosh/` and `adm/`, moved from the root and retained as references. |
-| [etc/](etc/) | Retained legacy extensions, processing and validation tools; selected current workflows still use them. |
+| [etc/](etc/) | Remaining optional workflows and the [legacy_migrated archive](etc/legacy_migrated/README.md) for replaced v4 components. |
 | [doc/](doc/) | Scientific manuals and historical user/package documentation. |
 
 The root `requirements.txt` defines shared Python dependencies. New v5 model work belongs in `src_main/`; see its [source guide](src_main/README.md). Neither the legacy relocation nor the utility consolidation means all old workflows have been migrated.
@@ -142,7 +142,7 @@ The root `requirements.txt` defines shared Python dependencies. New v5 model wor
 
 The [Visualization Gallery](visualization/README.md) links [river-map examples](visualization/river_map/README.md) and [model-output analysis](visualization/output_analysis/README.md), including discharge, flooded area and flood depth. These projects provide a structure for adding further examples; use their own input and execution instructions rather than assuming every entry point runs from a fresh clone.
 
-Some output-visualization entry points require annual model outputs or other locally generated intermediates; tracked compact samples do not supply every upstream product. Follow each project README for prerequisites. Guide01 and flood-depth visualization use the portable Python package in [`tools/downscale_flddph/`](tools/downscale_flddph/); the Fortran implementation in `etc/downscale_flddph/` remains a legacy reference. Dated implementation snapshots in the [design document](docs/development_and_distribution_design.md) are historical; current beta status is summarized above.
+Some output-visualization entry points require annual model outputs or other locally generated intermediates; tracked compact samples do not supply every upstream product. Follow each project README for prerequisites. Guide01 and flood-depth visualization use the portable Python package in [`tools/downscale_flddph/`](tools/downscale_flddph/); the original Fortran implementation is retained in [`etc/legacy_migrated/downscale_flddph/`](etc/legacy_migrated/downscale_flddph/). Dated implementation snapshots in the [design document](docs/development_and_distribution_design.md) are historical; current beta status is summarized above.
 
 ## Contributing
 
@@ -159,7 +159,7 @@ The v4 manuals remain useful scientific background and records of earlier interf
 | Reservoirs and levees | [Reservoir manual](doc/Manual_ReservoirOperation_v420.docx); [legacy preparation](map/src/src_dam/ReadMe.md); [levee guide](doc/levee.md); [levee manual](doc/LeveeParameter.docx) |
 | Upstream inflow and HPC | [Upstream inflow manual](doc/Mannual_UpstreamInflowScheme.docx); [HPC notes](doc/Note_HighPerformanceComputing.docx); [legacy HPC examples](etc/options_HPC/README.md) |
 | Gauge allocation | [Allocation manual](doc/Manual_AllocateRiverGauges.docx); [attribute-error supplement](doc/Supp_GaugeAttributeError.docx) |
-| Downscaling and observations | [Portable Python downscaling package](tools/downscale_flddph/README.md); [legacy Fortran workflow](etc/downscale_flddph/ReadMe.md); [method notes](doc/Note_Downscaling.docx); [legacy validation examples](etc/validation/ReadMe.md) |
+| Downscaling and observations | [Portable Python downscaling package](tools/downscale_flddph/README.md); [archived Fortran workflow](etc/legacy_migrated/downscale_flddph/ReadMe.md); [method notes](doc/Note_Downscaling.docx); [archived validation examples](etc/legacy_migrated/validation/ReadMe.md); [Tutorial 11 event-specific comparisons](tutorial/tutorial11-event_evaluation/README.md) |
 | Water temperature and ice | [Heatlink diagnostics](src_main/heatlink/README.md); optional v5 configurations require separate validation. |
 | Distribution and history | [Current distribution design](docs/development_and_distribution_design.md); [historical v4 package guide](doc/HowTo_Make_Package.md); [Versions.md](Versions.md); [research records](research/README.md) |
 

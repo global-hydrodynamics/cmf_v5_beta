@@ -16,7 +16,9 @@ from matplotlib.ticker import LogFormatterMathtext, LogLocator
 from netCDF4 import Dataset
 
 from cmf_colormap import get_cmap
-from river_map_common import read_geometry, read_high_resolution_areas, read_map_raster
+from river_map_common import (
+    read_geometry, read_high_resolution_areas, read_map_raster, resolve_map_variables,
+)
 from river_network_common import read_river_network
 from river_network_layout import create_network_axes, save_network_panel
 
@@ -149,7 +151,8 @@ def read_outlets(path: Path, network):
                 raise ValueError(f"{path} is missing variable {name!r}")
         lon = np.asarray(source.variables["lon"][:], dtype=np.float64)
         lat = np.asarray(source.variables["lat"][:], dtype=np.float64)
-        outlon_var, outlat_var = source.variables["outlon"], source.variables["outlat"]
+        names = resolve_map_variables(source, path.name, ("outlon", "outlat"))
+        outlon_var, outlat_var = source.variables[names["outlon"]], source.variables[names["outlat"]]
         outlon = np.ma.asarray(outlon_var[:], dtype=np.float64).filled(np.nan)
         outlat = np.ma.asarray(outlat_var[:], dtype=np.float64).filled(np.nan)
         if (outlon_var.dimensions != ("lat", "lon") or

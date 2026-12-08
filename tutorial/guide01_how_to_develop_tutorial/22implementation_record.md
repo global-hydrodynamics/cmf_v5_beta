@@ -15,7 +15,7 @@ execution, not a final learner manual or scientific validation.
 - Model executable: `out/bin/MAIN_cmf_netcdf`.
 - Python environment: repository `.venv` with NumPy, netCDF4, xarray,
   pandas, Matplotlib, and `cmf_colormap`.
-- Existing downscaler source: `etc/downscale_flddph/src/downscale_flddph_trib.F90`.
+- Existing downscaler source (now archived): `etc/legacy_migrated/downscale_flddph/src/downscale_flddph_trib.F90`.
 
 No shared map, model source, or existing downscaler source was modified.
 

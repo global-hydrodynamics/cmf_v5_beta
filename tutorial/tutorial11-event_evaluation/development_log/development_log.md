@@ -1140,3 +1140,16 @@ No download, map generation, or model simulation was run. The original Step21
 `GRDC_alloc.csv` prerequisite was absent in the retained Map and was generated
 only in the disposable test copy. No scientific content or preserved Step24
 metadata was changed.
+
+
+## 2026-12-03 — Regenerate ERA5-Land hourly runoff after KG-0019 correction
+
+**Purpose:** Replace subdaily products created before the corrected forecast-cycle accumulation conversion.
+
+**Work:** Inspected the Japan hourly sample and Tutorial 11 Rhine dataset, reused all existing Rhine July raw files, acquired the missing June 30 predecessor, and regenerated both hourly products through the maintained Product Shells. Validated source interval differences, full-cycle totals, timestamps, coordinates, masks, units and NetCDF encoding. Updated dataset records, Step 12 metadata and handoff, the current Tutorial summary, and KG-0019 follow-up records.
+
+**Files/data:** Replaced the ten Git-tracked Japan output files. Replaced 31 local Tutorial 11 output files and added the local ignored 2021-06-30 raw input. Raw originals and logs remain ignored; no external package store was changed.
+
+**Results:** Japan: 11 raw daily files support 10 output files/240 hourly labels and nine full cycles; maximum float32 arithmetic residual 9.54e-7 mm. Rhine: 32 raw files support 31 output files/744 labels and 30 full cycles; maximum residual 4.77e-7 mm. Both datasets show large corrections at 00 UTC; details and comparison counts are in DT-0259/VR-0307 and the dataset README. Small negative float32 residuals were preserved.
+
+**Limitations:** Original Japan raw source was unavailable, so a source-vintage contribution to its old/new differences cannot be isolated. No Input Matrix, CaMa-Flood simulation, downstream analysis, figure regeneration, or publication review was performed. Existing Step 14 and later products still use the old Rhine forcing.

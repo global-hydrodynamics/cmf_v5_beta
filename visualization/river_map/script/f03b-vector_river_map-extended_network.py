@@ -18,6 +18,7 @@ from river_map_common import (
     read_geometry,
     read_high_resolution_areas,
     read_map_raster,
+    resolve_map_variables,
     save_panel,
 )
 from river_network_common import read_river_network
@@ -33,18 +34,20 @@ def read_bifurcations(path: Path, outlon: np.ndarray, outlat: np.ndarray):
     """Resolve bifprm endpoint indices to valid geographic outlet coordinates."""
     required = ("ix", "iy", "jx", "jy", "riv_width", "end_lon", "end_lat")
     with Dataset(path) as source:
-        for name in required:
-            if name not in source.variables:
-                raise ValueError(f"{path} is missing required variable {name!r}")
+        optional = ("ovl_width",)
+        from map_variable_names import normalize_variable_name
+        present = {normalize_variable_name(name) for name in source.variables}
+        requested = required + tuple(name for name in optional if normalize_variable_name(name) in present)
+        resolved = resolve_map_variables(source, path.name, requested)
 
         endpoints = {}
         for name in ("ix", "iy", "jx", "jy"):
-            variable = source.variables[name]
+            variable = source.variables[resolved[name]]
             if variable.dimensions != ("path",) or not np.issubdtype(variable.dtype, np.integer):
                 raise ValueError(f"{path}:{name} must be an integer path variable")
             endpoints[name] = np.asarray(variable[:], dtype=np.int64)
 
-        river_width_variable = source.variables["riv_width"]
+        river_width_variable = source.variables[resolved["riv_width"]]
         if (river_width_variable.dimensions != ("path",) or
                 getattr(river_width_variable, "units", "") != "m"):
             raise ValueError(f"{path}:riv_width must have (path) dimensions and units m")
@@ -52,8 +55,8 @@ def read_bifurcations(path: Path, outlon: np.ndarray, outlat: np.ndarray):
         if river_width.shape != (len(endpoints["ix"]),):
             raise ValueError(f"{path}:riv_width dimensions do not match bifurcation paths")
         widths = river_width[np.newaxis, :]
-        if "ovl_width" in source.variables:
-            overland_variable = source.variables["ovl_width"]
+        if "ovl_width" in resolved:
+            overland_variable = source.variables[resolved["ovl_width"]]
             if (overland_variable.dimensions != ("layer", "path") or
                     getattr(overland_variable, "units", "") != "m"):
                 raise ValueError(f"{path}:ovl_width must have (layer, path) dimensions and units m")
@@ -66,8 +69,8 @@ def read_bifurcations(path: Path, outlon: np.ndarray, outlat: np.ndarray):
         elif "layer" in source.dimensions:
             raise ValueError(f"{path}:layer dimension requires ovl_width")
 
-        end_lon = np.ma.asarray(source.variables["end_lon"][:]).filled(np.nan)
-        end_lat = np.ma.asarray(source.variables["end_lat"][:]).filled(np.nan)
+        end_lon = np.ma.asarray(source.variables[resolved["end_lon"]][:]).filled(np.nan)
+        end_lat = np.ma.asarray(source.variables[resolved["end_lat"]][:]).filled(np.nan)
 
     nx = outlon.shape[1]
     ny = outlon.shape[0]
@@ -134,8 +137,10 @@ def read_catchment_mapping(path: Path, location_path: Path, geometry,
                             (map_west, map_east, map_south, map_north))):
         raise ValueError(f"{location_path} has inconsistent 1-minute grid geometry")
     with Dataset(path) as source:
-        catmx = np.ma.asarray(source.variables["catmxx"][:]).filled(-999).astype(np.int32)
-        catmy = np.ma.asarray(source.variables["catmyy"][:]).filled(-999).astype(np.int32)
+        names = resolve_map_variables(source, path.parent.name + "/" + path.name,
+                                      ("catmxx", "catmyy"))
+        catmx = np.ma.asarray(source.variables[names["catmxx"]][:]).filled(-999).astype(np.int32)
+        catmy = np.ma.asarray(source.variables[names["catmyy"]][:]).filled(-999).astype(np.int32)
     if catmx.shape != (nyhi, nxhi) or catmy.shape != (nyhi, nxhi):
         raise ValueError(f"{path} assignment grids must have shape {(nyhi, nxhi)}")
 
@@ -209,7 +214,8 @@ def read_inputs(args):
         for name in ("lon", "lat", "outlon", "outlat"):
             if name not in source.variables:
                 raise ValueError(f"{args.lonlat} is missing required variable {name!r}")
-        outlon_var, outlat_var = source.variables["outlon"], source.variables["outlat"]
+        names = resolve_map_variables(source, Path(args.lonlat).name, ("outlon", "outlat"))
+        outlon_var, outlat_var = source.variables[names["outlon"]], source.variables[names["outlat"]]
         if (outlon_var.dimensions != ("lat", "lon") or
                 outlat_var.dimensions != ("lat", "lon") or
                 outlon_var.shape != network.uparea.shape or

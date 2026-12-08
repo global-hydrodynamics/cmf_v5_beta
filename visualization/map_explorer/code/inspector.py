@@ -5,12 +5,13 @@ from __future__ import annotations
 from collections import deque
 from functools import cached_property
 from html import escape
+from pathlib import Path
 
 import numpy as np
 import panel as pn
 from netCDF4 import Dataset
 
-from map_reader import Source, canonical_units
+from map_reader import Source, canonical_units, resolve_netcdf_variables
 
 
 class UpstreamIndex:
@@ -82,17 +83,23 @@ class InspectorProducts:
             try:
                 if path.suffix == ".nc":
                     with Dataset(path) as ds:
-                        self._profile_layout(ds)
+                        _, variable_name = self._profile_layout(ds, path)
                 elif path.stat().st_size != g.nx * g.ny * g.layers * 4:
                     raise ValueError("wrong Float32 NX*NY*NLFP record size")
-                self.profile_source = Source(path, path.suffix == ".nc", ("fldhgt",))
+                else:
+                    variable_name = "fldhgt"
+                self.profile_source = Source(path, path.suffix == ".nc", ("fldhgt",), (variable_name,))
                 break
             except (OSError, KeyError, ValueError) as exc:
                 self.messages.append(f"fldhgt skipped {path.name}: {exc}")
 
-    def _profile_layout(self, ds):
+    def _profile_layout(self, ds, path):
         axes = self.reader._nc_layout(ds)
-        var = ds.variables["fldhgt"]
+        product = Path(path).resolve().relative_to(self.reader.path).as_posix()
+        variable_name = resolve_netcdf_variables(
+            ds.variables.keys(), product, ("fldhgt",), log=self.messages.append
+        )["fldhgt"]
+        var = ds.variables[variable_name]
         spatial = [a[0] for a in axes]
         if var.ndim != 3 or set(var.dimensions) != {"layer", *spatial}:
             raise ValueError("fldhgt requires layer and the native latitude/longitude dimensions")
@@ -108,7 +115,7 @@ class InspectorProducts:
                 np.ma.asarray(layer[:]).filled(-9999), np.arange(1, self.reader.geometry.layers + 1)
             ):
                 raise ValueError("layer coordinates must preserve native 1..NLFP order")
-        return axes
+        return axes, variable_name
 
     def profile(self, row, col):
         source = self.profile_source
@@ -116,10 +123,10 @@ class InspectorProducts:
             return None
         if source.netcdf:
             with Dataset(source.path) as ds:
-                axes = self._profile_layout(ds)
+                axes, variable_name = self._profile_layout(ds, source.path)
                 x = self.reader.geometry.nx - 1 - col if axes[0][1] else col
                 y = self.reader.geometry.ny - 1 - row if axes[1][1] else row
-                var = ds.variables["fldhgt"]
+                var = ds.variables[variable_name]
                 values = np.ma.asarray(
                     var[
                         tuple(

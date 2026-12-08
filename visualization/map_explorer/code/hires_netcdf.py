@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 from netCDF4 import Dataset
 
-from map_reader import canonical_units
+from map_reader import canonical_units, resolve_netcdf_variables
 
 
 @dataclass(frozen=True)
@@ -47,12 +47,13 @@ class NetCDFSource:
                     raise ValueError(f"{path.name}: {key} disagrees with native location.csv pixel centers")
                 axes.append((var.dimensions[0], reverse))
             if name == "catmxy":
-                names = next((pair for pair in (("catmxx", "catmyy"), ("catmx", "catmy"))
-                              if all(k in ds.variables for k in pair)), None)
-                if names is None:
-                    raise ValueError(f"{path.name}: missing paired catmxx/catmyy (or catmx/catmy)")
+                standard_names = ("catmxx", "catmyy")
             else:
-                names = (name,)
+                standard_names = (name,)
+            product = f"{path.parent.name}/{path.name}"
+            resolved = resolve_netcdf_variables(ds.variables.keys(), product, standard_names,
+                                                log=print)
+            names = tuple(resolved[key] for key in standard_names)
             dtype = np.dtype("i2" if name == "catmxy" else "i1" if name in ("visual", "catmz100") else "f4")
             factor = 1.0
             missing = []

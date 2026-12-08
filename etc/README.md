@@ -4,7 +4,7 @@
 specialized workflows for preparing data, analyzing results, validation,
 visualization, and particular computing environments.
 
-These components are retained legacy workflows, not generally validated v5 entry points. Guide01 and flood-depth visualization still compile the existing downscaler source directly; do not remove it. Old model/build paths in component recipes require separate adaptation before running them against v5.
+Some components below are remaining optional workflows, while replaced v4 components are archived under [`legacy_migrated/`](legacy_migrated/README.md). Archived code is retained for implementation and scientific-method reference, comparison across versions, future scientific or technical investigation, and preservation of refactoring history. It is not the standard v5 implementation. Use the mapped v5 workflows for current work. Additional scientific validation or user-facing guidance may remain future work even when feature migration is complete.
 Their roles and requirements differ; the directory is not a single installation
 or execution workflow.
 
@@ -12,7 +12,7 @@ or execution workflow.
 
 | Directory | Purpose | Documentation or entry point |
 | --- | --- | --- |
-| `downscale_flddph/` | Postprocessing: downscales simulated flood depth and flood duration using higher-resolution map layers. | [Guide](downscale_flddph/ReadMe.md) |
+| `legacy_migrated/downscale_flddph/` | Archived v4 flood-depth/duration implementation and workflow. The v5 package is maintained separately. | [Archive note](legacy_migrated/README.md#flood-depth-and-duration-downscaling); [v5 Python package](../tools/downscale_flddph/README.md) |
 | `levee_params/` | Preprocessing and specialized runs: prepares levee parameters, estimates heights through simulation cycles, and supports levee simulations and downscaling. | [Levee preparation guide](../doc/levee.md) |
 | `n-year_flood_depth/` | Postprocessing: fits distributions to annual maxima and estimates flood depth for selected return periods, with downscaling and plotting. | [Main workflow](n-year_flood_depth/script/main.sh); [user guideline](../doc/CaMa-Flood_Guideline.md#44-flood-hazard-map) |
 | `legacy_migrated/old_levee/` | Historical levee-parameter, simulation, analysis, and downscaling examples. Check their parameter conventions against the model version before reuse. | [Parameter example](legacy_migrated/old_levee/x01-levee_param_simple.sh); [simulation example](legacy_migrated/old_levee/s01-simulation_sample_param.sh) |
@@ -23,8 +23,8 @@ or execution workflow.
 | `sediment/` | Model-extension example: runs the sediment-transport configuration using the separate executable built under `src/sediment/`. | [Run script](sediment/run_sediment.sh) |
 | `storage_to_floodstage/` | Postprocessing: diagnoses river and floodplain depths, flooded area, and related fields from saved total water storage and map parameters, with a levee option. | [Conversion script](storage_to_floodstage/s01-conv_storge2fldstg.sh) |
 | `traser_v422_test/` | Tracer-extension example and Japanese notes for v4.22. Review this version-specific configuration before adapting it to another model version. | [Run script](traser_v422_test/trace.sh); [notes (Word)](traser_v422_test/CaMaトレーサーv422メモ.docx) |
-| `upstream_inflow/` | Preprocessing and specialized runs: masks upstream catchments, prepares inflow time series, and demonstrates prescribed upstream inflow. | [Manual (Word)](../doc/Mannual_UpstreamInflowScheme.docx); [run example](upstream_inflow/g02-upst_inflow.sh) |
-| `validation/` | Validation: compares discharge, water-surface elevation, and flood-water extent outputs with observation data. | [Guide](validation/ReadMe.md) |
+| `legacy_migrated/upstream_inflow/` | Archived v4 inflow preprocessing and simulation examples. The v5 runtime, data tools, and Extension Tutorial are maintained separately. | [Archive note](legacy_migrated/README.md#upstream-inflow); [v5 design](../docs/upstream_inflow_scheme_design.md); [Extension Tutorial](../tutorial/ext01_inflow_scheme/tutorial_design.md) |
+| `legacy_migrated/validation/` | Archived v4 discharge, WSE, and flood-extent comparison scripts. v5 examples are event-specific workflows, not a general-purpose replacement package. | [Archive note](legacy_migrated/README.md#observation-based-validation); [Tutorial 11](../tutorial/tutorial11-event_evaluation/README.md) |
 
 The links identify existing guides or representative entry points. Read the
 selected component's files before choosing which steps to run.

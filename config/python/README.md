@@ -2,19 +2,24 @@
 
 These files record historical **direct-dependency profiles** for compatibility experiments with current CaMa-Flood v5 Python code. They do not recreate historical model versions, and they are not the standard installation requirements. The standard entry point remains the repository-root `requirements.txt`.
 
-The root `s02-python_setup.sh` tries standard requirements first and uses the
-2024 profile as one automatic compatibility fallback after installation or
-validation failure. The fallback is installed into a clean `.venv`; the
-previous environment is restored if the new profile does not validate. This
-2024 profile is the only historical profile selected automatically by setup.
-Both 2022 and 2020 are experimental and must be installed manually into
-disposable environments; neither adds to the official β02 support matrix.
+The root `s02-python_setup.sh` tries profiles in this order: standard, 2024,
+2022, then 2020. Each profile is installed and validated in a fresh temporary
+virtual environment. The first profile that passes becomes `.venv`; failed
+attempts are discarded, and an existing `.venv` is preserved until a
+replacement passes validation. Each attempt uses the Python interpreter
+selected at setup start; profiles do not select or install another Python
+version.
+
+The **2024 profile is the official β02 compatibility fallback**. The 2022 and
+2020 profiles remain **experimental compatibility attempts**: setup tries them
+only if newer profiles fail, but a successful local install does not expand
+the official β02 support matrix or guarantee support on other platforms.
 
 | File | Cutoff | Target interpreter | Notes |
 |---|---|---|---|
 | `requirements_2024.txt` | 2024-12-31 | CPython 3.12 | **Official β02 fallback profile.** Includes NumPy 1.26 and versions released by the cutoff. Tested on macOS arm64; not a guarantee for every OS/CPU. |
-| `requirements_2022.txt` | 2022-12-31 | CPython 3.10 | **Experimental.** Exact direct pins passed the scoped Cloud Docker checks on Debian 11 / Linux amd64. Rasterio 1.3.4 has no PyPI macOS arm64 wheel, so the profile is not verified for Apple Silicon. Historical Panel/Bokeh do not meet current Explorer bounds. |
-| `requirements_2020.txt` | 2020-12-31 | CPython 3.8 | **Experimental.** Exact direct pins passed scoped Cloud Docker checks on Debian 10 / Linux amd64, with the PyYAML procedure below. The profile does not support the current Explorer or COG creation. |
+| `requirements_2022.txt` | 2022-12-31 | CPython 3.10 | **Experimental automatic last-resort attempt.** Exact direct pins passed the scoped Cloud Docker checks on Debian 11 / Linux amd64. Rasterio 1.3.4 has no PyPI macOS arm64 wheel, so the profile is not verified for Apple Silicon. Historical Panel/Bokeh do not meet current Explorer bounds. |
+| `requirements_2020.txt` | 2020-12-31 | CPython 3.8 | **Experimental automatic last-resort attempt.** Exact direct pins passed scoped Cloud Docker checks on Debian 10 / Linux amd64, with the PyYAML procedure below. The root setup currently selects Python 3.10 or newer, so its 2020 attempt does not recreate the tested Python 3.8 environment. The profile does not support the current Explorer or COG creation. |
 
 ## Reproducibility and use
 
@@ -29,8 +34,9 @@ The pins constrain direct dependencies, not every transitive package; these
 files are **not lock files** and may resolve different indirect versions over
 time. Cloud's exact tested environment snapshots and limitations are recorded
 in [`python_legacy_compatibility_handoff.md`](../../docs/python_legacy_compatibility_handoff.md)
-and [`python_dependency_audit.md`](../../docs/python_dependency_audit.md). Do
-not install historical profiles into the repository `.venv`.
+and [`python_dependency_audit.md`](../../docs/python_dependency_audit.md). For
+manual historical experiments, continue to use a separate disposable
+environment rather than the repository `.venv`.
 
 The 2022 and 2020 experiments verified selected core I/O, map/runoff paths,
 dependency consistency, and static CMF palette behavior only. They do not
@@ -61,9 +67,11 @@ python -m pip install 'importlib-resources==4.1.1'
 ```
 
 This backport is not in either historical requirements file. It does not make
-normal `cmf_colormap` package installation supported on Python 3.8. Neither
-historical profile is selected by `s02-python_setup.sh`; the automatic
-fallback remains 2024.
+normal `cmf_colormap` package installation supported on Python 3.8. The 2022
+and 2020 profiles are attempted automatically only after standard and 2024
+fail. The 2020 PyYAML procedure remains documented for reproducing its tested
+CPython 3.8 environment; the root setup, which currently requires Python 3.10
+or newer, does not apply that procedure.
 
 ## Validation status (2026-11-27)
 

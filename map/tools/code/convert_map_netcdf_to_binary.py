@@ -46,10 +46,23 @@ def convert(map_dir: Path, source: Path, output: Path, registry: Path,
     try:
         with os.fdopen(descriptor, 'wb') as stream, netCDF4.Dataset(source) as dataset:
             dtype = np.dtype(rows[0]['dtype']).newbyteorder('<')
+            try:
+                from .map_variable_names import resolve_netcdf_variables
+            except ImportError:
+                from map_variable_names import resolve_netcdf_variables
+            standard_names = [row['_individual_name'] for row in rows]
+            try:
+                product = source.resolve().relative_to(map_dir.resolve()).as_posix()
+            except ValueError:
+                product = source.name
+            resolved_names = resolve_netcdf_variables(
+                dataset.variables.keys(), product, standard_names, registry, log=print
+            )
             for row in rows:
-                variable_name = source_variable or row['_individual_name']
+                standard_name = row['_individual_name']
+                variable_name = source_variable or resolved_names[standard_name]
                 if variable_name not in dataset.variables:
-                    raise ValueError(f'{source}: missing registered variable {variable_name}')
+                    raise ValueError(f'{source}: missing registered variable {standard_name!r} (resolved as {variable_name!r})')
                 variable = dataset.variables[variable_name]
                 variable.set_auto_maskandscale(False)
                 if variable.shape != expected_shape:

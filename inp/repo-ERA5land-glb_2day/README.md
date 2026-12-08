@@ -27,15 +27,17 @@ Normally the model reads this converted file, not
 
 This task inspected the existing file's header, coordinates and time axis;
 it did not generate data, compare runoff values, or test model ingestion.
-[KG-0019](../../research/records/knowledge_gaps/KG-0019.md) remains unresolved:
-physical attribution of 00 UTC accumulations and period boundaries is not
-established by format compatibility. Matching input-matrix/model integration
-must be checked separately.
+[KG-0019](../../research/records/knowledge_gaps/KG-0019.md) records the resolved
+ERA5-Land accumulation-cycle conversion. The retained `TSTEP=24` sample is not
+changed by the subdaily fix: each 00 UTC value remains the preceding 24-hour
+amount. This header inspection still does not validate the sample values or
+model ingestion.
 
 Source: ECMWF / Copernicus Climate Change Service (C3S),
 [ERA5-Land hourly data, DOI:10.24381/cds.e2161bac](https://doi.org/10.24381/cds.e2161bac).
 Conversion differences accumulated metres into timestep millimetres and
-reorganizes dimensions/metadata; scientific time attribution is unchanged.
+reorganizes dimensions/metadata; for subdaily conversion it follows the
+ERA5-Land cycle reset at 00 UTC. This retained daily sample was not regenerated.
 The [Japan sample's source-terms record](../repo-ERA5land-jpn_hourly/README.md#source-redistribution-and-git-policy)
 records the catalogue's CC-BY-4.0 designation. Before publishing these particular
 files, review applicable download-time terms/notices and retain attribution,

@@ -17,31 +17,31 @@ From the repository root, run the interactive setup:
 cmfpy
 ```
 
-The script creates or reuses `.venv`, tries `requirements.txt` first, and
-installs the bundled `cmf_colormap` package in the same pip resolution. It
-validates the installed dependencies and required imports. If installation or
-validation fails, it makes one automatic attempt with
-`config/python/requirements_2024.txt`; the selected profile and Python version
-are reported on success. Rasterio is installed from a compatible wheel rather
-than built from source. The script does not install packages into system
-Python. It asks before making changes. Without an interactive terminal it only
-diagnoses the setup and exits; rerun it from a terminal to create or update
-`.venv`.
+The script tries `requirements.txt`, then the 2024, 2022, and 2020 profiles in
+that order. Every attempt uses a fresh temporary virtual environment and
+installs the bundled `cmf_colormap` package in the same pip resolution. Setup
+checks the pip
+command's exit status, then validates dependency consistency and required
+imports. A failed attempt is discarded; setup stops at the first profile that
+installs and validates successfully. The selected profile and Python version
+are reported. Rasterio is installed from a compatible wheel rather than built
+from source. The script does not install packages into system Python. It asks
+before making changes. Without an interactive terminal it only diagnoses the
+setup and exits; rerun it from a terminal to create or update `.venv`.
 
-The 2024 profile can improve compatibility with older supported Python
-environments, but does not guarantee support for every operating system,
-processor, Python version, or package index. If both attempts fail, review the
-pip and validation diagnostics; network/DNS errors require package-index
-access, while missing wheels or platform prerequisites require a compatible
-runtime. If the 2024 fallback is needed, setup preserves the current `.venv` as a
-temporary backup, creates a clean environment at `.venv`, and validates the
-complete profile there. The old environment is removed only after the new one
-passes validation; if installation or validation fails, the old environment
-is restored. This prevents stale packages from a failed standard install from
-conflicting with the fallback. The 2022 profile remains experimental and is
-never selected automatically. The environment directory is `.venv`, and its
-activation prompt is `(cmf50)`. Existing environments receive the prompt
-update without reinstalling packages.
+The 2024 profile is the official β02 compatibility fallback. The 2022 and
+2020 profiles are experimental last-resort attempts, not an extension of the
+official β02 support matrix. All attempts use the same selected Python
+interpreter; setup does not switch Python versions based on profile name. The
+root setup currently requires Python 3.10 or newer, so the 2020 profile attempt
+does not recreate its separately tested CPython 3.8 environment. If every
+profile fails, review the pip and validation diagnostics; network/DNS errors
+require package-index access, while missing wheels or platform prerequisites
+require a compatible runtime. An existing `.venv` is untouched while profiles
+are tried and is replaced only after a clean environment passes validation.
+Before promotion, setup updates temporary paths embedded in activation scripts and
+command launchers, then checks that activation resolves to the final `.venv`.
+The environment directory is `.venv`, and its activation prompt is `(cmf50)`.
 
 The separate `s03-activate_cmf_pyenv.sh` helper registers the `cmfpy` alias in
 the detected login shell configuration. It supports Bash and Zsh, uses

@@ -1,0 +1,61 @@
+{
+  "period": {
+    "start": "2001-01-01",
+    "end_inclusive": "2001-12-31"
+  },
+  "time_semantics": "outflw is a daily interval mean; CF interval-end labels are displayed at the represented day (end minus 24 hours).",
+  "units": "m3/s",
+  "experiments": [
+    "CTRL",
+    "MASK",
+    "INFLOW-CSV",
+    "INFLOW-NC"
+  ],
+  "stations": [
+    {
+      "station_id": "1",
+      "station_name": "Vientiane",
+      "ix_1based": 52,
+      "iy_1based": 69,
+      "longitude": "102.875",
+      "latitude": "17.875",
+      "role": "inflow point"
+    },
+    {
+      "station_id": "2",
+      "station_name": "Ubon Ratchathani",
+      "ix_1based": 60,
+      "iy_1based": 80,
+      "longitude": "104.875",
+      "latitude": "15.125",
+      "role": "inflow point"
+    },
+    {
+      "station_id": "3",
+      "station_name": "Stung Treng",
+      "ix_1based": 64,
+      "iy_1based": 86,
+      "longitude": "105.875",
+      "latitude": "13.625",
+      "role": "downstream comparison point"
+    }
+  ],
+  "inflow_csv_vs_netcdf": {
+    "Vientiane": {
+      "valid_records": 365,
+      "max_abs_csv_nc_difference_m3_s": 0.0,
+      "exact_match": true
+    },
+    "Ubon Ratchathani": {
+      "valid_records": 365,
+      "max_abs_csv_nc_difference_m3_s": 0.0,
+      "exact_match": true
+    },
+    "Stung Treng": {
+      "valid_records": 365,
+      "max_abs_csv_nc_difference_m3_s": 0.0,
+      "exact_match": true
+    }
+  },
+  "interpretation": "This exploratory comparison shows modeled experiment differences; it is not validation against observations."
+}

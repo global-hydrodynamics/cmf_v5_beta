@@ -212,6 +212,8 @@ The focused validation compared the pre-refactor and refactored Mekong Restart r
 
 The standard Binary and NetCDF-enabled builds passed. Mekong DAY, MON, YEAR, and Binary SEQ samples completed with pre/post byte-identical selected output and Restart files. A grouped NetCDF YEAR run crossing a year boundary and an explicitly dated NetCDF SEQ run also completed with byte-identical outputs and Restart. CF-time NetCDF SEQ without explicit date fields stopped during `NFORCE` validation in both the pre-refactor and refactored executables; this is a pre-existing behavior and was not changed. No focused Forcing test suite was present in the repository. These checks establish consistency for the exercised configurations, not independent scientific validation or optional MPI/coupled pathways. See [VR-0118](../research/records/validation_runs/VR-0118.md).
 
+**Follow-up (2026-12-02):** The later Runoff time-management update resolves this limitation by making NetCDF SEQ use the file's CF time coordinate as its sole time source and rejecting Binary SEQ during initialization. The prior VR-0118 result remains an accurate record of the behavior tested at that time. The new behavior and focused validation are recorded in [DT-0254](../research/records/DT-0254.md) and [VR-0302](../research/records/validation_runs/VR-0302.md).
+
 
 ## v4/v5 build configuration separation
 

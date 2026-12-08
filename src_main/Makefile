@@ -56,14 +56,14 @@ CTRL_OBJS = \
 	cmf_ctrl_damout_mod.o   \
 	cmf_ctrl_tracer_mod.o   \
 	cmf_ctrl_levee_mod.o    \
+	cmf_ctrl_maps_mod.o     \
 	cmf_ctrl_forcing_mod.o  \
 	cmf_ctrl_boundary_mod.o \
-	cmf_ctrl_upsinf_mod.o   \
+	cmf_ext_upsinf_mod.o   \
 	cmf_ctrl_output_mod.o   \
 	cmf_ctrl_restart_mod.o  \
 	cmf_ctrl_physics_mod.o  \
 	cmf_ctrl_time_mod.o     \
-	cmf_ctrl_maps_mod.o     \
 	cmf_ctrl_vars_mod.o     \
 	cmf_ctrl_nmlist_mod.o
 
@@ -85,6 +85,13 @@ SUBLIBS := $(foreach d,$(EXT_LIBS),$(abspath $(d))/lib$(notdir $(d)).a)
 # Compile the shared CF-time source directly. This keeps the standard
 # executable independent of the optional libcommon archive.
 cmf_cf_time_mod.o: common/cmf_cf_time_mod.F90 parkind1.o
+	$(FCMP) $(FFLAGS) -c $(INCDIRS) $(MODS) $(CFLAGS) $< -o $@
+
+# The NetCDF input-matrix reader reuses the Map variable registry resolver.
+cmf_ctrl_forcing_mod.o: cmf_ctrl_maps_mod.o
+
+# Driver sources import the optional upstream-inflow extension module.
+cmf_drv_control_mod.o cmf_drv_advance_mod.o: %.o: %.F90 cmf_ext_upsinf_mod.o
 	$(FCMP) $(FFLAGS) -c $(INCDIRS) $(MODS) $(CFLAGS) $< -o $@
 
 #=============================

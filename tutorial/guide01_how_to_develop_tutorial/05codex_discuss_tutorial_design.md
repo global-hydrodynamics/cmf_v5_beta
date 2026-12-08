@@ -69,7 +69,7 @@ Important findings recorded in the refined design include:
   unit-catchment in m², not a 1-minute pixel mask. The existing downscaler uses
   high-resolution `rivwth` classifications instead; it does not consume
   `prmwat`.
-- `etc/downscale_flddph/` contains the existing tributary-aware method. Its
+- `etc/legacy_migrated/downscale_flddph/` contains the archived v4 tributary-aware method. Its
   current Fortran executable reads a daily coarse Binary `flddph` record and
   high-resolution Binary map layers, then writes one Float32 high-resolution
   depth map per selected date. Its wrapper does not read NetCDF time metadata.

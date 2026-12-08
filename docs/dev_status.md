@@ -6,6 +6,116 @@ Working-tree updates remain proposals until published. V4 maintenance is separat
 
 ## Current v5 work
 
+### Legacy `etc/` component migrations recorded complete
+
+The maintainer moved three replaced v4 component trees into
+`etc/legacy_migrated/`. This archive preserves their historical code and
+scientific-method references; it is not a source of standard v5
+implementations. Current v5 work should use the maintained counterparts:
+
+- **Flood-depth/duration downscaling:** `tools/downscale_flddph/`, the
+  Guide01 local example, and Tutorial 11 Step 24. The Python package has
+  representative reference comparisons; other maps and resolutions remain
+  outside its demonstrated validation envelope. See [the package plan](downscale_flddph_python_port_plan.md)
+  and [VR-0209](../research/records/validation_runs/VR-0209.md).
+- **Upstream inflow:** `src_main/cmf_ext_upsinf_mod.F90`, `inflow/`, and
+  `tutorial/ext01_inflow_scheme/`. Scheme design and implementation,
+  representative Daily CSV/NetCDF experiments, L1 validation, Tutorial
+  visualizations, human-readable CSV compatibility, Manual Design, and the
+  general-user User Guide are complete; the maintainer has completed the
+  Guide's scientific and educational review. Package assembly/distribution
+  validation, learner-owned Q modification, broader scientific assessment,
+  and MPI runtime support are future work, not blockers. See
+  [DT-0274](../research/records/DT-0274.md) and
+  [VR-0321](../research/records/validation_runs/VR-0321.md).
+- **Observation-based validation:** Tutorial 11 Steps 22–24 contain
+  event-specific discharge, impact-timing, and inundation analyses. A generic
+  v5 WSE comparison equivalent to the archived validator was not found; this
+  is a documented scope limitation, not a dependency on the old code.
+
+The [archive index](../etc/legacy_migrated/README.md) maps these trees to the
+current v5 workflows. This records the maintainer's migration and relocation;
+it does not claim new compilation, simulation, or scientific validation.
+One legacy package-assembly reference remains for separate review:
+`doc/make_package.sh:102` copies `${DAT}/etc/validation/obs_sample` into the
+package tree. The repository archive does not contain `obs_sample`; the script
+uses an external data-package layout. This task did not change or execute that
+package workflow.
+
+### Upstream Inflow Scheme development and User Guide complete (DT-0274; branch-local proposal)
+
+The maintainer has approved the implementation, representative Mekong Tutorial, human-readable CSV compatibility work, and English general-user User Guide through commit `7d8a772e`. The User Guide's scientific and educational review is complete. The scheme design, Map preprocessing, CSV/NetCDF dataset tools, Fortran runtime, representative experiments and L1 validation, Tutorial visualizations, Manual Design, explanatory schematics, and User Guide are complete for this development stage. The current Tutorial uses a 731-record Daily SEQ Q dataset and daily `outflw`, `rivdph`, and `pthflw`; the runtime still supports Hourly and other fixed intervals plus all four partitions. See [DT-0274](../research/records/DT-0274.md) and [VR-0321](../research/records/validation_runs/VR-0321.md) for the earlier Phase 5 and experiment evidence. Tutorial package assembly and distribution validation, the learner-owned modified-Q activity, detailed network-wide flow analysis, detailed water-budget assessment and observational validation, and MPI runtime support remain future independent work. They do not block completion of this development stage. No release validation is claimed. This working-tree status is a proposal pending maintainer publication through the repository's status process.
+
+### Upstream inflow Phase 3 Fortran runtime (DT-0270, 2026-12-08; branch-local proposal)
+
+Implemented the opt-in CSV/NetCDF inflow reader, four file partitions, fixed-interval time selection, restart handling, river injection, and supply/output diagnostics. Focused L1 checks passed for eight format/partition combinations, default-off behavior, Serial/OpenMP, restart continuation, and supply-volume totals. At the Phase 3 milestone, the CTRL-derived Tutorial datasets covered 2000 spin-up and 2001 target hourly periods. Phase 4 later replaced the current reference dataset with Daily records and completed the annual MASK/INFLOW experiments plus an initial comparison; detailed hydrological interpretation remains untested. See [DT-0270](../research/records/DT-0270.md), [VR-0318](../research/records/validation_runs/VR-0318.md), and [p04](../tutorial/ext01_inflow_scheme/design/development_prompts/p04-inflow_runtime.md).
+
+The Phase 3 follow-up unified CSV/NetCDF interval selection, removed unused cache state and repeated Q updates, tightened NetCDF units/missing-value checks, and made the runtime validation reproducible with a temporary-data eight-case runner. Exact pre-change/refined `outflw`/`runoff` agreement for CSV/SEQ, equality across CSV/NetCDF × SEQ/YEAR/MON/DAY, and focused invalid-input rejection passed; binary-only and MPI-guard compilation passed. This remains a focused Mekong runtime check, not annual scientific validation. See [DT-0271](../research/records/DT-0271.md), [VR-0319](../research/records/validation_runs/VR-0319.md), and [p04b](../tutorial/ext01_inflow_scheme/design/development_prompts/p04b-inflow_runtime_refinement.md).
+
+At Phase 3 completion, a final localized review had corrected a model-time/CF-time basis mismatch in the inflow interval-crossing guard. The NetCDF build, format/partition matrix, exact-end case, in-interval Restart parity, and explicit crossing rejection passed focused L1 checks. Phase 4 was still unstarted at that milestone; its current status is recorded above. See [DT-0272](../research/records/DT-0272.md), [VR-0320](../research/records/validation_runs/VR-0320.md), and [p04c](../tutorial/ext01_inflow_scheme/design/development_prompts/p04c-inflow_runtime_boundary_refinement.md).
+
+### Upstream inflow Phase 2 follow-up: full Base Map routing and dataset convention (DT-0269, 2026-12-08; branch-local proposal)
+
+The representative CTRL now uses the full `map/mekong_15min/nextxy.nc` network;
+the `nextxy_noedge.nc` comparison found 3,113 edge-connected cells masked to
+`-9999`. The run was regenerated from a fresh 2000 spin-up through hourly 2001
+output. CTRL-derived CSV values use one decimal place, generic CSV conversion
+does not impose decimal-place rounding, and NetCDF time uses CF `standard`
+calendar. The refreshed CSV/NetCDF and Figure passed focused verification. See
+[DT-0269](../research/records/DT-0269.md),
+[VR-0317](../research/records/validation_runs/VR-0317.md), and the
+[Phase 2 workflow](../tutorial/ext01_inflow_scheme/design/development_prompts/p03-inflow_dataset_preparation.md).
+
+### Upstream inflow Phase 2 CTRL and dataset preparation (DT-0268, 2026-12-08; branch-local proposal)
+
+Ran a Tutorial-local CTRL on the Mekong 15-minute Base Map with a 2000 spin-up and 2001 target year. Generated the 8760-hour point discharge dataset in standard CSV and optional CF NetCDF, plus a hydrograph Figure. Extracted values match source `outflw`; interval labels are documented as interval starts. Phase 2 L1 checks passed. This does not implement or validate the Fortran inflow reader, MASK/INFLOW runs, Restart selection, water-budget integration, or hydrological accuracy. See [DT-0268](../research/records/DT-0268.md), [VR-0316](../research/records/validation_runs/VR-0316.md), and the [confirmed design](upstream_inflow_scheme_design.md).
+
+### Upstream inflow Phase 1 preprocessing and mask visualization (DT-0267, 2026-12-08; branch-local proposal)
+
+Added Tutorial point-inspection and scenario-map Shell workflows, a reusable
+NetCDF nextxy_inflow.nc producer, and a focused validation on the current
+Mekong Map. The overlay stores nextx, nexty, and diagnostic upst_mask;
+Base Map and bifprm are unchanged. No Fortran runtime, inflow time series, or
+simulation was implemented or run. The follow-up clarified Shell purposes,
+delegated NetCDF output to the shared Map writer, and kept representative
+output data and metadata unchanged. Added a native-grid diagnostic mask Figure
+and confirmed point-cell correspondence on the existing overlay. Remaining
+bifurcation runtime and water accounting checks belong to later integration.
+See [DT-0267](../research/records/DT-0267.md),
+[VR-0315](../research/records/validation_runs/VR-0315.md),
+[DT-0266](../research/records/DT-0266.md),
+[VR-0314](../research/records/validation_runs/VR-0314.md),
+[DT-0265](../research/records/DT-0265.md),
+[VR-0313](../research/records/validation_runs/VR-0313.md), and the
+[Phase 1 design status](upstream_inflow_scheme_design.md).
+
+### Upstream inflow Phase 0 specification finalized (DT-0264, 2026-12-08; branch-local proposal)
+
+Maintainer-confirmed scientific, fixed-interval time-series, Map/mask,
+bifurcation, data-format, Serial/OpenMP, and Tutorial design is documented.
+The ext01 Tutorial now also has Phase 1 point/Map preprocessing and mask
+visualization implementations. No inflow runtime, build, or model run was
+performed. KG-0042 and
+KG-0043 are formalized; runtime, restart, bifurcation endpoint, water-budget,
+and current-map checks remain implementation evidence requirements, not open
+specification decisions. See [DT-0264](../research/records/DT-0264.md),
+[HI-0017](../research/records/human_interventions/HI-0017.md),
+[VR-0312](../research/records/validation_runs/VR-0312.md), [the confirmed
+design](upstream_inflow_scheme_design.md), and [the Tutorial outline](../tutorial/ext01_inflow_scheme/tutorial_design.md).
+
+### Initial upstream inflow survey and proposal (DT-0263; superseded by Phase 0 specification)
+
+Reviewed the retained CSV-based legacy scheme and current v5 map/runtime
+interfaces, and drafted a design covering scientific/data contracts, isolated
+NetCDF routing overlays, processing interfaces, tutorial experiments, and
+staged validation. No implementation, map/data change, tutorial run, or model
+simulation was performed. Input time/boundary semantics and routing-cut/mask
+behavior remain open maintainer decisions (KG-0042, KG-0043). The existing
+Mekong point-info sample could not run because the active Python lacks NumPy;
+no fresh allocation result is claimed. See [DT-0263](../research/records/DT-0263.md),
+[VR-0311](../research/records/validation_runs/VR-0311.md), and the
+[design proposal](upstream_inflow_scheme_design.md).
+
 ### β02 pre-release documentation review (DT-0250, 2026-11-29; branch-local proposal)
 
 Current user guidance now describes the maintainer-reported β02 operational
@@ -1757,3 +1867,15 @@ experimental probes; β02's official setup fallback remains the 2024 profile.
 See the [compatibility handoff](python_legacy_compatibility_handoff.md),
 [dependency audit](python_dependency_audit.md), [DT-0219](../research/records/DT-0219.md),
 and [VR-0265](../research/records/validation_runs/VR-0265.md).
+
+### Sequential Python requirements fallback — DT-0251 (2026-12-02)
+
+`s02-python_setup.sh` now tries standard, 2024, 2022, and 2020 profiles in
+order. Each profile uses a fresh temporary virtual environment; only a profile
+that passes installation, `pip check`, required imports, and the colormap check
+is promoted to `.venv`. Existing `.venv` contents remain intact until a
+replacement is validated. The 2024 profile remains the official β02 fallback;
+2022 and 2020 remain experimental attempts. All attempts use the selected
+Python 3.10+ interpreter, so the 2020 attempt does not reproduce the separately
+verified CPython 3.8 environment. See [DT-0251](../research/records/DT-0251.md)
+and [VR-0299](../research/records/validation_runs/VR-0299.md).

@@ -47,11 +47,11 @@ NetCDF is the standard v5 input format: new NetCDF dataset names normally omit `
 | --- | --- |
 | `tools/` | Shared runoff dataset helpers: [`extract_ELSE_GPCC.py`](tools/extract_ELSE_GPCC.py) extracts regional daily data from global annual NetCDF, and [`validate_runoff_datasets.py`](tools/validate_runoff_datasets.py) checks the input registry without reading datasets. Execution examples appear below. |
 | `download_ERA5-Land/` | Shell settings/job control and standalone Python CDS/NetCDF tools. No data are stored here; see the [ERA5-Land guide](download_ERA5-Land/README.md). Binary conversion is retired. |
-| `repo-ERA5land-glb_2day/` | Converted global two-day repository sample: `runoff_200001.nc` (24-hour records, 8,154,888 bytes). Original CDS inputs/logs are ignored. See the [dataset README](repo-ERA5land-glb_2day/README.md); format metadata inspected, scientific time attribution unresolved. |
+| `repo-ERA5land-glb_2day/` | Converted global two-day repository sample: `runoff_200001.nc` (24-hour records, 8,154,888 bytes). Original CDS inputs/logs are ignored. See the [dataset README](repo-ERA5land-glb_2day/README.md); it uses the retained daily 24-hour accumulation path and was not regenerated. |
 | `ELSE_GPCC/` | Optional global daily NetCDF runoff, 1979–2010, one `runoffYYYY.nc` file per year. Supplied through the separate additional-data store and ignored by Git; see the [package catalog](../package/package_data.csv). Formerly named `ELSE_GPCC_nc/`; the previous Binary dataset at this path has been removed. Redistribution conditions and model-input validation remain unconfirmed. |
 | `repo-mek_1deg_bin/` | Minimal Git-tracked Mekong Binary sample for mek01: 60 daily fields for January–February 2000, grouped into two monthly files (144,000 bytes total). See the [sample README](repo-mek_1deg_bin/README.md). |
 | `repo-mek_1deg/` | Long-term Mekong NetCDF test data, 1979–2010: 32 annual files extracted from global `ELSE_GPCC/`. See the [dataset README](repo-mek_1deg/README.md) for parallel generation and validation. |
-| `repo-ERA5land-jpn_hourly/` | Ten converted hourly NetCDF files for September 1–10, 2007; see the [dataset README](repo-ERA5land-jpn_hourly/README.md). |
+| `repo-ERA5land-jpn_hourly/` | Ten regenerated hourly NetCDF files for September 1–10, 2007 (240 records, 17,051,289 bytes); source-interval arithmetic and file metadata were validated. CaMa-Flood Input Matrix/model integration remains untested. See the [dataset README](repo-ERA5land-jpn_hourly/README.md). |
 
 ## Runoff Dataset Registry
 
@@ -68,7 +68,7 @@ The table below summarizes the sample locations and review state. The CSV is the
 | `ELSE_GPCC/` | Global annual NetCDF runoff for 1979–2010. The inspected 2000 file has `runoff(time, latitude, longitude)`, float32 `mm day-1`, missing value `-999`, and a 180 × 360 grid. | Header inspection only; values and model ingestion have not been validated. This replaces the former Binary directory, not the Binary extraction interfaces. |
 | `repo-mek_1deg_bin/` | Mekong 20 × 30 grid (90–110°E, 5–35°N); daily January–February 2000 data in two monthly Binary files. | Float32 `mm/day`, N-to-S, little-endian, missing value `-999`; `CROFFREQ=MON`, `IFRQ_INP=24`, `DROFUNIT=86400000`. Replaces the former long daily Binary collection. |
 | `repo-mek_1deg/` | Mekong 20 × 30 daily NetCDF runoff for 1979–2010, one file per year (32 files, about 15.6 MiB). | Float32 `mm day-1`, longitude centers 90.5–109.5°E, descending latitude 34.5–5.5°N, missing value `-999`, CF daily bounds; `CROFFREQ=YEAR`. All regional values were checked against global NetCDF; this is extraction fidelity, not model/scientific validation. |
-| `repo-ERA5land-jpn_hourly/` | Converted Japan hourly repository sample, September 1–10, 2007: ten daily files, 24 records each, 17,229,869 bytes total. | [Dataset README](repo-ERA5land-jpn_hourly/README.md); format metadata inspected. GOSH/input-matrix integration and KG-0019 remain open. |
+| `repo-ERA5land-jpn_hourly/` | Japan hourly ERA5-Land sample, September 1–10, 2007: ten daily files, 240 records, 17,051,289 bytes total. | [Dataset README](repo-ERA5land-jpn_hourly/README.md); source-difference arithmetic, cycle totals and NetCDF structure validated after regeneration. Input Matrix/model integration remains unverified. |
 
 Historical names such as `test-glb_1deg/`, `test_1deg/`, `ERA5_land/` and
 `ERA5land-jpn_legacy_bin/` describe earlier inventories, not datasets included in
@@ -169,16 +169,16 @@ See the [map overview](../map/README.md) and [Map Tools parameter workflow guide
 
 ## ERA5-Land source and conversion workflow
 
-The ERA5-Land [standard workflow](download_ERA5-Land/README.md) is Product Shell → Download → Convert. Edit `sample-global_2day.sh` or `sample-japan_hourly.sh` and run it to produce CaMa-Flood `runoff_*.nc` and `runoff_info_CaMaFlood.txt`. Normally use the converted files, not `original/`, as model input. `DOWNLOAD_UNIT`, `OUTPUT_UNIT` and `TSTEP` are independent; file grouping does not imply averaging. `repo-ERA5land-glb_2day/` and `repo-ERA5land-jpn_hourly/` contain converted repository samples; raw downloads, logs and generated reports stay ignored. Tutorial 11 also has an event-specific [Rhine 2021 Product Shell](../tutorial/tutorial11-event_evaluation/run_script/s12-prepare_runoff.sh) and [Step 12 handoff](../tutorial/tutorial11-event_evaluation/p12-era5land_runoff_preparation.md); its generated data remain local and are not part of the shared registry. Binary conversion is retired; the separate `ERA5_land/Roff/` laboratory series is not regenerated here.
+The ERA5-Land [standard workflow](download_ERA5-Land/README.md) is Product Shell → Download → Convert. Edit `sample-global_2day.sh` or `sample-japan_hourly.sh` and run it to produce CaMa-Flood `runoff_*.nc` and `runoff_info_CaMaFlood.txt`. Normally use the converted files, not `original/`, as model input. `DOWNLOAD_UNIT`, `OUTPUT_UNIT` and `TSTEP` are independent; file grouping does not imply averaging. `repo-ERA5land-glb_2day/` and `repo-ERA5land-jpn_hourly/` contain converted repository samples; raw downloads, logs and generated reports stay ignored. Tutorial 11 also has an event-specific [Rhine 2021 Product Shell](../tutorial/tutorial11-event_evaluation/run_script/s12-prepare_runoff.sh) and [Step 12 handoff](../tutorial/tutorial11-event_evaluation/p12-era5land_runoff_preparation.md); its generated data remain local and are not part of the shared registry. Binary conversion is retired; the separate `ERA5_land/Roff/` laboratory series was not present in the maintained local inventory and was not regenerated.
 
-**Advanced usage:** s01 may be run independently. Direct use of its original NetCDF is only an advanced option where the model supports that source layout: verify accumulation/time meaning, variable and coordinate names, units and `DROFUNIT`, the input grid and a matching Input Matrix. See the [advanced workflow notes](download_ERA5-Land/README.md#advanced-usage). Format readability does not establish scientific validity or resolve KG-0019.
+**Advanced usage:** s01 may be run independently. Direct use of its original NetCDF is only an advanced option where the model supports that source layout: verify accumulation/time meaning, variable and coordinate names, units and `DROFUNIT`, the input grid and a matching Input Matrix. See the [advanced workflow notes](download_ERA5-Land/README.md#advanced-usage). The converter's cycle-boundary arithmetic is documented in the [ERA5-Land workflow guide](download_ERA5-Land/README.md#era5-land-accumulation-cycles-and-interval-conversion); source-product values and model integration still require their own checks.
 
 ## Supported Input Formats and Simulation Settings
 
 CaMa-Flood reads runoff from plain Binary or NetCDF. File format, file grouping, record interval, and runoff units are separate settings:
 
 - `LINPCDF` selects Binary (`.FALSE.`) or NetCDF (`.TRUE.`).
-- `CROFFREQ` is required and selects how records are grouped into files. `DAY`, `MON`, and `YEAR` are the standard, recommended modes; `SEQ` is an advanced option for a continuous file.
+- `CROFFREQ` is required and selects how records are grouped into files. `DAY`, `MON`, and `YEAR` are the standard, recommended modes; `SEQ` is an advanced NetCDF option for a continuous file.
 - `IFRQ_INP` sets the interval between forcing records in hours; the model derives `DTIN = IFRQ_INP × 3600` seconds.
 - `DROFUNIT` converts stored runoff values to a depth rate in `m/s`. It does not select a file or interval.
 
@@ -189,27 +189,27 @@ CaMa-Flood reads runoff from plain Binary or NetCDF. File format, file grouping,
 | `DAY` | 00:00 of the calendar day | `YYYYMMDD` | `runoff_20000101.bin` |
 | `MON` | 00:00 on the first day of the month | `YYYYMM` | `runoff_200001.nc` |
 | `YEAR` | 00:00 on January 1 | `YYYY` | `runoff_2000.nc` |
-| `SEQ` | The explicitly configured or CF-resolved start time | none | `runoff.bin` or `CROFCDF` |
+| `SEQ` | NetCDF CF time coordinate | none | `CROFCDF` (NetCDF only) |
 
-`CROFFREQ` must be present in every v5 `NFORCE` group. `LINPDAY` was removed from v5; an old Namelist containing it is rejected with the Fortran Namelist error. Binary `SEQ` uses the fixed file `CROFDIR/CROFPRE+CROFSUF` and requires all four of `SYEARIN`, `SMONIN`, `SDAYIN`, and `SHOURIN` to identify its first record. NetCDF `SEQ` uses `CROFCDF` and keeps its CF-time or explicit-start behavior.
+`CROFFREQ` must be present in every v5 `NFORCE` group. `LINPDAY` was removed from v5; an old Namelist containing it is rejected with the Fortran Namelist error. `DAY`, `MON`, and `YEAR` are supported for both Binary and NetCDF. `SEQ` is supported only for NetCDF; Binary `SEQ` is rejected during initialization.
 
-For `DAY`, `MON`, and `YEAR`, the filename identifies the calendar period and the first record is at 00:00 on that period's first day. Record indices use the model calendar and `DTIN`; a simulation starting partway through a period selects the matching record. `IFRQ_INP` must divide 24 hours exactly, and requested times must align with `DTIN`. Do not set `SYEARIN`, `SMONIN`, `SDAYIN`, or `SHOURIN` with these modes; arbitrary first-record offsets are not supported. The resolver uses normalized model time (`KMIN` converted by `MIN2DATE`) for filenames.
+For `DAY`, `MON`, and `YEAR`, the filename identifies the calendar period and the first record is at 00:00 on that period's first day. Record indices use the model calendar and `DTIN`; a simulation starting partway through a period selects the matching record. `IFRQ_INP` must divide 24 hours exactly, and requested times must align with `DTIN`. Arbitrary first-record offsets are not supported. The resolver uses normalized model time (`KMIN` converted by `MIN2DATE`) for filenames.
 
-This v5 interface intentionally has one file-grouping setting: `CROFFREQ`. It is required, and the supported values are `DAY`, `MON`, `YEAR`, and `SEQ`.
+This v5 interface intentionally has one file-grouping setting: `CROFFREQ`. It is required. Binary supports `DAY`, `MON`, and `YEAR`; NetCDF supports those modes and `SEQ`.
 
 ### Plain Binary requirements
 
 Each Binary record is headerless direct-access data containing one `NXIN × NYIN` field of 4-byte floating-point values. Longitude/x varies fastest. Latitude row order must match the `OLAT` used to generate the Input Matrix. `LINPEND=.FALSE.` reads native byte order; set it `.TRUE.` when the file uses the opposite byte order. The reader does not use CTL metadata to infer dimensions, coordinates, units, record count, or missing values.
 
-For Binary `DAY`, `MON`, and `YEAR`, the date-tagged filename follows the table above and records are indexed from the model calendar. These modes always begin at 00:00 on the first day of the named period; explicit start-date fields are rejected. For `SEQ`, each record represents one `DTIN` interval in the fixed file, and all four `SYEARIN`, `SMONIN`, `SDAYIN`, and `SHOURIN` values define its first record. Binary has no calendar metadata, so the user must make its record dates consistent with `LLEAPYR`: Gregorian leap days when `.TRUE.`, or 365-day years when `.FALSE.`. The reader reuses each active file and closes it when changing periods or when forcing is finalized. With `LROSPLIT`, total and subsurface runoff remain separate Binary files with matching grouping and record indices, using `CROF*` and `CSUB*` settings respectively.
+Binary supports `DAY`, `MON`, and `YEAR`. The date-tagged filename follows the table above and records are indexed from the model calendar. Files always begin at 00:00 on the first day of the named period. Binary `SEQ` is not supported because Binary files contain no time coordinate; selecting it produces a clear initialization error. The user must make Binary record dates consistent with `LLEAPYR`: Gregorian leap days when `.TRUE.`, or 365-day years when `.FALSE.`. The reader reuses each active file and closes it when changing periods or when forcing is finalized. With `LROSPLIT`, total and subsurface runoff remain separate Binary files with matching grouping and record indices, using `CROF*` and `CSUB*` settings respectively.
 
 ### NetCDF requirements and time validation
 
 Build with NetCDF support (`UseCDF_CMF`) and set `LINPCDF=.TRUE.`. The selected numeric runoff variable must be three-dimensional with Fortran-interface shape `(NXIN, NYIN, time)`. Supplied examples use NetCDF dimension order `(time, latitude, longitude)`, with x/longitude varying fastest in each field; arbitrary dimension orders are not guaranteed. `CVNROF` selects runoff, and `CVNSUB` selects the optional subsurface variable when `LROSPLIT` is enabled. The model does not use runoff `units`, coordinate values, or `_FillValue` to convert/check the field against the Input Matrix.
 
-For `DAY`, `MON`, and `YEAR`, the reader selects the date-tagged file and caches it until a period switch. Every opened grouped NetCDF file must provide `CVNTIME` as both the time dimension and a same-named one-dimensional CF coordinate variable; its first record or CF interval lower bound must begin at the file period boundary. The resolver checks the requested timestamp, time interval, calendar, increasing and evenly spaced records, coverage, supported units, and optional contiguous time bounds. Supported CF units are seconds, minutes, hours, or days `since` a reference date; supported calendars are `standard`, `gregorian`, `proleptic_gregorian`, `365_day`, and `noleap`, and must agree with `LLEAPYR`. Explicit start-date fields are not accepted with these standard grouped modes.
+For `DAY`, `MON`, and `YEAR`, the reader selects the date-tagged file and caches it until a period switch. Every opened grouped NetCDF file must provide `CVNTIME` as both the time dimension and a same-named one-dimensional CF coordinate variable; its first record or CF interval lower bound must begin at the file period boundary. The resolver checks the requested timestamp, time interval, calendar, increasing and evenly spaced records, coverage, supported units, and optional contiguous time bounds. Supported CF units are seconds, minutes, hours, or days `since` a reference date; supported calendars are `standard`, `gregorian`, `proleptic_gregorian`, `365_day`, and `noleap`, and must agree with `LLEAPYR`.
 
-For NetCDF `SEQ`, set `CROFCDF` to the file containing the series. When `SYEARIN<=0`, omit `SMONIN`, `SDAYIN`, and `SHOURIN`; `CVNTIME` names the dimension and coordinate variable used to resolve the simulation start from CF metadata. When `SYEARIN>0`, provide all four date fields to specify the first-record time, and the existing elapsed-time record indexing is used. NetCDF `SEQ` keeps one file open for the run. NetCDF grouped files are opened and validated when first needed, cached while active, then closed on a file switch or at finalization.
+For NetCDF `SEQ`, set `CROFCDF` to the file containing the series. The same-named `CVNTIME` dimension and one-dimensional CF coordinate variable provide the authoritative time axis. At initialization, the model resolves the simulation start to the corresponding record, allowing the run to begin after the first record in the file. A missing or invalid CF time coordinate, unsupported calendar, or insufficient time coverage produces an error. NetCDF `SEQ` keeps one file open for the run. NetCDF grouped files are opened and validated when first needed, cached while active, then closed on a file switch or at finalization.
 
 `LWEVAP` behavior is not extended by this refactor. `CMF_FORCING_PUT` expects a third input-buffer field when it is enabled, while the current runoff reader only loads runoff and optional subsurface runoff; do not assume these runoff formats supply evaporation through this path. Verify the relevant coupled setup before enabling it.
 
@@ -220,13 +220,12 @@ For NetCDF `SEQ`, set `CROFCDF` to the file containing the series. When `SYEARIN
 | `CDIMINFO` | `NDIMTIME` | Path to `diminfo_<ROFFTAG>.nml`, the map and input-grid dimensions/bounds for the matrix. |
 | `IFRQ_INP` | `NDIMTIME` | Runoff record interval in hours; independent of file grouping and units. |
 | `LINPCDF` | `NFORCE` | `.FALSE.` selects Binary; `.TRUE.` selects NetCDF and requires a NetCDF-enabled executable. |
-| `CROFFREQ` | `NFORCE` | Required: `DAY`, `MON`, `YEAR`, or advanced `SEQ`. |
+| `CROFFREQ` | `NFORCE` | Required: Binary supports `DAY`, `MON`, `YEAR`; NetCDF also supports `SEQ`. |
 | `DROFUNIT` | `NFORCE` | Divisor converting stored runoff to `m/s`; derive it from units and temporal meaning. |
-| `CROFDIR`, `CROFPRE`, `CROFSUF` | `NFORCE` | Directory, prefix, and suffix for date-grouped Binary/NetCDF files; the grouping tag is inserted between prefix and suffix. Binary `SEQ` uses the same components without a tag. |
+| `CROFDIR`, `CROFPRE`, `CROFSUF` | `NFORCE` | Directory, prefix, and suffix for date-grouped Binary/NetCDF files; the grouping tag is inserted between prefix and suffix. |
 | `CROFCDF` | `NFORCE` | Single NetCDF file used by `SEQ`. |
 | `CVNROF`, `CVNSUB` | `NFORCE` | NetCDF variable names for runoff and optional subsurface runoff. |
-| `CVNTIME` | `NFORCE` | NetCDF time dimension name; auto-CF mode also requires a same-named coordinate variable. |
-| `SYEARIN`, `SMONIN`, `SDAYIN`, `SHOURIN` | `NFORCE` | Use only with `SEQ`. All four are required for Binary `SEQ`; NetCDF `SEQ` uses CF time when `SYEARIN<=0`, or all four for an explicit first-record time. |
+| `CVNTIME` | `NFORCE` | NetCDF time dimension and CF coordinate variable name; required time metadata is validated. |
 | `LINPEND` | `NFORCE` | Binary byte-order conversion; false means native order. |
 | `LINTERP`, `LITRPCDF`, `CINPMAT` | `NFORCE` | Enable Input Matrix mapping; set `LITRPCDF=.TRUE.` and select `inpmat_<ROFFTAG>.nc` for the standard NetCDF matrix. Binary compatibility uses `LITRPCDF=.FALSE.` and a Binary matrix path. |
 
@@ -268,7 +267,7 @@ The legacy daily Binary convention remains valid:
 /
 ```
 
-Use one explicit `CROFFREQ` in every v5 configuration. For `SEQ`, users are responsible for preparing complete files whose first-record time and record alignment match the simulation. For every mode, compare requested dates and sample records with the source data, and check plausible runoff/discharge ranges.
+Use one explicit `CROFFREQ` in every v5 configuration. For NetCDF `SEQ`, the CF time coordinate is authoritative; confirm that it covers the simulation interval and that record spacing matches `IFRQ_INP`. For grouped modes, confirm that file tags, CF time coordinates, and requested dates agree. For every mode, compare selected records with the source data and check plausible runoff/discharge ranges.
 
 The model converts NaN values to its internal `RMIS` sentinel (default `1.0e20`) and clamps negative runoff to zero. It does not generally interpret a CTL `undef` or NetCDF `_FillValue` as missing data. Convert missing source values explicitly to configured `RMIS` or to zero when zero runoff is intended; do not leave positive fill values such as `1.0e20` unless that value matches `RMIS`.
 

@@ -6,7 +6,7 @@ from functools import cached_property
 import numpy as np
 from netCDF4 import Dataset
 
-from map_reader import Source
+from map_reader import Source, resolve_netcdf_variables, normalize_variable_name
 from river_network import intersects
 
 
@@ -39,11 +39,18 @@ class Products:
             try:
                 if path.suffix == ".nc":
                     with Dataset(path) as ds:
+                        names = ("outlon", "outlat")
+                        product = path.resolve().relative_to(reader.path).as_posix()
+                        resolved = resolve_netcdf_variables(ds.variables.keys(), product, names,
+                                                            log=self.messages.append)
                         for name, units in [("outlon", "degrees_east"), ("outlat", "degrees_north")]:
-                            reader._nc_variable(ds, ds.variables[name], "<f4", units)
+                            reader._nc_variable(ds, ds.variables[resolved[name]], "<f4", units)
+                        source_variables = tuple(resolved[name] for name in names)
                 elif path.stat().st_size != reader.geometry.nx * reader.geometry.ny * 8:
                     raise ValueError("wrong two-record Float32 outlet size")
-                self.outlet_source = Source(path, path.suffix == ".nc", ("outlon", "outlat"))
+                else:
+                    source_variables = ()
+                self.outlet_source = Source(path, path.suffix == ".nc", ("outlon", "outlat"), source_variables)
                 break
             except (OSError, ValueError, KeyError) as exc:
                 self.messages.append(f"Outlets skipped: {exc}")
@@ -103,18 +110,25 @@ class Products:
         if self.bif_path is None:
             raise ValueError("No NetCDF bifurcation table")
         with Dataset(self.bif_path) as ds:
+            optional = ("ovl_width", "end_lon", "end_lat")
+            present = {normalize_variable_name(name) for name in ds.variables}
+            requested = ("ix", "iy", "jx", "jy", "riv_width") + tuple(
+                name for name in optional if normalize_variable_name(name) in present
+            )
+            resolved = resolve_netcdf_variables(ds.variables.keys(), "bifprm.nc", requested,
+                                                log=self.messages.append)
             index = []
             for name in ("ix", "iy", "jx", "jy"):
-                v = ds.variables[name]
+                v = ds.variables[resolved[name]]
                 if v.dimensions != ("path",) or v.dtype.kind not in "iu":
                     raise ValueError(f"bifprm:{name} must contain integer path indices")
                 index.append(np.ma.asarray(v[:]).astype("i8").filled(-9999))
-            river_var = ds.variables["riv_width"]
+            river_var = ds.variables[resolved["riv_width"]]
             if river_var.dimensions != ("path",) or getattr(river_var, "units", "") != "m":
                 raise ValueError("bifprm:riv_width requires (path), units m")
             widths = np.ma.asarray(river_var[:]).astype(float).filled(np.nan)[np.newaxis, :]
-            if "ovl_width" in ds.variables:
-                overland_var = ds.variables["ovl_width"]
+            if "ovl_width" in resolved:
+                overland_var = ds.variables[resolved["ovl_width"]]
                 if (overland_var.dimensions != ("layer", "path") or
                         getattr(overland_var, "units", "") != "m" or not overland_var.shape[0]):
                     raise ValueError("bifprm:ovl_width requires non-empty (layer,path), units m")
@@ -125,9 +139,8 @@ class Products:
             elif "layer" in ds.dimensions:
                 raise ValueError("bifprm:layer dimension requires ovl_width")
             endpoints = {
-                name: np.ma.asarray(ds.variables[name][:]).astype(float).filled(np.nan)
-                for name in ("end_lon", "end_lat")
-                if name in ds.variables
+                name: np.ma.asarray(ds.variables[resolved[name]][:]).astype(float).filled(np.nan)
+                for name in ("end_lon", "end_lat") if name in resolved
             }
         ix, iy, jx, jy = index
         g = self.reader.geometry

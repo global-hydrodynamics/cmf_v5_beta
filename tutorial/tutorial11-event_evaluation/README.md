@@ -289,14 +289,17 @@ high-resolution directory. The regional map README describes this layout.
 
 ### Step 12 — ERA5-Land Hourly Runoff Preparation
 
-Inspect or prepare event-specific runoff using the existing ERA5-Land
-Product/Download/Convert workflow. The Rhine sample has researcher-prepared
-hourly data for 2021-07-01 through 2021-07-31 and requests an area 0.5° beyond
-the Step 11 regional map. Keep the initial candidate analysis window
-(2021-07-10 through 2021-07-25), actual runoff acquisition period, and future
-simulation/evaluation period distinct. July 1 does not prove adequate spin-up;
-forcing must be extended if later evaluation dates are used. KG-0019 remains
-open. See [p12](p12-era5land_runoff_preparation.md), the
+The Rhine hourly runoff for 2021-07-01 through 2021-07-31 was regenerated on
+2026-12-03 with the corrected cycle-aware ERA5-Land converter. Existing July
+raw files were reused unchanged and only the preceding 2021-06-30 source file
+was added. Source interval differences, complete-cycle totals, and output
+metadata were checked. The acquisition period remains distinct from the
+initial candidate analysis window (2021-07-10 through 2021-07-25) and the
+simulation/evaluation period. July 1 does not establish adequate spin-up. Step
+14 and downstream analyses were not rerun; retained outputs still reflect the
+earlier forcing. The regenerated data remain local and Git-ignored. See the
+Step 12 metadata and reports for validation details.
+See [p12](p12-era5land_runoff_preparation.md), the
 [Tutorial runoff Registry](runoff_dataset.csv), the
 [Survey Report](AI_survey_report/12_era5land_runoff_preparation.md), the
 [Work Report](AI_work_report/12_era5land_runoff_preparation.md), and
@@ -322,9 +325,10 @@ has one 31-day, hourly, cold-start run from 2021-07-01 00:00 to the exclusive
 end 2021-08-01 00:00. It uses daily ERA5-Land NetCDF input and hourly NetCDF
 outputs plus an end-of-run NetCDF Restart. The current run uses the standard
 `nextxy.nc` network. The earlier noedge output is no longer present in the
-reused `experiment/Rhine2021/` directory. This is an operational run rather
-than a spun-up, calibrated or scientifically validated event reconstruction.
-KG-0019 remains open. See [p14](p14-simulation_setup-run.md),
+reused `experiment/Rhine2021/` directory. The run has not been repeated with
+the runoff regenerated on 2026-12-03; retained outputs still reflect the
+previous forcing. This is an operational run rather than a spun-up, calibrated
+or scientifically validated event reconstruction. See [p14](p14-simulation_setup-run.md),
 the [Survey Report](AI_survey_report/14_simulation_setup.md), the
 [Work Report](AI_work_report/14_simulation_setup.md), and
 [`metadata/14_simulation_setup.json`](metadata/14_simulation_setup.json).
@@ -483,9 +487,9 @@ but preparation outputs must not be confused with evaluation results.
 | **5 — Water levels** | No water-level dataset or preparation workflow is recorded. | Reserved for future work. |
 | **6–10 — Reserved** | No activities are specified. | Future research stages. |
 | **11 — Regional map** | Local `map/Rhine_15min/` contains map, parameter, NetCDF/COG products and map-local workflow copies matching the requested domain; outputs were inspected, not regenerated for this Step. | Existing products are available to Steps 12–14; upstream hydrology and parameter scientific validation are not established by this inspection. |
-| **12 — Runoff preparation** | Existing local Rhine ERA5-Land source and converted data, Step 12 Prompt, metadata and reports are recorded; data were inspected, not reacquired or reconverted for this Step. | Hourly labels and grid structure are documented; KG-0019 remains open, and spin-up adequacy is not established by the Step 14 dates. |
+| **12 — Runoff preparation** | Rhine hourly runoff was regenerated on 2026-12-03 using the corrected converter; existing July source files were reused and the missing June 30 predecessor was added. | Source interval differences, complete-cycle totals, and output structure were validated. Step 14 has not been rerun with regenerated forcing; spin-up adequacy is not established by its dates. |
 | **13 — Runoff Input Matrix** | Historical records document Binary generation and use in the 2026-11-24 run. A retained NetCDF matrix/DIMINFO pair was structurally inspected against the 111 × 91 regional ERA5-Land grid during the 2026-11-28 interface update; no matrix was regenerated. | The current Step 14 script reads the explicit NetCDF handoff in `current_workflow_contract`. The historical model run and its Binary input record remain unchanged; operational input checks are not independent scientific validation. |
-| **14 — Simulation setup and execution** | `run_script/s14-run_simulation.sh` ran the 31-day hourly cold-start experiment; 744-record NetCDF outputs and the Restart at 2021-08-01 00:00 were inspected. | Operational completion only; cold-start sensitivity and ERA5-Land time attribution remain unresolved. |
+| **14 — Simulation setup and execution** | `run_script/s14-run_simulation.sh` ran the 31-day hourly cold-start experiment; 744-record NetCDF outputs and the Restart at 2021-08-01 00:00 were inspected. | This historical run used hourly forcing produced before the cycle-aware correction. It records operational execution only; the run has not been repeated with corrected forcing, and cold-start sensitivity remains unresolved. |
 | **15 — Simulation output visualization** | Signed local peak discharge was calculated from the retained `outflw`/`pthflw` outputs; regional and AOI figures and the reusable plotting workflow are recorded. | Spatial output patterns were inspected; no simultaneous snapshot, spin-up assessment or skill evaluation is implied. |
 | **21 — Gauge and impact-location allocation** | The gauge-only CSV remains intact. A separate report-linked impact allocation CSV records geographic cells and reviewed river-assessment candidates; Figure 21, Prompt and Survey/Work Reports were updated. | The geographic cell and river candidate are distinct. Ahr/Erft and several other tributary candidates are plausible at this coarse map scale; five Ahr reports use reviewed upstream proxies and exact local reach support remains uncertain; Prümzurlay uses its direct catchment. |
 | **22 — Hydrograph comparison** | Model/observation time-series CSV, source/time summary JSON, three-panel Figure, reusable Prompt and Survey/Work Reports are recorded. | An exploratory overlay is available at the three Step 21 cells. Observation unit and timezone remain unknown; results are not a formal match or performance evaluation. |

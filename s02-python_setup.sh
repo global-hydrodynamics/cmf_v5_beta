@@ -5,11 +5,14 @@ set -eu
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 VENV_DIR="$SCRIPT_DIR/.venv"
 REQUIREMENTS="$SCRIPT_DIR/requirements.txt"
-COMPAT_REQUIREMENTS="$SCRIPT_DIR/config/python/requirements_2024.txt"
+REQUIREMENTS_2024="$SCRIPT_DIR/config/python/requirements_2024.txt"
+REQUIREMENTS_2022="$SCRIPT_DIR/config/python/requirements_2022.txt"
+REQUIREMENTS_2020="$SCRIPT_DIR/config/python/requirements_2020.txt"
 CMF_COLORMAP_DIR="$SCRIPT_DIR/visualization/cmf_colormap"
 VENV_BASE_PYTHON=""
-FALLBACK_BACKUP_DIR=""
-FALLBACK_VALIDATED=0
+VENV_TRIAL_DIR=""
+VENV_BACKUP_DIR=""
+VENV_REPLACEMENT_STARTED=0
 
 fail() {
     printf '[ERROR] %s\n' "$1" >&2
@@ -70,96 +73,148 @@ PY
 
 install_requirements() {
     local profile="$1"
-    shift
 
-    "$VENV_PYTHON" -m pip install "$@" --only-binary=rasterio \
+    "$VENV_PYTHON" -m pip install --only-binary=rasterio \
         -r "$profile" -e "$CMF_COLORMAP_DIR"
 }
 
-restore_previous_venv() {
+cleanup_setup() {
     local exit_status=$?
     trap - EXIT INT TERM
 
-    if [[ "$FALLBACK_VALIDATED" -eq 0 && -n "$FALLBACK_BACKUP_DIR" && -d "$FALLBACK_BACKUP_DIR" ]]; then
-        if ! rm -rf "$VENV_DIR" || ! mv "$FALLBACK_BACKUP_DIR" "$VENV_DIR"; then
-            printf '\n[ERROR] The 2024 fallback failed and the previous environment could not be restored automatically.\n' >&2
-            printf 'Previous environment backup: %s\n' "$FALLBACK_BACKUP_DIR" >&2
+    if [[ "$VENV_REPLACEMENT_STARTED" -eq 1 ]]; then
+        if [[ -d "$VENV_BACKUP_DIR" ]]; then
+            if ! rm -rf "$VENV_DIR" || ! mv "$VENV_BACKUP_DIR" "$VENV_DIR"; then
+                printf '\n[ERROR] The previous environment could not be restored automatically.\n' >&2
+                printf 'Previous environment backup: %s\n' "$VENV_BACKUP_DIR" >&2
+                exit 1
+            fi
+            printf '\n[INFO] The new environment was not activated; restored the previous .venv.\n' >&2
+        elif ! rm -rf "$VENV_DIR"; then
+            printf '\n[ERROR] The incomplete .venv could not be removed.\n' >&2
             exit 1
         fi
-        printf '\n[INFO] The 2024 fallback did not validate; restored the previous .venv.\n' >&2
     fi
 
+    if [[ -n "$VENV_TRIAL_DIR" && -e "$VENV_TRIAL_DIR" ]]; then
+        rm -rf "$VENV_TRIAL_DIR"
+    fi
     exit "$exit_status"
 }
 
-prepare_clean_fallback_venv() {
-    if [[ -z "$VENV_BASE_PYTHON" ]]; then
-        VENV_BASE_PYTHON=$("$VENV_PYTHON" -c 'import sys; print(sys._base_executable)')
-    fi
-    if [[ ! -x "$VENV_BASE_PYTHON" ]]; then
-        fail "could not locate the base Python used by .venv; the existing environment was not replaced."
+prepare_trial_venv() {
+    local profile_name="$1"
+
+    VENV_TRIAL_DIR="$SCRIPT_DIR/.venv.setup.$$"
+    if [[ -e "$VENV_TRIAL_DIR" ]]; then
+        printf '[ERROR] Temporary environment path already exists: %s\n' "$VENV_TRIAL_DIR" >&2
+        return 1
     fi
 
-    FALLBACK_BACKUP_DIR="$SCRIPT_DIR/.venv.backup.$$"
-    if [[ -e "$FALLBACK_BACKUP_DIR" ]]; then
-        fail "fallback backup path already exists: $FALLBACK_BACKUP_DIR"
-    fi
-
-    printf '\n[INFO] Preparing a clean .venv for the 2024 profile; preserving the current environment until validation succeeds.\n'
-    trap restore_previous_venv EXIT
+    printf '[INFO] Creating a clean temporary environment for %s.\n' "$profile_name"
     trap 'exit 130' INT
     trap 'exit 143' TERM
-    if ! mv "$VENV_DIR" "$FALLBACK_BACKUP_DIR"; then
-        fail "could not preserve the current .venv for fallback."
+    if ! "$VENV_BASE_PYTHON" -m venv --prompt cmf50 "$VENV_TRIAL_DIR"; then
+        printf '[ERROR] Could not create a temporary environment for %s.\n' "$profile_name" >&2
+        rm -rf "$VENV_TRIAL_DIR"
+        VENV_TRIAL_DIR=""
+        return 1
     fi
-    if ! "$VENV_BASE_PYTHON" -m venv --prompt cmf50 "$VENV_DIR"; then
-        fail "could not create a clean .venv for the 2024 profile."
-    fi
-    VENV_PYTHON="$VENV_DIR/bin/python"
+    VENV_PYTHON="$VENV_TRIAL_DIR/bin/python"
+    [[ -x "$VENV_PYTHON" ]]
 }
 
-set_existing_venv_prompt() {
-    printf '\n[INFO] Set the existing .venv display name to cmf50 without reinstalling dependencies.\n'
-    if ! "$VENV_PYTHON" - "$VENV_DIR" <<'PY'
-import sys
-import venv
+discard_trial_venv() {
+    if [[ -n "$VENV_TRIAL_DIR" && -e "$VENV_TRIAL_DIR" ]]; then
+        rm -rf "$VENV_TRIAL_DIR"
+    fi
+    VENV_TRIAL_DIR=""
+}
+
+rewrite_trial_venv_paths() {
+    "$VENV_BASE_PYTHON" - "$VENV_TRIAL_DIR" "$VENV_DIR" <<'PY'
 from pathlib import Path
+import sys
 
-environment = sys.argv[1]
-builder = venv.EnvBuilder(with_pip=False, prompt="cmf50", upgrade=True)
-context = builder.ensure_directories(environment)
-builder.setup_scripts(context)
+source = sys.argv[1]
+destination = sys.argv[2]
+trial = Path(source)
+paths = [trial / "pyvenv.cfg", *(trial / "bin").rglob("*")]
+updated_files = 0
 
-config_path = Path(environment) / "pyvenv.cfg"
-with config_path.open("r", encoding="utf-8", newline="") as stream:
-    lines = stream.readlines()
-prompt_line = "prompt = 'cmf50'\n"
-for index, line in enumerate(lines):
-    if line.partition("=")[0].strip() == "prompt":
-        line_ending = "\r\n" if line.endswith("\r\n") else "\n" if line.endswith("\n") else ""
-        lines[index] = prompt_line.rstrip("\n") + line_ending
-        break
-else:
-    if lines and not lines[-1].endswith(("\n", "\r")):
-        lines[-1] += "\n"
-    lines.append(prompt_line)
-with config_path.open("w", encoding="utf-8", newline="") as stream:
-    stream.writelines(lines)
+for path in paths:
+    if path.is_symlink() or not path.is_file():
+        continue
+    try:
+        contents = path.read_bytes().decode("utf-8")
+    except UnicodeDecodeError:
+        continue
+    if source in contents:
+        path.write_text(contents.replace(source, destination), encoding="utf-8")
+        updated_files += 1
+
+activation = (trial / "bin" / "activate").read_text(encoding="utf-8")
+if source in activation or destination not in activation:
+    raise SystemExit("The temporary activation script does not contain the final .venv path.")
+
+print(f"[INFO] Updated temporary environment paths in {updated_files} text files.")
+PY
+}
+
+activate_trial_venv() {
+    if ! rewrite_trial_venv_paths; then
+        printf '[ERROR] Could not prepare the environment for its final .venv path.\n' >&2
+        return 1
+    fi
+
+    if [[ -e "$VENV_DIR" ]]; then
+        VENV_BACKUP_DIR="$SCRIPT_DIR/.venv.backup.$$"
+        if [[ -e "$VENV_BACKUP_DIR" ]]; then
+            printf '[ERROR] Environment backup path already exists: %s\n' "$VENV_BACKUP_DIR" >&2
+            return 1
+        fi
+        if ! mv "$VENV_DIR" "$VENV_BACKUP_DIR"; then
+            printf '[ERROR] Could not preserve the existing .venv.\n' >&2
+            return 1
+        fi
+    fi
+
+    VENV_REPLACEMENT_STARTED=1
+    if ! mv "$VENV_TRIAL_DIR" "$VENV_DIR"; then
+        printf '[ERROR] Could not activate the validated temporary environment.\n' >&2
+        return 1
+    fi
+    VENV_TRIAL_DIR=""
+    VENV_PYTHON="$VENV_DIR/bin/python"
+    if ! "$VENV_PYTHON" - "$VENV_DIR" <<'PY'
+from pathlib import Path
+import sys
+
+expected = Path(sys.argv[1]).resolve()
+actual = Path(sys.prefix).resolve()
+if actual != expected:
+    print(f"[ERROR] Activated Python prefix is {actual}, expected {expected}.", file=sys.stderr)
+    raise SystemExit(1)
 PY
     then
-        fail "could not update the existing .venv activation prompt."
+        printf '[ERROR] The promoted Python environment does not resolve to .venv.\n' >&2
+        return 1
     fi
-}
+    if ! bash -c 'source "$1/bin/activate" && [[ "$VIRTUAL_ENV" == "$1" && "$(command -v python3)" == "$1/bin/python3" ]]' _ "$VENV_DIR"; then
+        printf '[ERROR] The promoted activation script does not select .venv/bin/python3.\n' >&2
+        return 1
+    fi
+    VENV_REPLACEMENT_STARTED=0
 
-finish_clean_fallback_venv() {
-    FALLBACK_VALIDATED=1
-    if rm -rf "$FALLBACK_BACKUP_DIR"; then
-        printf '[INFO] Removed the previous .venv after the replacement passed validation.\n'
-    else
-        printf '[WARNING] The validated .venv is ready, but the previous environment remains at %s\n' \
-            "$FALLBACK_BACKUP_DIR" >&2
+    if [[ -n "$VENV_BACKUP_DIR" && -e "$VENV_BACKUP_DIR" ]]; then
+        if rm -rf "$VENV_BACKUP_DIR"; then
+            printf '[INFO] Removed the previous .venv after the replacement passed validation.\n'
+            VENV_BACKUP_DIR=""
+        else
+            printf '[WARNING] The validated .venv is ready, but the previous environment remains at %s\n' \
+                "$VENV_BACKUP_DIR" >&2
+        fi
     fi
-    FALLBACK_BACKUP_DIR=""
     trap - EXIT INT TERM
 }
 
@@ -319,9 +374,11 @@ fi
 if [[ ! -f "$REQUIREMENTS" ]]; then
     fail "requirements.txt was not found beside this script."
 fi
-if [[ ! -f "$COMPAT_REQUIREMENTS" ]]; then
-    fail "2024 Compatibility profile was not found at $COMPAT_REQUIREMENTS."
-fi
+for profile in "$REQUIREMENTS_2024" "$REQUIREMENTS_2022" "$REQUIREMENTS_2020"; do
+    if [[ ! -f "$profile" ]]; then
+        fail "Python compatibility profile was not found at $profile."
+    fi
+done
 if [[ ! -f "$CMF_COLORMAP_DIR/pyproject.toml" ]]; then
     fail "CMF Colormaps package was not found at $CMF_COLORMAP_DIR."
 fi
@@ -356,11 +413,11 @@ if [[ "$VENV_STATE" != "valid and reusable" && -z "$SELECTED_PYTHON" ]]; then
 fi
 
 if [[ "$VENV_STATE" == "valid and reusable" ]]; then
-    printf '\nSelected action: reuse the existing isolated .venv and install/update requirements.\n'
+    printf '\nSelected action: build and validate a clean environment, then replace the existing .venv.\n'
 else
-    printf '\nSelected interpreter for .venv: %s (%s)\n' \
+    printf '\nSelected interpreter for the isolated setup attempts: %s (%s)\n' \
         "$SELECTED_PYTHON" "$(command -v "$SELECTED_PYTHON")"
-    printf 'Packages will be installed only inside .venv, never into the system interpreter.\n'
+    printf 'Packages will be installed only in temporary repository-local environments, never into the system interpreter.\n'
 fi
 
 if [[ ! -t 0 || ! -t 1 ]]; then
@@ -375,48 +432,73 @@ case "$answer" in
     *) printf 'Python environment was not changed.\n'; exit 0 ;;
 esac
 
-if [[ "$VENV_STATE" != "valid and reusable" ]]; then
-    printf '\n[STEP 1/3] Create the repository-local virtual environment.\n'
-    if ! "$SELECTED_PYTHON" -m venv --prompt cmf50 "$VENV_DIR"; then
-        fail "could not create .venv with $SELECTED_PYTHON. Confirm its venv/ensurepip support."
-    fi
-    VENV_PYTHON="$VENV_DIR/bin/python"
-    VENV_BASE_PYTHON="$(command -v "$SELECTED_PYTHON")"
+if [[ "$VENV_STATE" == "valid and reusable" ]]; then
+    VENV_BASE_PYTHON=$("$VENV_PYTHON" -c 'import sys; print(sys._base_executable)')
 else
-    printf '\n[STEP 1/3] Reuse the validated repository-local virtual environment.\n'
-    set_existing_venv_prompt
+    VENV_BASE_PYTHON=$(command -v "$SELECTED_PYTHON")
+fi
+if [[ ! -x "$VENV_BASE_PYTHON" ]]; then
+    fail "could not locate the base Python for isolated setup attempts."
 fi
 
-if ! "$VENV_PYTHON" -m pip --version >/dev/null 2>&1; then
-    fail "pip is unavailable in .venv; recreate it with a Python that includes ensurepip."
+printf '\n[STEP 1/3] Prepare isolated Python setup attempts.\n'
+VENV_TRIAL_DIR="$SCRIPT_DIR/.venv.setup.$$"
+VENV_BACKUP_DIR="$SCRIPT_DIR/.venv.backup.$$"
+if [[ -e "$VENV_TRIAL_DIR" || -e "$VENV_BACKUP_DIR" ]]; then
+    fail "a temporary Python setup path already exists; inspect and move it before retrying."
 fi
+trap cleanup_setup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
-SELECTED_PROFILE="Standard"
-printf '\n[STEP 2/3] Install standard requirements and CMF Colormaps in one pip resolution.\n'
-if ! install_requirements "$REQUIREMENTS"; then
-    printf '\n[WARNING] Standard dependency installation failed; attempting the 2024 Compatibility profile once.\n' >&2
-    SELECTED_PROFILE="2024 Compatibility"
-elif ! validate_environment; then
-    printf '\n[WARNING] Standard dependency validation failed; attempting the 2024 Compatibility profile once.\n' >&2
-    SELECTED_PROFILE="2024 Compatibility"
-fi
+printf '\n[STEP 2/3] Install and validate requirements in order: standard, 2024, 2022, 2020.\n'
+PROFILE_NAMES=("Standard" "2024 Compatibility" "2022 Experimental" "2020 Experimental")
+PROFILE_PATHS=("$REQUIREMENTS" "$REQUIREMENTS_2024" "$REQUIREMENTS_2022" "$REQUIREMENTS_2020")
+SELECTED_PROFILE=""
+PROFILE_COUNT=${#PROFILE_NAMES[@]}
+for ((profile_index = 0; profile_index < PROFILE_COUNT; profile_index++)); do
+    PROFILE_NAME="${PROFILE_NAMES[$profile_index]}"
+    PROFILE_PATH="${PROFILE_PATHS[$profile_index]}"
+    attempt=$((profile_index + 1))
+    printf '\n[ATTEMPT %s/%s] Requirements: %s (%s)\n' \
+        "$attempt" "$PROFILE_COUNT" "$PROFILE_NAME" "${PROFILE_PATH#$SCRIPT_DIR/}"
 
-if [[ "$SELECTED_PROFILE" == "2024 Compatibility" ]]; then
-    prepare_clean_fallback_venv
-    printf '\n[STEP 3/3] Resolve the 2024 Compatibility profile and CMF Colormaps together.\n'
-    if ! install_requirements "$COMPAT_REQUIREMENTS" --upgrade --upgrade-strategy eager; then
-        printf '\n[ERROR] Standard setup and 2024 Compatibility installation both failed.\n' >&2
-        printf 'Review the pip output above. If it reports DNS or connection errors, confirm network/PyPI access; otherwise check wheel and platform requirements.\n' >&2
-        exit 1
+    if ! prepare_trial_venv "$PROFILE_NAME"; then
+        discard_trial_venv
+        continue
+    fi
+    if ! "$VENV_PYTHON" -m pip --version >/dev/null 2>&1; then
+        printf '[WARNING] pip is unavailable in the temporary environment for %s.\n' "$PROFILE_NAME" >&2
+        discard_trial_venv
+        continue
+    fi
+    if ! install_requirements "$PROFILE_PATH"; then
+        printf '[WARNING] Installation failed for %s. Discarding this environment and continuing.\n' \
+            "$PROFILE_NAME" >&2
+        discard_trial_venv
+        continue
     fi
     if ! validate_environment; then
-        printf '\n[ERROR] The 2024 Compatibility profile installed but did not pass validation.\n' >&2
-        printf 'Review the pip/import diagnostics above. Network errors and unsupported package/platform combinations require different remedies.\n' >&2
-        exit 1
+        printf '[WARNING] Validation failed for %s. Discarding this environment and continuing.\n' \
+            "$PROFILE_NAME" >&2
+        discard_trial_venv
+        continue
     fi
-    finish_clean_fallback_venv
-else
-    printf '\n[STEP 3/3] Standard dependency validation completed.\n'
+
+    SELECTED_PROFILE="$PROFILE_NAME"
+    break
+done
+
+if [[ -z "$SELECTED_PROFILE" ]]; then
+    printf '\n[ERROR] All Python requirements profiles failed: standard, 2024, 2022, and 2020.\n' >&2
+    printf 'The existing .venv, if any, has been preserved. Review the pip and validation diagnostics above.\n' >&2
+    exit 1
+fi
+
+printf '\n[INFO] Successfully installed and validated requirements: %s\n' "$SELECTED_PROFILE"
+printf '\n[STEP 3/3] Activate the validated environment as .venv.\n'
+if ! activate_trial_venv; then
+    fail "could not activate the validated environment; the previous .venv will be restored if present."
 fi
 
 printf '\n[INFO] Selected Python version: %s\n' "$("$VENV_PYTHON" --version 2>&1)"

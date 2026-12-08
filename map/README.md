@@ -4,6 +4,8 @@ For maintained code and workflow changes, see the [shared preprocessing code con
 
 The `map/` directory connects CaMa-Flood's river and floodplain representation to the datasets and preprocessing tools used to prepare it. The GitHub source repository supplies map-processing code and documentation, plus the official `mekong_15min` development/test sample. Global source maps such as `glb_15min` are distributed separately in CaMa-Flood data packages. Check the map files included with your package and obtain any additional datasets required by the simulation.
 
+Maintained NetCDF Map readers use the runtime [`map_variables.csv` registry](../variable_table/map_metadata_spec.md#netcdf-variable-name-aliases) for controlled variable-name normalization and product-scoped aliases. Readers prefer an exact canonical name, then its normalized form, then registered aliases. Ambiguous matches are errors; writers always use canonical names. This applies to map rasters, high-resolution products, and NetCDF input matrices, not runoff, model output, restart, or v4 compatibility files.
+
 For model setup and example runs, see the [v5 developer execution guide](../gosh_test/README.md). This page is an overview; tool-specific details remain in the component documentation linked below.
 
 ## Standard map layout (NetCDF-first)

@@ -43,6 +43,7 @@ from inspector import CellInspector
 from pins import PinControls
 from scene import DASH_PIXELS, TERMINAL_MARKER_SIZE, MOUTH_MARKER_SIZE, MOUTH_COLOR
 from scene import Scene, OVERLAY_DEFAULTS, export_scene
+from rendering_style import STYLE_PRESETS, scaled_font_size, scaled_values
 
 pn.extension()
 
@@ -82,6 +83,19 @@ class Explorer:
         self.osm_opacity = pn.widgets.IntSlider(name="OpenStreetMap Opacity", start=0, end=100, step=5, value=100)
         self.map_aspect = pn.widgets.Select(name="Map Aspect Ratio", options=ASPECT_LABELS, value="square")
         self._frame_ratio = 1.0
+        self.marker_size_scale = 1.0
+        self.rendering_style = pn.widgets.RadioButtonGroup(
+            name="Rendering style",
+            options={"Standard": "Standard", "Presentation": "Presentation"},
+            value="Standard",
+            button_type="default",
+        )
+        self.line_width_scale = pn.widgets.FloatSlider(
+            name="Line width scale", start=0.5, end=4.0, step=0.1, value=1.0, format="0.0x"
+        )
+        self.font_size_scale = pn.widgets.FloatSlider(
+            name="Font size scale", start=0.5, end=3.0, step=0.1, value=1.0, format="0.0x"
+        )
         self.auto_limits_policy = "percentile"
         self.background_method = "default"
         self.network_geometry = "straight"
@@ -298,9 +312,13 @@ class Explorer:
         self.bar = ColorBar(color_mapper=self.mapper, title="")
         self.plot.add_layout(self.bar, "right")
         self.link_source = ColumnDataSource(dict(x0=[], y0=[], x1=[], y1=[], width=[], color=[]))
-        self.plot.segment("x0", "y0", "x1", "y1", line_width="width", line_color="color", source=self.link_source)
+        self.link_renderer = self.plot.segment(
+            "x0", "y0", "x1", "y1", line_width="width", line_color="color", source=self.link_source
+        )
         self.path_source = ColumnDataSource(dict(xs=[], ys=[], width=[], color=[]))
-        self.plot.multi_line("xs", "ys", source=self.path_source, line_color="color", line_width="width")
+        self.path_renderer = self.plot.multi_line(
+            "xs", "ys", source=self.path_source, line_color="color", line_width="width"
+        )
         self.overlay_sources = {}
         self.overlay_renderers = {}
         for dash, pattern in DASH_PIXELS.items():
@@ -330,7 +348,7 @@ class Explorer:
             size=MOUTH_MARKER_SIZE, fill_color=MOUTH_COLOR, fill_alpha=.7, line_color='white',
             line_alpha=.7, line_width=.5, name='mouth-minus9')
         self.arrow_source = ColumnDataSource(dict(x=[], y=[], angle=[], color=[], size=[]))
-        self.plot.scatter(
+        self.arrow_renderer = self.plot.scatter(
             "x",
             "y",
             source=self.arrow_source,
@@ -341,11 +359,13 @@ class Explorer:
             size="size",
         )
         self.selected_source = ColumnDataSource(dict(x=[], y=[]))
-        self.plot.scatter(
+        self.selected_renderer = self.plot.scatter(
             "x", "y", source=self.selected_source, size=15, line_color="#FFD400", fill_alpha=0, line_width=3
         )
         self.selected_link = ColumnDataSource(dict(x0=[], y0=[], x1=[], y1=[], angle=[]))
-        self.plot.segment("x0", "y0", "x1", "y1", source=self.selected_link, line_color="#FFD400", line_width=3)
+        self.selected_link_renderer = self.plot.segment(
+            "x0", "y0", "x1", "y1", source=self.selected_link, line_color="#FFD400", line_width=3
+        )
         self.selected_arrow_renderer = self.plot.scatter(
             "x1",
             "y1",
@@ -437,6 +457,11 @@ class Explorer:
             widget.param.watch(lambda event: self._schedule(self._style_modes), "value")
         for widget in self.overlay_controls.values():
             widget.param.watch(lambda event: self._schedule(self.render_view), "value")
+        self.rendering_style.param.watch(
+            lambda event: self._schedule(self._rendering_style_changed), "value"
+        )
+        for widget in (self.line_width_scale, self.font_size_scale):
+            widget.param.watch(lambda event: self._schedule(self.render_view), "value")
         self.arrows.param.watch(lambda event: self._schedule(self.river_ui.legacy_arrows), "value")
         self.hires_source.param.watch(lambda event: self._schedule(self._hires_changed), "value")
         self.preset_choice.param.watch(lambda event: self._schedule(self._describe_preset), "value")
@@ -500,7 +525,7 @@ class Explorer:
             or "Supported products passed metadata checks."
         )
         header = pn.pane.HTML(
-            f'<h2 style="margin:4px">CaMa-Flood · Map Explorer v3</h2><small>{escape(self.reader.path.name)} · {g.nx} × {g.ny} · local & read-only</small>'
+            f'<h2 style="margin:4px">CaMa-Flood · Map Explorer</h2><small>{escape(self.reader.path.name)} · {g.nx} × {g.ny} · local & read-only</small>'
         )
         details = pn.Column(
             pn.pane.Markdown("#### Point Select"), self.point_select, self.point_note, self.cell_inspector.view
@@ -510,6 +535,20 @@ class Explorer:
             ("River", network_controls),
             ("Overlays", overlay_controls),
             ("View", navigation),
+            (
+                "Style",
+                pn.Column(
+                    pn.pane.Markdown("### Rendering style", margin=(0, 0)),
+                    self.rendering_style,
+                    self.line_width_scale,
+                    self.font_size_scale,
+                    pn.pane.Markdown(
+                        "Presentation scales also apply to PNG exports. "
+                        "Marker and arrow size follows the font scale."
+                    ),
+                    sizing_mode="stretch_width",
+                ),
+            ),
             sizing_mode="stretch_width",
         )
         preset_box = pn.Column(
@@ -552,6 +591,7 @@ class Explorer:
         self.map_viewport.param.watch(lambda *events: self._schedule(self.render_view), ["bounds", "pixel_ratio"])
         self.pins = PinControls(self)
         self.inspector_panel.append(self.pins.view)
+        self._capture_rendering_style()
         self.map_region = pn.Column(
             self.coordinate,
             self.resolution_status,
@@ -927,6 +967,92 @@ class Explorer:
             else:
                 self._highlight(*self.selected)
 
+    def _capture_rendering_style(self):
+        """Remember Bokeh defaults so repeated mode changes are never cumulative."""
+        self._render_style_props = []
+
+        def remember(model, name, kind):
+            if hasattr(model, name):
+                value = getattr(model, name)
+                if hasattr(value, "value"):
+                    value = value.value
+                self._render_style_props.append((model, name, value, kind))
+
+        remember(self.plot.title, "text_font_size", "font")
+        remember(self.plot, "outline_line_width", "line")
+        for axis in (*self.plot.xaxis, *self.plot.yaxis):
+            for name in ("axis_label_text_font_size", "major_label_text_font_size"):
+                remember(axis, name, "font")
+            for name in (
+                "axis_line_width", "major_tick_line_width", "minor_tick_line_width",
+                "major_tick_in", "major_tick_out", "minor_tick_in", "minor_tick_out",
+            ):
+                remember(axis, name, "line")
+            for name in ("major_label_standoff", "axis_label_standoff"):
+                remember(axis, name, "font")
+        for grid in self.plot.grid:
+            remember(grid, "grid_line_width", "line")
+        for name in ("title_text_font_size", "major_label_text_font_size"):
+            remember(self.bar, name, "font")
+        for name in ("bar_line_width", "major_tick_line_width", "minor_tick_line_width"):
+            remember(self.bar, name, "line")
+        for name in ("major_tick_in", "major_tick_out", "minor_tick_in", "minor_tick_out", "title_standoff"):
+            remember(self.bar, name, "font" if name == "title_standoff" else "line")
+        line_glyphs = [
+            self.outlet_renderer.glyph,
+            self.terminal_renderer.glyph,
+            self.mouth_renderer.glyph,
+            self.arrow_renderer.glyph,
+            self.selected_renderer.glyph,
+            self.selected_link_renderer.glyph,
+            self.selected_arrow_renderer.glyph,
+            self.selected_coarse_renderer.glyph,
+            self.selection_boundary_renderer.glyph,
+            self.pins.renderer.glyph,
+        ]
+        for glyph in line_glyphs:
+            remember(glyph, "line_width", "line")
+        self._render_size_glyphs = [
+            (self.terminal_renderer.glyph, self.terminal_renderer.glyph.size),
+            (self.mouth_renderer.glyph, self.mouth_renderer.glyph.size),
+            (self.selected_renderer.glyph, self.selected_renderer.glyph.size),
+            (self.selected_arrow_renderer.glyph, self.selected_arrow_renderer.glyph.size),
+        ]
+        remember(self.pins.label_renderer, "text_font_size", "font")
+
+    def _rendering_style_changed(self):
+        line_scale, font_scale = STYLE_PRESETS[self.rendering_style.value]
+        self._updating = True
+        try:
+            self.line_width_scale.value = line_scale
+            self.font_size_scale.value = font_scale
+        finally:
+            self._updating = False
+        self.render_view()
+
+    def _apply_rendering_style(self):
+        line_scale = float(self.line_width_scale.value)
+        font_scale = float(self.font_size_scale.value)
+        self.marker_size_scale = font_scale
+        for model, name, base, kind in getattr(self, "_render_style_props", ()):
+            if kind == "font":
+                if isinstance(base, str) or base is None:
+                    value = scaled_font_size(base, font_scale)
+                else:
+                    value = base * font_scale
+                    if isinstance(base, int) and not isinstance(base, bool):
+                        value = int(round(value))
+            else:
+                value = base * line_scale
+                if isinstance(base, int) and not isinstance(base, bool):
+                    value = int(round(value))
+            setattr(model, name, value)
+        for glyph, base in getattr(self, "_render_size_glyphs", ()):
+            glyph.size = base * font_scale
+        self.legend.styles = {**(self.legend.styles or {}), "font-size": f"{font_scale * 100:g}%"}
+        if hasattr(self, "pins"):
+            self.pins.source.data = self.pins.marker_data()
+
     def scene_options(self):
         return dict(
             automatic_selection=True,
@@ -1011,9 +1137,12 @@ class Explorer:
                 dw=[e[1] - e[0] for a, e in images],
                 dh=[e[3] - e[2] for a, e in images],
             )
-        self.path_source.data = frame.paths
+        line_scale = float(self.line_width_scale.value)
+        marker_scale = float(self.font_size_scale.value)
+        self.path_source.data = scaled_values(frame.paths, "width", line_scale)
         self.link_source.data = (
-            dict(x0=[], y0=[], x1=[], y1=[], width=[], color=[]) if frame.paths["xs"] else frame.main
+            dict(x0=[], y0=[], x1=[], y1=[], width=[], color=[])
+            if frame.paths["xs"] else scaled_values(frame.main, "width", line_scale)
         )
         for dash, source in self.overlay_sources.items():
             combined = dict(x0=[], y0=[], x1=[], y1=[], width=[], color=[])
@@ -1026,22 +1155,22 @@ class Explorer:
                     ("y0", segments[:, 0, 1]),
                     ("x1", segments[:, 1, 0]),
                     ("y1", segments[:, 1, 1]),
-                    ("width", np.broadcast_to(overlay.width, (len(segments),))),
+                    ("width", np.broadcast_to(overlay.width, (len(segments),)) * line_scale),
                     ("color", np.full(len(segments), overlay.color)),
                 ]:
                     combined[key].extend(values.tolist())
             source.data = combined
         self.outlet_source.data = dict(
-            x=frame.points[:, 0], y=frame.points[:, 1], size=np.full(len(frame.points), frame.point_size)
+            x=frame.points[:, 0], y=frame.points[:, 1], size=np.full(len(frame.points), frame.point_size * marker_scale)
         )
         self.terminal_source.data = dict(x=frame.terminal_points[:,0], y=frame.terminal_points[:,1])
         self.mouth_source.data = dict(x=frame.mouth_points[:,0], y=frame.mouth_points[:,1])
         self._overlay_controls_state()
-        self.arrow_source.data = frame.arrows
+        self.arrow_source.data = scaled_values(frame.arrows, "size", marker_scale)
         self.river_ui.detail_note.object = frame.network_detail_note
         labels = frame.legend + [entry[3] for entry in frame.overlays] + frame.diagnostics
         swatches = "".join(
-            f'<div><span style="display:inline-block;width:35px;height:{max(2,width*2):.2f}px;background:{color};margin-right:8px"></span>{escape(label)}</div>'
+            f'<div><span style="display:inline-block;width:35px;height:{max(2,width*2*line_scale):.2f}px;background:{color};margin-right:8px"></span>{escape(label)}</div>'
             for label, color, width in frame.swatches
         )
         self.legend.object = (
@@ -1059,6 +1188,7 @@ class Explorer:
             self.background_ui.refresh_visibility()
         if hasattr(self, "river_ui"):
             self.river_ui.refresh()
+        self._apply_rendering_style()
 
     def _render_catchment_selection(self):
         if self.selection.kind == "catchment" and self.selection.river_cell is not None:
@@ -1354,7 +1484,9 @@ class Explorer:
             segments,
             self.selection.boundary,
             self.selection.coarse_outline,
-            pins=self.pins.marker_data(),
+            pins=self.pins.marker_data(apply_style=False),
+            line_width_scale=self.line_width_scale.value,
+            font_size_scale=self.font_size_scale.value,
         )
         self.status.object = f"**PNG saved:** `{path}`" + (" · Online basemap excluded." if self.show_osm.value else "")
         return path

@@ -43,10 +43,10 @@ independent and need not match:
   inputs into yearly NetCDF (12 inputs for a complete year), retaining the
   timestep records without averaging.
 
-These examples explain storage and request organization. Splitting downloads
-or combining files does not resolve the scientific time-attribution issue in
-KG-0019, described below; the conversion calculation is unchanged by this
-documentation update.
+These examples explain storage and request organization. For subdaily data,
+the downloader also requests the day before the selected output period so the
+first output interval can be differenced from its preceding accumulation.
+Auxiliary records are used for conversion but excluded from output files.
 
 ## Tools and output locations
 
@@ -87,8 +87,9 @@ The converted repository products are [`repo-ERA5land-glb_2day`](../repo-ERA5lan
 are already tracked, and the renamed global product is eligible for tracking.
 Only the converted files and README belong in Git; originals, logs and generated
 information remain ignored. Review download-specific attribution/licence
-information before publication. Header inspection is not model or scientific
-validation; GOSH/input-matrix integration and KG-0019 remain open.
+information before publication. The subdaily accumulation-cycle conversion is
+now corrected (KG-0019); existing sample values and GOSH/input-matrix
+integration have not been revalidated.
 
 ## Standard workflow and registry
 
@@ -181,9 +182,11 @@ independently callable; consult their `--help` options.
 
 Daily conversion requires the complete expected sequence of timestamps:
 for `TSTEP=1`, exactly 00–23 UTC, once each. Missing/duplicate records cause an
-error before writing; no missing hours are synthesized. After conversion, s02
-lists the output destination and generated NetCDF files. Checking 24 records
-establishes structural completeness, not physical time attribution.
+error before writing; no missing hours are synthesized. For subdaily
+conversion, every output accumulation that needs a preceding value must have
+the exact preceding timestamp in the source data. s02 reads one prior day and
+fails clearly if a required predecessor is unavailable. After conversion,
+s02 lists the output destination and generated NetCDF files.
 
 ## Advanced usage
 
@@ -195,15 +198,33 @@ labels, variable/coordinate/time names, units and `DROFUNIT`, grid geometry and
 the matching Input Matrix. Raw metadata compatibility does not validate physical
 time attribution. This is not the standard sample configuration.
 
-## Scientific behavior and unresolved time attribution
+## ERA5-Land accumulation cycles and interval conversion
 
-Calculation is preserved: within each UTC-date group, keep its first accumulated
-value by default (`--first-step keep`), difference subsequent values, substitute
-the current accumulation after a negative difference, and clip negative
-increments by default. The Python CLI retains `zero`/`missing` first-step
-options and `--no-clip-negative`. Missing values keep the existing handling.
-Multiply metres by 1000 to obtain **millimetres per input timestep**, with
-units `mm`; no rate conversion, new resampling or timestamp shift is introduced.
+ERA5-Land runoff is accumulated from the 00 UTC forecast-cycle start through
+forecast steps 1–24. A CDS record valid at 00 UTC is step 24 from the preceding
+calendar date; a record at 01 UTC is step 1 of the new cycle. For subdaily
+`TSTEP`, the converter uses the exact interval ending at each valid-time label:
+
+- At 00 UTC, subtract the accumulation at `00 - TSTEP` from the preceding
+  cycle's step-24 accumulation.
+- At the first forecast step (`TSTEP` UTC), use that cycle's accumulated value,
+  whose baseline is zero at 00 UTC.
+- At later times in the same cycle, subtract the accumulation at the exact
+  preceding timestep.
+- For `TSTEP=24`, retain each 00 UTC value as the preceding 24-hour amount.
+
+Cycle resets are identified by valid time, not by looking for a decrease in
+the accumulation values. A required predecessor that is absent, or a duplicate
+timestamp, is an error; the converter does not substitute a full daily total,
+create a zero, or apply a reset fallback. Missing values propagate through the
+difference. No CaMa-Flood-specific time shift is applied. The one-day source
+extension covers the first output boundary; for a period starting on the first
+day of a month or year, the preceding month/year file is read as needed. The
+supporting records are not included in the requested output period.
+
+The output keeps the source valid-time labels and stores **millimetres per
+input timestep** (`mm`), by multiplying the accumulated-metre difference by
+1000. There is no rate conversion or resampling.
 Longitude stays as downloaded; latitude defaults to N-to-S. The writer explicitly
 orders `runoff(time, lat, lon)`, preventing xarray differencing from moving time
 to the final file dimension for subdaily input. NetCDF-4 uses float32, fill
@@ -219,13 +240,13 @@ For example, the historical global source had 3600 × 1801 centers,
 longitude -180..179.9 and latitude 90..-90; cell edges at 0.1 degree are
 -180.05..179.95 and -90.05..90.05. Confirm each product's actual geometry.
 
-**KG-0019 remains unresolved:** ERA5-Land's 00 UTC accumulation can belong to
-the preceding 24-hour interval. First-record attribution and period-boundary
-coverage are not scientifically verified. The existing calendar-date grouping
-and timestamp treatment are compatibility behavior, not a resolution of this
-question. See [KG-0019](../../research/records/knowledge_gaps/KG-0019.md).
-A successful sample or synthetic check does not establish scientific correctness
-or correct temporal attribution.
+Focused synthetic checks cover midnight differencing, cycle reset, non-hourly
+subdaily steps, daily preservation, missing boundary input, and complete-cycle
+summation. They validate converter arithmetic and file-boundary behavior, not
+existing generated runoff values or downstream model simulations. Previously
+converted subdaily files should be regenerated before being treated as
+products of this corrected conversion. See [KG-0019](../../research/records/knowledge_gaps/KG-0019.md)
+for resolution and product-specific impact notes.
 
 ## Offline checks
 
@@ -237,3 +258,8 @@ Tests check requests/dry-run, small synthetic accumulated fields, reset/missing
 behavior, units, dimension order, lossless compression, paths, skip/overwrite
 and failed-job reporting. They never contact CDS. This reorganization performs
 no real download, full global conversion or model simulation.
+
+
+## Real-product regeneration follow-up (2026-12-03)
+
+DT-0259 applied the corrected converter to the tracked Japan hourly sample and the local Tutorial 11 Rhine hourly dataset. The Japan workflow acquired source dates 2007-08-31 through 2007-09-10; the Rhine workflow reused July source files and acquired only June 30. Source-level interval checks and complete-cycle totals passed. See the dataset READMEs, Tutorial 11 Step 12 metadata and VR-0307. This follow-up did not run CaMa-Flood or downstream analyses; it does not alter the documented behavior of synthetic/offline tests.

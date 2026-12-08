@@ -374,7 +374,7 @@ def main(argv=None):
                                    test_profile=args.test_setup_profile)
 
     current_is_valid, reason = validate_environment(
-        Path(sys.executable), code_dir, os.environ.get("VIRTUAL_ENV")
+        Path(sys.executable), code_dir, sys.prefix
     )
     if not current_is_valid:
         print(f"[WARN] Selected Python environment is not ready: {reason}", file=sys.stderr)

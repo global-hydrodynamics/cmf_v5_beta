@@ -1,104 +1,77 @@
 # ERA5-Land Japan hourly repository sample
 
-**Status: ten converted files exist and are Git-tracked; format metadata inspected.
-Scientific time attribution and model integration remain unvalidated.**
+**Status: regenerated from ERA5-Land source accumulations on 2026-12-03 and
+validated for interval arithmetic and NetCDF structure. Model/Input Matrix
+integration has not been tested.**
 
-This dataset is an example of the ERA5-Land download/NetCDF conversion
-workflow and an hourly CaMa-Flood runoff input fixture. GOSH
-integration and input-matrix preparation remain future work. This is not
-yet a validated GOSH input.
+This is a ten-day hourly ERA5-Land runoff sample and converter example. The
+corrected conversion uses ERA5-Land forecast-cycle timing: 00 UTC is differenced
+from the preceding timestamp; the first post-reset step uses the cycle
+accumulation from its zero baseline; later steps use their exact predecessor.
 
-## Specification and layout
+## Specification and files
 
-| Item | Requested specification |
+| Item | Specification |
 | --- | --- |
 | Product Shell | [`sample-japan_hourly.sh`](../download_ERA5-Land/sample-japan_hourly.sh) |
-| Dataset | `repo-ERA5land-jpn_hourly` |
-| Period | 2007-09-01 through 2007-09-10, inclusive |
+| Period | 2007-09-01 through 2007-09-10 inclusive |
 | Requested area | 120–150°E, 20–50°N |
-| Resolution | ERA5-Land standard 0.1 degree |
-| Time resolution | 1 hour; no daily averaging or aggregation |
-| Download/output grouping | daily/daily |
-| Expected converted files | 10 files, each with 24 hourly records |
-| Storage | NetCDF-4, float32, deflate level 3, shuffle |
+| Grid | 0.1°; 301 × 301; centers 120..150°E and 50..20°N |
+| Output | Ten daily NetCDF-4 files, 24 hourly records each; 240 records total |
+| Variable | `runoff(time,lat,lon)`, float32, mm per hourly interval; fill value `1e20` |
+| Encoding | Deflate level 3 with shuffle |
+| Converted output size | 17,051,289 bytes (about 16.26 MiB) |
 
-```text
-repo-ERA5land-jpn_hourly/
-├── README.md
-├── original/ERA5-Land_runoff_20070901.nc ... ERA5-Land_runoff_20070910.nc
-├── runoff_20070901.nc ... runoff_20070910.nc
-├── runoff_info_CaMaFlood.txt
-└── logs/
-```
+The observed coordinate centers are 120..150°E and 50..20°N; inferred cell
+edges are 119.95..150.05°E and 19.95..50.05°N. The matching model input
+settings are `CROFFREQ="DAY"`, `IFRQ_INP=1`, `DROFUNIT=3600000`,
+`CVNROF="runoff"`, and `CVNTIME="time"`. These settings document the data
+contract; they do not establish a working Input Matrix or model ingestion.
 
-Ten converted files total 17,229,869 bytes (about 16.43 MiB). Header/time/coordinate
-inspection confirms 24 hourly records per file, a 301 × 301 grid with longitude
-centers 120..150 and latitude 50..20, float32 `runoff(time,lat,lon)`, units `mm`,
-fill `1e20`, deflate=3 and shuffle. Derived edges are 119.95..150.05 and
-19.95..50.05 degrees. Raw files and logs are optional ignored intermediates and are absent from the
-current checkout; rerun the Product Shell when they are needed. These checks
-do not verify runoff values or model ingestion.
+The ignored `original/` directory contains the eleven required source dates,
+2007-08-31 through 2007-09-10. The preceding date supplies the first requested
+00 UTC interval; supporting data are excluded from output. Raw files and logs
+are local ignored inputs, not Git-tracked products.
 
-## Execution
+## Regeneration
 
-With the repository's Python dependencies installed, inspect the ten requests:
+With CDS credentials and repository Python dependencies configured, inspect the
+request first:
 
 ```sh
 bash inp/download_ERA5-Land/sample-japan_hourly.sh --dry-run
 ```
 
-After reviewing the requests and configuring CDS access, omit `--dry-run` to
-retrieve and convert. The Product Shell passes the same explicit configuration
-to s01 and s02. Defaults are `NCPUS=2` and `PYTHON_CMD="python3"`; use explicit
-`--ncpus`/`--python` overrides as needed. Existing files are skipped unless
-`--overwrite` is supplied. Outputs and logs remain in this dataset directory,
-not in the tool directory. See the [workflow guide](../download_ERA5-Land/README.md).
+Omit `--dry-run` to download missing source data and convert. Existing outputs
+are skipped unless `--overwrite` is specified. The Product Shell uses the
+shared downloader and corrected converter documented in
+[`download_ERA5-Land/README.md`](../download_ERA5-Land/README.md).
 
-Daily conversion requires every expected hour exactly once, from 00 to 23 UTC;
-it rejects missing/duplicate timestamps and does not invent replacement records.
-Accumulation differencing, reset/negative handling, missing values, conversion
-from metres to timestep millimetres, and timestamp labels retain the existing
-converter behavior. Output is `runoff(time, lat, lon)`, units `mm` per hourly
-record, with missing value `1e20`. The intended model conversion is
-`IFRQ_INP=1`, `DROFUNIT=3600000`, and `CROFFREQ="DAY"`, subject to later integration.
+## Validation and comparison
 
-**Scientific limit:** [KG-0019](../../research/records/knowledge_gaps/KG-0019.md)
-leaves the physical attribution of 00 UTC accumulations and period boundaries
-unresolved. Exactly 24 records per day proves structural completeness, not
-correct physical interval attribution. Splitting or joining files does not
-resolve this issue.
+All 240 converted records were compared cell-by-cell with the corresponding
+source accumulation differences. Nine complete forecast cycles (01 through
+23 UTC plus the following 00 UTC) sum to their source 24-hour accumulation.
+Coordinates, masks, shape, time labels, units, dtype, fill value and compression
+were checked. Maximum absolute interval difference from float32 source
+arithmetic was 9.54e-7 mm. Small negative residuals from float32 source
+precision were retained; no clipping or interpolation was applied.
 
-## Source, redistribution and Git policy
+Compared with the pre-fix files, the 00 UTC record changed at 229,393 of
+229,950 valid cells across ten days, with a maximum absolute cell-depth change
+of 174.53 mm. At 01 UTC, 199 valid cells changed, maximum 5.484 mm; remaining
+differences were sparse and generally small. Since the previous raw Japan
+source was unavailable, differences beyond the corrected interval arithmetic
+may also reflect a change in CDS source vintage and cannot be fully separated.
+The output is not yet verified through a CaMa-Flood Input Matrix or simulation.
 
-Source: ECMWF / Copernicus Climate Change Service (C3S),
-[ERA5-Land hourly data](https://cds.climate.copernicus.eu/datasets/reanalysis-era5-land),
-[DOI:10.24381/cds.e2161bac](https://doi.org/10.24381/cds.e2161bac).
-The [official CDS catalogue metadata](https://cds.climate.copernicus.eu/api/catalogue/v1/collections/reanalysis-era5-land)
-was checked on 2026-11-15 and identifies **CC-BY-4.0** (licence `cc-by`, revision 1).
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) permits sharing and
-adaptation with attribution, a licence link and identification of changes;
-retain supplied notices and do not imply provider endorsement.
+## Source and redistribution
 
-Before publishing actual files, retain the applicable download-time licence
-and notices, record the retrieval date/source edition, include ECMWF/C3S and
-Copernicus attribution and the dataset DOI, and describe regional extraction,
-accumulation conversion, unit conversion and layout changes. This README
-records the previously checked source terms; download-specific notices still
-need review before publication. This task does not clear particular files for
-redistribution.
-
-The README and `runoff_YYYYMMDD.nc` are eligible for Git tracking. Original CDS
-files, logs and the generated information file remain ignored. **Do not git add
-or push generated data until their actual sizes, attribution/licence metadata
-and validation results have been reviewed.** The measured sizes and header
-checks above are limited evidence, not scientific validation. The converted files were already tracked before this task.
-
-## Required real-data checks
-
-Before model integration/publication, verify 240 distinct hourly labels,
-source/output coordinate consistency, units, masks, negative/reset behavior,
-float32 layout and compression, and the first/last records at each daily boundary.
-Retain the measured file sizes and establish download-specific attribution
-before publication. A separate scientific review must address KG-0019; a later integration task must supply the
-matching input matrix and validate the GOSH/model reader. The current offline
-checks use only tiny synthetic fields.
+Source: Copernicus Climate Change Service ERA5-Land,
+[dataset catalogue](https://cds.climate.copernicus.eu/datasets/reanalysis-era5-land),
+[DOI 10.24381/cds.e2161bac](https://doi.org/10.24381/cds.e2161bac). The current
+CDS catalogue identifies the data under CC BY 4.0. When redistributing, retain
+attribution to ECMWF/Copernicus, link the licence and DOI, identify the regional
+extraction and accumulation/unit conversion, and do not imply endorsement.
+The original files remain ignored; the converted ten-file sample is already
+Git-tracked. Review the download-time notices and attribution at release time.

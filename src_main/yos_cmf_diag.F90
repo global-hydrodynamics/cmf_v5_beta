@@ -111,6 +111,7 @@ REAL(KIND=JPRD)                 :: P0GLBSTONXT              !! global water stor
 REAL(KIND=JPRD)                 :: P0GLBSTONEW              !! global water storage      [m3] (after runoff input)
 REAL(KIND=JPRD)                 :: P0GLBRIVINF              !! global inflow             [m3] (rivinf + fldinf)
 REAL(KIND=JPRD)                 :: P0GLBRIVOUT              !! global outflow            [m3] (rivout + fldout)
+REAL(KIND=JPRD)                 :: P0GLBUPSINF              !! external upstream supply over the current adaptive step [m3]
 
 ! stage calculation budget
 REAL(KIND=JPRD)                 :: P0GLBSTOPRE2             !! global water storage      [m3] (befre stage calculation)

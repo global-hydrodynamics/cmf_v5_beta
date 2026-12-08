@@ -128,10 +128,6 @@ CROFPRE=""                                    # runoff prefix/suffix
 CROFCDF="${INPDIR}/era5_ro_20190101-20190501_daily_moz.nc"  # netCDF runoff file
 CVNROF="ro"                                   # netCDF runoff    variable name
 CVNSUB=""                                     # netCDF runoffsub variable name
-SYEARIN=2019
-SMONIN=1
-SDAYIN=1
-SHOURIN=0
 
 
 #============================
@@ -381,10 +377,6 @@ DROFUNIT = ${DROFUNIT}                 ! runoff unit conversion
 CROFCDF  = "${CROFCDF}"                ! * netCDF input runoff file name
 CVNROF   = "${CVNROF}"                 ! * netCDF input runoff variable name
 CVNSUB   = "${CVNSUB}"                 ! * netCDF input runoff variable name
-SYEARIN  = ${SYEARIN}                  ! * netCDF input start year
-SMONIN   = ${SMONIN}                   ! * netCDF input start year
-SDAYIN   = ${SDAYIN}                   ! * netCDF input start year
-SHOURIN  = ${SHOURIN}                  ! * netCDF input start year
 /
 EOF
 

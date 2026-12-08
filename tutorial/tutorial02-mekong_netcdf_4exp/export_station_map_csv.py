@@ -5,6 +5,7 @@ import argparse
 import csv
 import importlib.util
 from pathlib import Path
+import sys
 
 import numpy as np
 from netCDF4 import Dataset
@@ -12,8 +13,13 @@ from netCDF4 import Dataset
 
 TUTORIAL_DIR = Path(__file__).resolve().parent
 REPOSITORY_ROOT = TUTORIAL_DIR.parents[1]
+MAP_TOOLS_CODE = REPOSITORY_ROOT / "map" / "tools" / "code"
+if str(MAP_TOOLS_CODE) not in sys.path:
+    sys.path.insert(0, str(MAP_TOOLS_CODE))
+from map_variable_names import resolve_netcdf_variables
+
 MAP_ROOT = REPOSITORY_ROOT / "map" / "mekong_15min"
-UPAREA_FILE = MAP_ROOT / "netcdf" / "uparea.nc"
+UPAREA_FILE = MAP_ROOT / "uparea.nc"
 NETWORK_SCRIPT = TUTORIAL_DIR / "v01-network_maps.py"
 DEFAULT_OUTPUT = TUTORIAL_DIR / "station_map_locations.csv"
 
@@ -33,7 +39,8 @@ def read_map_grid():
     with Dataset(UPAREA_FILE) as data:
         lon = np.asarray(data.variables["lon"][:], dtype=float)
         lat = np.asarray(data.variables["lat"][:], dtype=float)
-        uparea_var = data.variables["uparea"]
+        name = resolve_netcdf_variables(data.variables, "uparea.nc", ("uparea",))["uparea"]
+        uparea_var = data.variables[name]
         uparea = np.ma.asarray(uparea_var[:], dtype=float)
         units = getattr(uparea_var, "units", "")
 

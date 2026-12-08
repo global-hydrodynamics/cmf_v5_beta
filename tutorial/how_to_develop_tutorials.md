@@ -1,6 +1,6 @@
 # How to Develop CaMa-Flood Tutorials
 
-This guide is for researchers, students, and contributors developing tutorials with conversational AI and coding agents. The framework's principles are summarized in the [tutorial README](README.md). Human contributors define and review scientific and educational intent; agents help investigate, implement, execute, gather evidence, and prepare manuals.
+This guide is for researchers, students, and contributors developing Tutorials with conversational AI and coding agents. The framework's working principles are summarized in the [Tutorial README](README.md). Start by identifying the intended participants, learning or research purpose, and whether AI collaboration is itself part of the participant experience. Human contributors define and review scientific and educational intent; agents help investigate, implement, execute, gather evidence, and prepare materials appropriate to that purpose.
 
 ## Documentation architecture
 
@@ -11,12 +11,12 @@ This guide is for researchers, students, and contributors developing tutorials w
 | [`agent_tutorial_development.md`](agent_tutorial_development.md) | Shared | AI instructions for implementing, executing, and verifying tutorials. |
 | [`agent_manual_authoring.md`](agent_manual_authoring.md) | Shared | AI instructions for researching and generating learner manuals. |
 | `<tutorial>/tutorial_design.md` | Tutorial-specific | Experiment, scientific and technical requirements, inputs, expected outputs, acceptance checks, and learning outcomes. |
-| `<tutorial>/design/manual_design.md` | Tutorial-specific | Audience, prior knowledge, educational sequence, useful examples, and section Learning Checks. |
-| `<tutorial>/README.md` | Tutorial-specific | The complete learner-facing manual for performing the experiment and checking the intended learning outcomes. |
+| `<tutorial>/design/manual_design.md` | Tutorial-specific, when a learner manual is planned | Audience, prior knowledge, educational sequence, useful examples, and section Learning Checks. |
+| `<tutorial>/README.md` | Tutorial-specific, when a learner manual is in scope | The complete learner-facing manual for performing the experiment and checking the intended learning outcomes. |
 | `<tutorial>/design/manual_generation_log.md` | Tutorial-specific, when applicable | Developer-only evidence about the tested revision, environment, commands, results, and limitations. |
 | `tutorial_requirements.csv` | Shared | Evidence-based, one-row-per-tutorial registry of learner activities and design, manual, and package checks. |
 
-Each tutorial directory's `README.md` is its official learner manual, not merely a short overview. Do not create new `manual_*.md` learner manuals. Preserve `tutorial_design.md` and `design/manual_design.md` as developer specifications. The top-level `tutorial/README.md` remains the shared framework overview and tutorial index. When migrating an existing manual, preserve its content and integrate any existing directory README deliberately; do not overwrite a README without checking its role. If a learner manual has not yet been authored, do not invent one as part of an unrelated task.
+When a learner-facing manual is part of a Tutorial, its directory `README.md` is the official manual, not merely a short overview. Do not create new `manual_*.md` learner manuals. Preserve `tutorial_design.md` as the experiment/purpose specification; use `design/manual_design.md` when a manual's audience and teaching sequence need a separate design. The top-level `tutorial/README.md` remains the shared framework overview and index. When migrating an existing manual, preserve its content and integrate any existing directory README deliberately; do not overwrite a README without checking its role. Do not make a general-user manual a prerequisite for completing an executable reference experiment unless the approved Tutorial design requires it.
 
 Keep experiment-specific scientific and educational decisions in each tutorial's specifications. Shared guides describe reusable procedures and quality expectations, not the details of an individual experiment. Learner manuals explain the workflow; they are not independent scientific authorities.
 
@@ -35,14 +35,14 @@ It is the experiment and execution contract. Source code and existing data provi
 
 ### Manual Design Specification
 
-The Manual Design Specification answers:
+When needed, the Manual Design Specification answers:
 
 - Who are the learners, and what prior knowledge can be assumed?
 - What concepts and skills should be explained, and in what order?
 - Which commands, real output excerpts, and examples best support those goals?
 - What should each section's Learning Check assess?
 
-Its learning depth should match the specific tutorial. Tutorial01 intentionally checks basic navigation, settings lookup, build, and execution; Tutorial02 has more advanced comparison objectives. Do not apply one tutorial's educational depth automatically to another.
+Its learning depth should match the specific Tutorial and intended participants. Tutorial01 intentionally checks basic navigation, settings lookup, build, and execution; Tutorial02 has more advanced comparison objectives. Do not apply one Tutorial's educational depth automatically to another.
 
 ### Shared development guides
 
@@ -50,33 +50,33 @@ The shared AI guides explain how agents inspect, implement, execute, verify, doc
 
 ### Generated manual
 
-The manual turns the two specifications and verified repository behavior into a sequence learners can follow. It explains how to perform the experiment, what evidence to look for, and how the activities connect to the stated learning outcomes. It must not invent commands, terminal output, results, or scientific interpretations.
+When a learner manual is in scope, it turns the applicable specifications and verified repository behavior into a sequence learners can follow. It explains how to perform the activity, what evidence to look for, and how the activity connects to its learning outcomes. It must not invent commands, terminal output, results, or scientific interpretations.
 
 ## Specification-driven development workflow
 
 Use this sequence as a practical guide. In real projects it is iterative: source inspection or a test may reveal a missing requirement, and a specification or implementation may need revision before proceeding.
 
-1. Discuss the intended learner experience and scientific objective with a conversational AI. Identify what is decided and what still needs researcher judgment.
+1. Discuss the intended participant experience and scientific purpose with a conversational AI. Identify the Tutorial form, intended prior knowledge, whether AI collaboration is part of the learning objective, what is decided, and what still needs researcher judgment.
 2. Prepare the Tutorial Design Specification with the experiment, inputs, settings, workflow, outputs, and acceptance criteria.
-3. Prepare the Manual Design Specification with the audience, learning outcomes, teaching sequence, examples, and Learning Checks.
+3. If a learner manual is intended, prepare a Manual Design Specification with the audience, learning outcomes, teaching sequence, examples, and Learning Checks.
 4. Ask a coding agent to read the specifications and shared agent instructions, then inspect relevant source code, scripts, data, metadata, and existing documentation.
 5. Resolve gaps from evidence where possible. Ask the researcher about unresolved scientific or important educational decisions before making dependent changes.
-6. Implement or update the executable tutorial while preserving the approved scientific setup and existing interfaces.
-7. Execute and verify the workflow where the environment and data permit. Record the actual revision, environment, commands, results, and limitations.
-8. Generate or update the learner manual from the specifications and verified evidence.
-9. Review scientific fidelity, instructional quality, Learning Checks, links, and generated artifacts. Distinguish operational execution evidence from scientific validation.
+6. Implement or update the executable workflow and other materials required by the approved Tutorial design, preserving the approved scientific setup and existing interfaces.
+7. Execute and verify applicable workflows where the environment and data permit. Record the actual revision, environment, commands, results, and limitations; do not require model execution when the Tutorial's purpose does not include an executable workflow.
+8. Generate or update the learner manual from the specifications and verified evidence when a manual is in scope; otherwise prepare the research or reference materials appropriate to the Tutorial.
+9. Review scientific fidelity, purpose-appropriate instructional/research quality, links, and generated artifacts. Review Learning Checks when a learner manual is in scope. Distinguish operational execution evidence from scientific validation.
 10. Feed stable lessons into the appropriate specification or shared guide, then regenerate and recheck affected outputs.
 
 ### Learner activities and distribution checks
 
-Every tutorial must make the learner do meaningful work that develops a reusable CaMa-Flood skill. For each required activity, specify the starting material, the essential artifact intentionally absent at the start, what the learner creates or changes, the transferable skill, and an observable completion criterion. Summarize all of a tutorial's activities in one row of [`tutorial_requirements.csv`](tutorial_requirements.csv). Its educational-design columns describe the intended learning objective, operation, materials, absent and generated artifacts, skill, and expected result; its R1–R8 columns assess the shared requirements; and its three document/package check columns summarize evidence and remaining issues. Use `PASS`, `PARTIAL`, `FAIL`, or `NOT_REVIEWED` for each compliance status. Notes must distinguish explicit design from gaps and cite the relevant files.
+For learner-facing educational Tutorials, define meaningful participant activities and observable completion evidence at a depth appropriate to the stated objectives. When an activity requires a learner-created artifact, specify the starting material, what is absent initially, what the learner creates or changes, and the transferable skill. Research Tutorials may define research tasks and outputs instead; do not force them into a conventional manual/activity format when that does not fit their purpose. Summarize the educational design and its evidence in one row of [`tutorial_requirements.csv`](tutorial_requirements.csv), interpreting its checks in light of the Tutorial's purpose and maturity. Use `PASS`, `PARTIAL`, `FAIL`, or `NOT_REVIEWED` for reviewed compliance fields. Notes must distinguish design intent from evidence and cite the relevant files.
 
 Keep complete working solutions and developer reset/evidence materials under the tutorial's `design/` directory. `design/` stays in GitHub for maintainers but is excluded from the learner package. Put approved reference images in `sample_figure/`; reserve `figure/` for files learners generate and keep it free of pre-generated results in the package. Do not package completed modified datasets, alternative experiment scripts, or generated model outputs that would bypass the intended activity.
 
-Use three review gates:
+Use these review gates when relevant to the Tutorial's design:
 
-- **After Tutorial Design:** Is a meaningful learner action explicit, does it produce an essential artifact absent from the initial package, and does it teach a transferable skill?
-- **After Manual Design:** Does the design teach how to perform that action, identify the starting file and edits, and explain how to check the result?
+- **After Tutorial Design:** For a learner-facing educational Tutorial, is its participant activity explicit and does it have evidence of completion appropriate to its objective?
+- **After Manual Design:** When a learner manual is in scope, does its design explain how to perform the intended activity, identify starting materials and edits, and show how to check the result?
 - **Before Distribution:** Does the actual package omit completed solutions while retaining enough starting materials and instructions? Can a learner complete the task and approximately reproduce the documented examples?
 
 Review the registry when a tutorial is proposed, when its Tutorial Design or Manual Design is completed or revised, when its implementation or learner package changes, and before it is declared ready to distribute. The registry is a researcher-facing design review tool, not an automated validator or a replacement for the specifications.
@@ -114,4 +114,4 @@ Generated manuals are maintained outputs of the framework. If code, data, settin
 
 ## Review before sharing
 
-Confirm that the specifications match approved scientific and educational intent, the executable workflow uses the documented inputs and paths, checks actually ran, and the manual reflects verified evidence. Ask a domain expert to review scientific meaning. Operational success shows that a workflow executed; it does not establish model accuracy. Follow the repository's [`AGENTS.md`](../AGENTS.md) for authorization, branch coordination, research records, and contribution rules.
+Confirm that the specifications match the Tutorial's approved scientific and participant purpose, executable workflow uses the documented inputs and paths, checks actually ran, and any learner materials reflect verified evidence. Ask a domain expert to review scientific meaning. Operational success shows that a workflow executed; it does not establish model accuracy. Follow the repository's [`AGENTS.md`](../AGENTS.md) for authorization, branch coordination, research records, and contribution rules.

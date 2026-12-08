@@ -14,9 +14,9 @@ source. Check actual grid/units/time support, access credentials and terms, and
 implementation dependencies. The Rhine grid sizes and acquisition/completion
 records are case-specific. Supply the entire updated file, including the
 interpretation and handoff sections, to the agent; execute only when needed
-inputs and scientific decisions are established. Keep KG-0019 unresolved unless
-separately investigated; changing event settings does not resolve conversion
-semantics or automatically adapt the existing implementation.
+inputs and scientific decisions are established. Use the corrected cycle-aware converter documented in KG-0019; subdaily
+conversion requires the preceding source interval. Changing event settings does
+not automatically adapt the Product Shell or validate model ingestion.
 
 The block is an execution directive within the full file, not a standalone
 Prompt. Completed Rhine downloads do not authorize skipping a new event's needs.
@@ -104,7 +104,7 @@ For Rhine 2021, preserve these researcher settings in
    coordinates and missing-value metadata from the actual files.
 2. Keep the source accumulated `ro` in metres distinct from converted
    `runoff` in millimetres per hourly record. Daily file grouping is not an
-   average. Retain KG-0019 and do not alter conversion semantics.
+   average. Use the corrected cycle-aware converter documented in KG-0019 and include the required predecessor source interval; do not change its conversion semantics.
 3. Add or update the dataset row in `runoff_dataset.csv`, using the same column
    schema as `inp/runoff_datasets.csv`. Distinguish observed data properties
    from Product Shell settings. This Tutorial registry is authoritative for
@@ -121,9 +121,10 @@ For Rhine 2021, preserve these researcher settings in
    Step 15 visualizes the retained simulation outputs. Do not configure or run
    the model here.
 
-Do not redownload/reconvert a complete dataset, regenerate a map, change
-scientific algorithms, run CaMa-Flood, compare observations, or publish the
-data package. Report checks actually performed and unresolved items.
+Reuse complete local files. For a new subdaily period, include the preceding
+source interval required by the converter. The corrected converter and current
+Rhine output have source-level interval checks recorded in Step 12 metadata;
+this handoff does not authorize a model run or data publication.
 ```
 
 ## Rhine 2021 settings and interpretation
@@ -145,10 +146,9 @@ map. The actual grid center coordinates are registered in `runoff_dataset.csv`.
 Step 13 must verify the map-specific Input Matrix; Step 12 does not claim that
 matrix is valid for this forcing.
 
-KG-0019 remains open: the ERA5-Land 00 UTC accumulation covers the preceding
-24 hours, and converter first-record and period-boundary behavior has not been
-scientifically resolved. Structural completeness does not resolve this timing
-question.
+KG-0019 is resolved for the corrected converter and the two regenerated hourly
+products; see the current Step 12 metadata and VR-0307. No Step 14 rerun or
+downstream impact analysis was performed.
 
 ## Registry and downstream handoff
 

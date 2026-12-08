@@ -196,20 +196,19 @@ class PinControls:
             "x", "y", source=self.source, size="size", fill_color="color", line_color="white", line_width=2
         )
         self.renderer.nonselection_glyph = self.renderer.glyph.clone()
-        app.plot.add_layout(
-            LabelSet(
-                x="x",
-                y="y",
-                text="label",
-                source=self.source,
-                x_offset=9,
-                y_offset=6,
-                text_color="#3B1464",
-                text_font_style="bold",
-                background_fill_color="white",
-                background_fill_alpha=0.85,
-            )
+        self.label_renderer = LabelSet(
+            x="x",
+            y="y",
+            text="label",
+            source=self.source,
+            x_offset=9,
+            y_offset=6,
+            text_color="#3B1464",
+            text_font_style="bold",
+            background_fill_color="white",
+            background_fill_alpha=0.85,
         )
+        app.plot.add_layout(self.label_renderer)
         self.add_button.on_click(lambda e: self._action(self.add))
         self.rename_button.on_click(lambda e: self._action(self.rename))
         self.delete_button.on_click(lambda e: self._action(self.delete))
@@ -342,14 +341,15 @@ class PinControls:
 
             self._action(update)
 
-    def marker_data(self):
+    def marker_data(self, *, apply_style=True):
+        size_scale = self.app.marker_size_scale if apply_style else 1.0
         return dict(
             x=[p.clicked[0] for p in self.pins],
             y=[p.clicked[1] for p in self.pins],
             label=[f"{p.label} · {p.name[:28]}" for p in self.pins],
             name=[p.name for p in self.pins],
             color=["#8E24AA" if p.id == self.active else "#0097A7" for p in self.pins],
-            size=[18 if p.id == self.active else 14 for p in self.pins],
+            size=[(18 if p.id == self.active else 14) * size_scale for p in self.pins],
         )
 
     def hit(self, x, y):

@@ -17,6 +17,7 @@ MAP_TOOLS_CODE = REPOSITORY / "map" / "tools" / "code"
 if str(MAP_TOOLS_CODE) not in sys.path:
     sys.path.insert(0, str(MAP_TOOLS_CODE))
 from map_metadata import geometry_paths, read_legacy_values, read_nml_values
+from map_variable_names import normalize_variable_name, resolve_netcdf_variables
 
 
 @dataclass(frozen=True)
@@ -119,6 +120,7 @@ class Source:
     path: Path
     netcdf: bool
     names: tuple[str, ...]
+    variables: tuple[str, ...] = ()
 
 
 def canonical_units(value):
@@ -163,9 +165,13 @@ class MapReader:
                 if source.netcdf:
                     with Dataset(path, 'r') as ds:
                         self._nc_layout(ds)
+                        product = path.resolve().relative_to(self.path).as_posix()
+                        resolved = resolve_netcdf_variables(ds.variables.keys(), product, names,
+                                                            log=self.messages.append)
                         for name in names:
-                            var = ds.variables[name]
+                            var = ds.variables[resolved[name]]
                             self._nc_variable(ds, var, dtype, units)
+                        source = Source(path, True, names, tuple(resolved[name] for name in names))
                 elif path.stat().st_size != self.geometry.nx*self.geometry.ny*len(names)*4:
                     raise ValueError('incorrect Binary size for declared dtype/record count')
             except (OSError, ValueError, KeyError, IndexError) as exc:
@@ -222,7 +228,7 @@ class MapReader:
         if source.netcdf:
             with Dataset(source.path, 'r') as ds:
                 axes = self._nc_layout(ds)
-                var = ds.variables[name]
+                var = ds.variables[source.variables[record] if source.variables else name]
                 raw = np.ma.asarray(var[:])
                 # Normalize axes before flipping. Square grids must not hide
                 # a transpose: dimensions, not shape, identify the spatial axes.
@@ -268,7 +274,8 @@ class MapReader:
                 axes = self._nc_layout(ds)
                 x = self.geometry.nx-1-col if axes[0][1] else col
                 y = self.geometry.ny-1-row if axes[1][1] else row
-                var = ds.variables[name]
+                index = source.names.index(name)
+                var = ds.variables[source.variables[index] if source.variables else name]
                 value = var[x, y] if var.dimensions == (axes[0][0], axes[1][0]) else var[y, x]
         else:
             with source.path.open('rb') as stream:
