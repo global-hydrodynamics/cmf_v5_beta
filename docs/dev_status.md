@@ -6,9 +6,9 @@ Working-tree updates remain proposals until published. V4 maintenance is separat
 
 ## Current v5 work
 
-### Upstream inflow Phase 4 daily Tutorial experiments (DT-0273; branch-local proposal)
+### Upstream Inflow Scheme refactoring complete through Phase 5 (DT-0274; branch-local proposal)
 
-The Tutorial reference now uses a 731-record daily Q series for 2000–2001 and daily `outflw`, `rivdph`, and `pthflw` outputs. Independent CTRL, MASK, INFLOW-CSV, and INFLOW-NC runs completed both years with experiment-owned Restarts. The two input formats produced exact matched arrays and masks across all three output variables; the daily source dataset, hydrographs, comparison metadata/Figure, and learner Q-edit instructions were updated. This is functional evidence for the configured Mekong case, not annual water-budget closure or observational validation. Generic hourly support and historical hourly phase records remain. See [DT-0273](../research/records/DT-0273.md), [VR-0321](../research/records/validation_runs/VR-0321.md), and the [daily Tutorial workflow](../tutorial/ext01_inflow_scheme/p05-daily_inflow_tutorial.md).
+The maintainer considers feature development complete through Phase 4 for the representative Mekong case. Phase 5 consolidates the specification, implementation history, validation limits, and non-blocking future work; it adds no feature or new scientific validation. On `feature/package-builder`, Phases 0–4 and the completion record are committed and pushed. The fetched `origin/main` status registry does not yet contain this project entry, so this branch-local status remains a proposal pending maintainer publication. The current Tutorial uses a 731-record Daily SEQ Q dataset and daily `outflw`, `rivdph`, and `pthflw`; the runtime still supports Hourly and other fixed intervals plus all four partitions. See [DT-0274](../research/records/DT-0274.md), the [completion report](../tutorial/ext01_inflow_scheme/AI_work_report/05-refactoring_completion.md), and [VR-0321](../research/records/validation_runs/VR-0321.md). A general-user Tutorial Guide, broader water-budget and scientific assessment, learner-owned Q-edit execution, and MPI runtime remain future or out-of-scope work, not blockers to the refactoring completion.
 
 ### Upstream inflow Phase 3 Fortran runtime (DT-0270, 2026-12-08; branch-local proposal)
 

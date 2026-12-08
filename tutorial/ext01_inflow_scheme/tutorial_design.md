@@ -1,6 +1,6 @@
 # Extension Tutorial — Upstream Inflow Scheme
 
-**Status:** Phase 0 design is confirmed. Phases 1–3 are implemented and L1-validated for the representative Mekong case. Phase 4 provides Daily 2000 spin-up/2001 reference experiments, CSV/NetCDF inflow datasets, initial hydrograph comparisons, and a learner Q-edit activity; see [DT-0273](../../research/records/DT-0273.md) and [VR-0321](../../research/records/validation_runs/VR-0321.md). The former hourly Tutorial dataset was replaced, while generic hourly runtime support and historical Phase 2/3 records are retained. Detailed water-budget/scientific validation, completed learner manual, and packaging remain incomplete.
+**Status:** The maintainer considers Upstream Inflow Scheme feature development complete through Phases 0–4 for the representative Mekong case; Phase 5 records this completion without adding features or new scientific validation. Phase 4 provides the current Daily 2000 spin-up/2001 reference experiments, CSV/NetCDF inputs, initial hydrograph comparisons, and instructions for a learner-owned Q-edit experiment; see [DT-0273](../../research/records/DT-0273.md) and [VR-0321](../../research/records/validation_runs/VR-0321.md). Generic Hourly runtime support and historical Hourly evidence are retained. A general-user Tutorial Guide and additional scientific/learner activities are planned future work, not completion blockers.
 
 **Scientific/data contract:** [Upstream Inflow Scheme — Confirmed v5 Design](../../docs/upstream_inflow_scheme_design.md).
 
@@ -48,7 +48,7 @@ The Fortran runtime reads the current CSV or NetCDF partition, maps Q columns by
 
 Phase 3 L1 checks cover CSV and NetCDF with all four partitions over short runs, record order by point ID, default 24-hour interval, input validation, file and interval-boundary Restart, zero Q, external-supply volume, output diagnostics, bifurcation-enabled map execution, and Serial/OpenMP agreement. This is implementation evidence for the tested Mekong setup, not a claim of hydrological accuracy.
 
-Phase 4 has now completed the annual CTRL/MASK/INFLOW-CSV/INFLOW-NC reference runs and initial discharge comparison; details and limits are in [p05-daily_inflow_tutorial.md](p05-daily_inflow_tutorial.md). Still planned are detailed water-budget/scientific interpretation, execution of a learner-owned modified-Q scenario, full learner manual, and package validation. The learner's modified-Q dataset and result must be created during the activity and must not be supplied as a completed learner artifact. Exact activity duration and later step numbering remain to be set in their own implementation tasks.
+Phase 4 completed the annual CTRL/MASK/INFLOW-CSV/INFLOW-NC reference runs and initial discharge comparison; details and limits are in [p05-daily_inflow_tutorial.md](p05-daily_inflow_tutorial.md). A learner-owned modified-Q run, detailed water-budget/scientific interpretation, and a general-user Tutorial Guide are future work outside refactoring completion. The learner's modified-Q dataset and result must be created during that activity and must not be supplied as a completed learner artifact.
 
 ## 5. Validation approach
 
@@ -56,4 +56,4 @@ Phase 3 used short focused Tutorial-map runs and input fixtures for runtime inte
 
 ## 6. Phase 4 daily experiment reference
 
-The current reference workflow is described in [p05-daily_inflow_tutorial.md](p05-daily_inflow_tutorial.md). Four independent experiments (CTRL, MASK, INFLOW-CSV, INFLOW-NC) each run their own 2000 cold spin-up and 2001 restart segment. The same Daily Q series is used for both inflow formats. The comparison Figure uses Vientiane, Ubon Ratchathani, and Stung Treng after checking their Base Map cells and downstream connection. Learners can copy the reference dataset before editing Q; the reference directory must not be overwritten.
+The current reference workflow is described in [p05-daily_inflow_tutorial.md](p05-daily_inflow_tutorial.md). Four independent experiments (CTRL, MASK, INFLOW-CSV, INFLOW-NC) each run their own 2000 cold spin-up and 2001 restart segment. The same Daily Q series is used for both inflow formats. The comparison Figure uses Vientiane, Ubon Ratchathani, and Stung Treng after checking their Base Map cells and downstream connection. Learners can copy the reference dataset before editing Q; the reference directory must not be overwritten. This is an Agent Workflow/developer reference, not a completed learner-facing Tutorial Guide.

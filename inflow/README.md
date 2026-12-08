@@ -65,9 +65,11 @@ PATH="$PWD/.venv/bin:$PATH" CMF_V50_ROOT="$PWD" bash tutorial/ext01_inflow_schem
 
 The reproducible Mekong example stores `inflow_points.csv`, `inflow.csv`, and
 `inflow.nc` under `tutorial/ext01_inflow_scheme/inflow/vientiane_ubon/`.
-The current reference Q series contains daily 2000 spin-up and 2001 target
-periods (731 records per point, including 2000-02-29). These CTRL-derived
-series are example inputs, not observed discharge products. The interval-end
+The current reference Q series is Daily, 24-hour, and `SEQ` (`inflow.csv` /
+`inflow.nc`), covering the 2000 spin-up and 2001 target periods (731 records
+per point, including 2000-02-29). The model runtime still supports Hourly and
+other fixed intervals, as well as `YEAR`, `MON`, and `DAY` partitions. These
+CTRL-derived series are example inputs, not observed discharge products. The interval-end
 CTRL time labels are shifted to interval-start labels; Q is unchanged apart
 from the documented one-decimal rounding during CTRL-to-CSV extraction. The
 NetCDF conversion adds no decimal-place rounding. The Fortran runtime is available in
