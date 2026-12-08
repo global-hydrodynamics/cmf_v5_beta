@@ -15,6 +15,32 @@ fixed interval, and Q is held constant during that interval. Point-to-Q
 correspondence is by ID, not CSV column position. The interval is independent
 of the runoff update cadence.
 
+Inflow CSV files keep comma delimiters and may pad fields with spaces so that
+columns line up in a text editor. This remains ordinary CSV (not whitespace-
+delimited input). Python and Fortran readers accept both padded and unpadded
+files; header and field whitespace is handled according to each column's
+type. Text and timestamps are left-aligned; numeric Q fields are right-aligned.
+Values are not truncated, and generated files omit trailing spaces at line
+ends. For example, the checked-in reference point table uses:
+
+```csv
+id,name            ,ix,iy,lat  ,lon   ,uparea
+ 1,Vientiane       ,52,69,17.92,102.62,305453.1
+ 2,Ubon Ratchathani,60,80,15.22,104.86,106544.1
+```
+
+Q files use the same padded comma format; for example, the reference `SEQ`
+file begins:
+
+```csv
+time            ,Q1     ,Q2
+2000-01-01T00:00,    0.0,   0.0
+```
+
+CTRL-to-CSV extraction formats Q to one decimal place as before. Generic CSV
+reading and CSV-to-NetCDF conversion add no decimal-place rounding; NetCDF
+continues to store Q using its declared Float32 type.
+
 Partition names are based on interval-start timestamps:
 
 | Mode | CSV | NetCDF |

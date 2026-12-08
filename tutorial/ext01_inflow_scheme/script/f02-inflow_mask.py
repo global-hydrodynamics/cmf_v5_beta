@@ -41,8 +41,12 @@ def read_inflow_points(path: Path, values: np.ndarray, geometry) -> list[dict]:
     cells = set()
     with path.open(newline="", encoding="utf-8-sig") as stream:
         reader = csv.DictReader(stream)
+        fields = [field.strip() for field in (reader.fieldnames or [])]
+        if len(fields) != len(set(fields)):
+            raise ValueError(f"{path}: duplicate columns after trimming padding")
+        reader.fieldnames = fields
         required = {"id", "ix", "iy"}
-        missing = required.difference(reader.fieldnames or ())
+        missing = required.difference(fields)
         if missing:
             raise ValueError(f"{path}: missing required column(s): {', '.join(sorted(missing))}")
         for line_number, row in enumerate(reader, start=2):

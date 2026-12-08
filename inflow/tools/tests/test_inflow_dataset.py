@@ -17,6 +17,7 @@ from inflow.tools.inflow_dataset_common import (
     parse_datetime,
     partition_path,
     read_csv_partitions,
+    read_points,
     validate_values,
     write_csv_partitions,
     write_netcdf_partitions,
@@ -64,6 +65,45 @@ class InflowDatasetTests(unittest.TestCase):
             ) + "\n", encoding="utf-8")
             times, values = read_csv_partitions(directory, self.points, "DAY", self.times)
             np.testing.assert_array_equal(values, self.values)
+
+    def test_padded_point_csv_and_supplemental_columns(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "points.csv"
+            path.write_text(
+                "id   ,name              ,ix,iy,lat  ,lon   ,uparea,supplement\n"
+                ' 1   ,Ubon Ratchathani  ,52,80,15.22,104.86,106544.1,"Lower, Mekong"\n',
+                encoding="utf-8",
+            )
+            points = read_points(path)
+            self.assertEqual(points[0]["name"], "Ubon Ratchathani")
+            self.assertEqual((points[0]["id"], points[0]["ix"], points[0]["iy"]), (1, 52, 80))
+            self.assertEqual(points[0]["uparea"], 106544.1)
+
+    def test_padded_output_columns_align_and_round_trip(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            paths = write_csv_partitions(directory, self.points, "SEQ", self.times[:3], self.values[:3])
+            lines = paths[0].read_text(encoding="utf-8").splitlines()
+            comma_positions = [[index for index, char in enumerate(line) if char == ","] for line in lines]
+            self.assertTrue(all(position == comma_positions[0] for position in comma_positions[1:]))
+            self.assertTrue(all(line == line.rstrip() for line in lines))
+            times, values = read_csv_partitions(directory, self.points, "SEQ", self.times[:3])
+            self.assertEqual(times, self.times[:3])
+            np.testing.assert_array_equal(values, self.values[:3])
+
+    def test_unpadded_legacy_csv_remains_readable(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            path = directory / "inflow.csv"
+            path.write_text(
+                "time,Q1,Q4\n"
+                f"{self.times[0].isoformat(timespec='minutes')},9.87654321,1.23456789\n"
+                f"{self.times[1].isoformat(timespec='minutes')},8.76543219,2.34567891\n",
+                encoding="utf-8",
+            )
+            times, values = read_csv_partitions(directory, self.points, "SEQ", self.times[:2])
+            self.assertEqual(times, self.times[:2])
+            np.testing.assert_array_equal(values, np.array([[1.23456789, 9.87654321], [2.34567891, 8.76543219]]))
 
     def test_netcdf_partition_preserves_cf_time_bounds_and_values(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

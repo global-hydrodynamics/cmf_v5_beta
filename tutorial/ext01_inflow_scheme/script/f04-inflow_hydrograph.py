@@ -17,20 +17,31 @@ def read_series(path: Path, points_path: Path):
     """Read the point-order CSV series and its ID-keyed discharge columns."""
     with points_path.open(newline="", encoding="utf-8") as stream:
         point_reader = csv.DictReader(stream)
-        points = list(point_reader)
+        point_fields = [field.strip() for field in (point_reader.fieldnames or [])]
+        if len(point_fields) != len(set(point_fields)):
+            raise ValueError(f"{points_path}: duplicate point columns after trimming padding")
+        point_reader.fieldnames = point_fields
+        points = [
+            {key: (value.strip() if isinstance(value, str) else value) for key, value in row.items()}
+            for row in point_reader
+        ]
     if not points:
         raise ValueError(f"{points_path}: no points")
     point_ids = [int(point["id"]) for point in points]
     times, values = [], []
     with path.open(newline="", encoding="utf-8") as stream:
         reader = csv.DictReader(stream)
+        fields = [field.strip() for field in (reader.fieldnames or [])]
+        if len(fields) != len(set(fields)):
+            raise ValueError(f"{path}: duplicate inflow columns after trimming padding")
+        reader.fieldnames = fields
         expected = {"time", *(f"Q{point_id}" for point_id in point_ids)}
-        if set(reader.fieldnames or ()) != expected:
+        if set(fields) != expected:
             raise ValueError(f"{path}: CSV columns do not match point IDs {point_ids}")
         for line, record in enumerate(reader, start=2):
             try:
-                times.append(datetime.fromisoformat(record["time"]))
-                values.append([float(record[f"Q{point_id}"]) for point_id in point_ids])
+                times.append(datetime.fromisoformat(record["time"].strip()))
+                values.append([float(record[f"Q{point_id}"].strip()) for point_id in point_ids])
             except (TypeError, ValueError) as exc:
                 raise ValueError(f"{path}:{line}: invalid time or discharge") from exc
     array = np.asarray(values, dtype=float)

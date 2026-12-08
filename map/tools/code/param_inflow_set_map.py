@@ -22,7 +22,11 @@ def read_points(path: Path) -> list[dict]:
     required = {"id", "ix", "iy"}
     with path.open(newline="", encoding="utf-8-sig") as stream:
         reader = csv.DictReader(stream)
-        missing = required.difference(reader.fieldnames or ())
+        fields = [field.strip() for field in (reader.fieldnames or [])]
+        if len(fields) != len(set(fields)):
+            raise ValueError(f"{path}: duplicate columns after trimming padding")
+        reader.fieldnames = fields
+        missing = required.difference(fields)
         if missing:
             raise ValueError(f"{path}: missing required column(s): {', '.join(sorted(missing))}")
         points = []

@@ -36,8 +36,12 @@ def read_points(path: Path) -> list[dict]:
     """Read required point IDs and grid indices plus available optional metadata."""
     with path.open(newline="", encoding="utf-8") as stream:
         reader = csv.DictReader(stream)
+        fields = [field.strip() for field in (reader.fieldnames or [])]
+        if len(fields) != len(set(fields)):
+            raise ValueError(f"{path}: duplicate point columns after trimming padding")
+        reader.fieldnames = fields
         required = {"id", "ix", "iy"}
-        missing = required - set(reader.fieldnames or ())
+        missing = required - set(fields)
         if missing:
             raise ValueError(f"{path}: missing point columns: {', '.join(sorted(missing))}")
         points = []
@@ -58,7 +62,7 @@ def read_points(path: Path) -> list[dict]:
             ids.add(point_id)
             points.append({
                 "id": point_id,
-                "name": row.get("name", ""),
+                "name": (row.get("name") or "").strip(),
                 "ix": ix,
                 "iy": iy,
                 **optional,
@@ -136,7 +140,11 @@ def read_csv_partitions(
             raise FileNotFoundError(f"missing expected inflow CSV partition: {path}")
         with path.open(newline="", encoding="utf-8") as stream:
             reader = csv.DictReader(stream)
-            fields = set(reader.fieldnames or ())
+            columns = [field.strip() for field in (reader.fieldnames or [])]
+            if len(columns) != len(set(columns)):
+                raise ValueError(f"{path}: duplicate inflow columns after trimming padding")
+            reader.fieldnames = columns
+            fields = set(columns)
             if fields != expected_fields:
                 raise ValueError(f"{path}: expected columns {sorted(expected_fields)}, found {sorted(fields)}")
             for line_number, record in enumerate(reader, start=2):
@@ -154,6 +162,28 @@ def read_csv_partitions(
     return sorted_times, values
 
 
+def write_aligned_csv(stream, fields: list[str], rows: list[list[str]], right_aligned=()) -> None:
+    """Write comma-delimited fields padded for readable fixed-width display."""
+    widths = [len(field) for field in fields]
+    for row in rows:
+        for index, value in enumerate(row):
+            widths[index] = max(widths[index], len(value))
+    right_aligned = set(right_aligned)
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow([
+        field.ljust(widths[index]) if index < len(fields) - 1 else field
+        for index, field in enumerate(fields)
+    ])
+    for row in rows:
+        formatted = []
+        for index, (field, value) in enumerate(zip(fields, row)):
+            cell = value.rjust(widths[index]) if field in right_aligned else value.ljust(widths[index])
+            if index == len(fields) - 1:
+                cell = cell.rstrip()
+            formatted.append(cell)
+        writer.writerow(formatted)
+
+
 def write_csv_partitions(
     directory: Path, points: list[dict], partition: str,
     times: list[datetime], values: np.ndarray,
@@ -165,17 +195,18 @@ def write_csv_partitions(
     for index, timestamp in enumerate(times):
         grouped.setdefault(partition_path(directory, partition, timestamp, "csv"), []).append(index)
     fields = ["time", *(f"Q{point['id']}" for point in points)]
+    right_aligned = set(fields[1:])
     for path, indices in grouped.items():
+        rows = []
+        for index in indices:
+            formatted = [
+                format(value, f".{decimal_places}f") if decimal_places is not None
+                else format(value, ".17g")
+                for value in values[index]
+            ]
+            rows.append([format_time(times[index]), *formatted])
         with path.open("w", newline="", encoding="utf-8") as stream:
-            writer = csv.writer(stream, lineterminator="\n")
-            writer.writerow(fields)
-            for index in indices:
-                formatted = (
-                    format(value, f".{decimal_places}f") if decimal_places is not None
-                    else format(value, ".17g")
-                    for value in values[index]
-                )
-                writer.writerow([format_time(times[index]), *formatted])
+            write_aligned_csv(stream, fields, rows, right_aligned)
     return list(grouped)
 
 
