@@ -93,6 +93,18 @@ CI/package assembly. The acceptance decisions remain [KG-0036](../research/recor
 The brief knowledge-gap review adds no new scientific question; no scientific
 or architectural choice is made to hide an ambiguous dependency.
 
+## Maintainer migration status update — 2026-12-08
+
+The maintainer subsequently moved three migrated v4 component trees from their
+former `etc/` locations to `etc/legacy_migrated/`: `downscale_flddph`,
+`upstream_inflow`, and `validation`. This archive preserves their
+implementation history and is not a supported v5 execution path. Current v5
+counterparts and scope limits are listed in the
+[legacy archive index](../etc/legacy_migrated/README.md) and
+[development status](dev_status.md#legacy-etc-component-migrations-recorded-complete).
+The file inventory below is the historical baseline for the 2026-11-15 audit;
+it does not describe today's directory placement.
+
 ## Completion evidence and changed-file inventory
 
 Focused path/syntax checks and 29 existing unittest cases passed; the map

@@ -6,6 +6,38 @@ Working-tree updates remain proposals until published. V4 maintenance is separat
 
 ## Current v5 work
 
+### Legacy `etc/` component migrations recorded complete
+
+The maintainer moved three replaced v4 component trees into
+`etc/legacy_migrated/`. This archive preserves their historical code and
+scientific-method references; it is not a source of standard v5
+implementations. Current v5 work should use the maintained counterparts:
+
+- **Flood-depth/duration downscaling:** `tools/downscale_flddph/`, the
+  Guide01 local example, and Tutorial 11 Step 24. The Python package has
+  representative reference comparisons; other maps and resolutions remain
+  outside its demonstrated validation envelope. See [the package plan](downscale_flddph_python_port_plan.md)
+  and [VR-0209](../research/records/validation_runs/VR-0209.md).
+- **Upstream inflow:** `src_main/cmf_ctrl_upsinf_mod.F90`, `inflow/`, and
+  `tutorial/ext01_inflow_scheme/`. Scheme refactoring and representative
+  Daily CSV/NetCDF experiments are complete and L1-validated; a general-user
+  guide, broader science assessment, and additional learner experiments are
+  future work. See [DT-0274](../research/records/DT-0274.md) and
+  [VR-0321](../research/records/validation_runs/VR-0321.md).
+- **Observation-based validation:** Tutorial 11 Steps 22–24 contain
+  event-specific discharge, impact-timing, and inundation analyses. A generic
+  v5 WSE comparison equivalent to the archived validator was not found; this
+  is a documented scope limitation, not a dependency on the old code.
+
+The [archive index](../etc/legacy_migrated/README.md) maps these trees to the
+current v5 workflows. This records the maintainer's migration and relocation;
+it does not claim new compilation, simulation, or scientific validation.
+One legacy package-assembly reference remains for separate review:
+`doc/make_package.sh:102` copies `${DAT}/etc/validation/obs_sample` into the
+package tree. The repository archive does not contain `obs_sample`; the script
+uses an external data-package layout. This task did not change or execute that
+package workflow.
+
 ### Upstream Inflow Scheme refactoring complete through Phase 5 (DT-0274; branch-local proposal)
 
 The maintainer considers feature development complete through Phase 4 for the representative Mekong case. Phase 5 consolidates the specification, implementation history, validation limits, and non-blocking future work; it adds no feature or new scientific validation. On `feature/package-builder`, Phases 0–4 and the completion record are committed and pushed. The fetched `origin/main` status registry does not yet contain this project entry, so this branch-local status remains a proposal pending maintainer publication. The current Tutorial uses a 731-record Daily SEQ Q dataset and daily `outflw`, `rivdph`, and `pthflw`; the runtime still supports Hourly and other fixed intervals plus all four partitions. See [DT-0274](../research/records/DT-0274.md) and [VR-0321](../research/records/validation_runs/VR-0321.md). A general-user Tutorial Guide, broader water-budget and scientific assessment, learner-owned Q-edit execution, and MPI runtime remain future or out-of-scope work, not blockers to the refactoring completion.

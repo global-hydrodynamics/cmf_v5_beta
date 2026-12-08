@@ -48,7 +48,7 @@ Before implementing new functionality, inspect the relevant current repository f
 - `src_main/`
 - `variable_table/`
 - `visualization/`
-- `etc/downscale_flddph/`
+- `etc/legacy_migrated/downscale_flddph/`
 - `map/mekong_15min/`
 - Root Python environment setup and existing build instructions.
 
@@ -289,7 +289,7 @@ Avoid unnecessarily large derived files.
 
 Inspect and adapt the existing implementation under:
 
-`etc/downscale_flddph/`
+`etc/legacy_migrated/downscale_flddph/`
 
 The current implementation uses Binary model output as input. The approved workflow requires reading the selected daily `rivdph` field from NetCDF and combining it with the corresponding static `rivhgt`.
 

@@ -212,7 +212,7 @@ aggregate catchment area as a pixel mask or double-counting standing water.
 ### Existing implementation and required adaptation
 
 The repository's existing implementation is
-[`etc/downscale_flddph/`](../../etc/downscale_flddph), especially
+[`etc/legacy_migrated/downscale_flddph/`](../../etc/legacy_migrated/downscale_flddph), especially
 `src/downscale_flddph_trib.F90` and `s01-downscale_flddph.sh`. Its active
 tributary-aware algorithm reads a daily coarse `flddphYYYY.bin` record, map
 `nextxy.bin` and `uparea.bin`, and 1-minute `catmxy`, `flddif`, `rivwth`, and

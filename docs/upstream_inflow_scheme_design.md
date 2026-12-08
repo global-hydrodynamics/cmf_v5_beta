@@ -10,7 +10,7 @@ This document preserves the legacy survey, states the confirmed v5 contract, and
 
 ### A1. Components and data path
 
-The retained legacy documentation and preprocessing examples are in [`etc/upstream_inflow/`](../etc/upstream_inflow/). The maintained runtime module is [`cmf_ctrl_upsinf_mod.F90`](../src_main/cmf_ctrl_upsinf_mod.F90); it implements the current format-neutral interface summarized in B6 and detailed in `inflow/README.md`. The runtime applies external discharge at configured point cells while the scenario-local routing overlay is generated separately.
+The retained legacy documentation and preprocessing examples are archived in [`etc/legacy_migrated/upstream_inflow/`](../etc/legacy_migrated/upstream_inflow/). The maintained runtime module is [`cmf_ctrl_upsinf_mod.F90`](../src_main/cmf_ctrl_upsinf_mod.F90); it implements the current format-neutral interface summarized in B6 and detailed in [`inflow/README.md`](../inflow/README.md). Representative v5 workflows and current status are documented in the [Extension Tutorial](../tutorial/ext01_inflow_scheme/tutorial_design.md) and the [legacy archive index](../etc/legacy_migrated/README.md#upstream-inflow). The runtime applies external discharge at configured point cells while the scenario-local routing overlay is generated separately.
 
 Legacy `s01-mask_upbasin.sh` selects `nextxy.bin` and `bifbsn.bin` by default (with `basin.bin` as an alternative). Its traversal follows a single `nextxy` chain rather than a full bifurcation graph. The sample `g02-upst_inflow.sh` can enable `LPTHOUT` while selecting a modified `nextxy` and the original `bifprm`; the resulting behavior was not independently validated.
 

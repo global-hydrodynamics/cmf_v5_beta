@@ -1,12 +1,12 @@
 # Flood-depth and flood-duration downscaling
 
-> Retained v4 workflow/reference: original root src/gosh/adm paths in recipes are not supported v5 entry points. See [the migration audit](../../docs/migration_consistency_audit.md) for current paths and deferred optional workflows. This notice does not migrate the calculations or execution scripts.
+> **Archived v4 reference; not a standard v5 workflow.** This directory was moved from `etc/downscale_flddph/` after the maintained Python feature migration. The recipes below preserve the earlier workflow and relative-path assumptions; they are not runnable from the old working directory without separate adaptation. For current v5 use, see the [Python depth/duration package](../../../tools/downscale_flddph/README.md) and [archive mapping](../README.md#flood-depth-and-duration-downscaling).
 
 ## Overview
 
 These tools postprocess saved CaMa-Flood floodplain depth (`flddph`) into high-resolution inundation maps. They combine the simulation's river map with its corresponding high-resolution catchment assignments and relative elevations; they do not run another hydrodynamic simulation.
 
-For the scientific method and tributary-inundation illustrations, see [Note_Downscaling.docx](../../doc/Note_Downscaling.docx) by Dai Yamazaki and the CaMa-Flood development team. The instructions below describe the supplied scripts and their current file conventions.
+For the scientific method and tributary-inundation illustrations, see [Note_Downscaling.docx](../../../doc/Note_Downscaling.docx) by Dai Yamazaki and the CaMa-Flood development team. The instructions below document the archived scripts and their historical file conventions.
 
 ## Available workflows
 
@@ -19,14 +19,14 @@ Both examples use `map/glb_15min`, outputs from `out/test1-glb_15min`, a Mekong-
 
 ## Requirements and compilation
 
-Run from `etc/downscale_flddph/` in a GitHub checkout or extracted distribution package. Starting at the model root:
+The following commands describe the original location; do not use them as current v5 execution instructions. The current package has its own setup and paths.
 
 ```sh
-cd etc/downscale_flddph
+cd etc/downscale_flddph  # original location before archival move
 make -C src all
 ```
 
-[`src/Makefile`](src/Makefile) includes `adm/Mkinclude` and uses its `FC`, `FFLAGS`, and include settings. Configure an available Fortran compiler using the [build guide](../../legacy/adm/README.md). The targets are `igetday`, `downscale_flddph`, `downscale_flddph_trib`, `calc_depth-duration`, `downscale_fldprd`, `conv_flood`, `conv_slp`, and `conv_slp_dur`; executables are written under `src/`.
+[`src/Makefile`](src/Makefile) includes `adm/Mkinclude` and uses its `FC`, `FFLAGS`, and include settings. Configure an available Fortran compiler using the [build guide](../../../legacy/adm/README.md). The targets are `igetday`, `downscale_flddph`, `downscale_flddph_trib`, `calc_depth-duration`, `downscale_fldprd`, `conv_flood`, `conv_slp`, and `conv_slp_dur`; executables are written under `src/`.
 
 ### Input files
 
@@ -170,9 +170,9 @@ Do not run these workflows concurrently in the same directory: they share links,
 
 ## Related documentation
 
-- [Scientific downscaling note (Word)](../../doc/Note_Downscaling.docx)
-- [River maps and supporting layers](../../map/README.md)
-- [Sample simulations and outputs](../../legacy/gosh/README.md)
-- [Compiler configuration](../../legacy/adm/README.md)
+- [Scientific downscaling note (Word)](../../../doc/Note_Downscaling.docx)
+- [River maps and supporting layers](../../../map/README.md)
+- [Sample simulations and outputs](../../../legacy/gosh/README.md)
+- [Compiler configuration](../../../legacy/adm/README.md)
 - [Additional tools directory guide](../README.md)
-- [Model overview](../../README.md)
+- [Model overview](../../../README.md)

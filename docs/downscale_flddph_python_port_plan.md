@@ -6,7 +6,7 @@
 - Owner: Dai Yamazaki (maintainer); Codex implements.
 - Persistent branch: `feature/package-builder` (maintainer confirmed registration on this branch on 2026-11-23).
 - Main deliverables: `tools/downscale_flddph/`, its copied `sample_mekong/`, concise `tools/README.md` entry, and task evidence. The package was relocated from `tools/output_analysis/` during the approved shared-tools reorganization (DT-0162).
-- Preserve `etc/downscale_flddph/`, `visualization/output_analysis/p02-f04`, model code, maps, and Tutorial 11. No Tutorial 11 adoption is included.
+- Historical approved scope preserved the Fortran source, `visualization/output_analysis/p02-f04`, model code, maps, and Tutorial 11. The legacy component is now archived at `etc/legacy_migrated/downscale_flddph/`; current v5 workflows are indexed in the [migration archive](../etc/legacy_migrated/README.md#flood-depth-and-duration-downscaling). Tutorial 11 later added an event-specific Step 24 workflow.
 - No overlapping open GitHub Issue or PR for `downscale_flddph` was found in the repository search.
 
 ## Development and scientific risk
@@ -27,6 +27,15 @@ This is L1 feature development with high scientific risk: the port touches Fortr
 At project registration, the just-run `gosh_test/out/mek02/` outputs had not yet become available. The maintainer later ran `gosh_test/mek02`; its 2001 NetCDF output and actual `input_cmf_2001.nam` were then found and inspected. The sample uses a snapshot selected from `o_flddph2001.nc` at the exact CF timestamp `2001-09-01 00:00:00`, and the copied Namelist is provenance only (its machine-specific paths are not parsed or used).
 
 ## Completion and evidence
+
+### Current migration status
+
+The v5 Python depth/duration package and maintained workflows are complete for
+the documented scope. The former `etc/downscale_flddph/` tree was moved by the
+maintainer to `etc/legacy_migrated/downscale_flddph/` as a historical
+reference; current v5 work should use `tools/downscale_flddph/` or the
+documented Tutorial-local copy. This migration status does not extend the
+recorded single-map/resolution validation envelope.
 
 The requested package and copied sample were implemented. The Python sample reproduces the existing p02-f04 output exactly over all valid cells. A fresh comparison against the unchanged Fortran reference has identical dimensions and valid masks, with one differing valid cell and maximum absolute difference `2.3841858e-7 m` (comparison tolerance `1e-5 m`). The sample also exercised non-zero tributary adjustment, backwater adjustment and permanent-water handling. Snapshot selection, two-sample inclusive-period mean and maximum were checked against direct selections from the CF time series. See the package README and research validation record for commands, environment, and limits.
 
