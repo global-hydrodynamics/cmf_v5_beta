@@ -18,7 +18,7 @@ The task branch is `feature/package-builder`. The fetched `origin/main:docs/dev_
 
 ## Final contract and validation limits
 
-The maintained specification is [`docs/upstream_inflow_scheme_design.md`](../../../docs/upstream_inflow_scheme_design.md), with data-format guidance in [`inflow/README.md`](../../../inflow/README.md). The model applies external Q to the receiving river cell while retaining ordinary runoff. The `runoff` output diagnostic includes the external supply; `runoffsub` does not. `upst_mask` is diagnostic; the model consumes the overlay's `nextx`/`nexty`. CSV and NetCDF share fixed-interval semantics. The current Tutorial data are 24-hour `SEQ`, while the runtime retains Hourly and other fixed intervals and `SEQ`, `YEAR`, `MON`, and `DAY`. CTRL and INFLOW results are not required to match exactly. Enabled inflow is unsupported in MPI builds.
+The maintained specification is [`docs/upstream_inflow_scheme_design.md`](../../../../docs/upstream_inflow_scheme_design.md), with data-format guidance in [`inflow/README.md`](../../../../inflow/README.md). The model applies external Q to the receiving river cell while retaining ordinary runoff. The `runoff` output diagnostic includes the external supply; `runoffsub` does not. `upst_mask` is diagnostic; the model consumes the overlay's `nextx`/`nexty`. CSV and NetCDF share fixed-interval semantics. The current Tutorial data are 24-hour `SEQ`, while the runtime retains Hourly and other fixed intervals and `SEQ`, `YEAR`, `MON`, and `DAY`. CTRL and INFLOW results are not required to match exactly. Enabled inflow is unsupported in MPI builds.
 
 Verified evidence is functional and configuration-specific. It includes representative preprocessing, short runtime/restart/partition checks, and the Phase 4 annual Mekong experiments. It does not establish whole-system annual water-budget closure, observational skill, general hydrological accuracy, the quantified effect of bifurcation flux crossing an upstream cut, MPI execution, or release-package/user-guide quality. No L2/L3 qualification was performed or required.
 
@@ -31,3 +31,8 @@ Future work may include a general-user Tutorial Guide, a learner-owned Q modific
 ## Checks
 
 Documentation links and terminology were checked statically. The read-only research-record validator was run: it still reports 19 repository-wide errors in unrelated historical rows and links, the same count observed before this task. None refers to Phase 5 records or files. Focused Markdown path checks pass. No model build, run, test suite, or scientific analysis was executed.
+
+
+## Follow-up — Development material organization
+
+The Phase 0–5 workflow prompts and the Phase 5 completion prompt, together with the Survey and Work Reports, are now organized under `design/`. Prompt contents and historical decisions were preserved; only relocation-affected links were updated. See the [development prompt archive README](../development_prompts/README.md) for the archive's purpose and authority. This documentation-only follow-up changed no code, experiment settings, data, figures, or validation evidence.

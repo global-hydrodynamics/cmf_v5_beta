@@ -2,7 +2,7 @@
 
 ## Scope and confirmed settings
 
-The maintainer-approved Phase 4 decisions P4-01–P4-08 are recorded in [HI-0019](../../research/records/human_interventions/HI-0019.md): independent experiment Shells; `outflw`, `rivdph`, and `pthflw`; daily output in both spin-up and target years; one regenerated CTRL for both baseline and Q source; a daily 24-hour tutorial dataset; and no separate Hourly CTRL. The change is confined to the Tutorial reference workflow. Generic hourly and other fixed-interval interfaces remain supported.
+The maintainer-approved Phase 4 decisions P4-01–P4-08 are recorded in [HI-0019](../../../../research/records/human_interventions/HI-0019.md): independent experiment Shells; `outflw`, `rivdph`, and `pthflw`; daily output in both spin-up and target years; one regenerated CTRL for both baseline and Q source; a daily 24-hour tutorial dataset; and no separate Hourly CTRL. The change is confined to the Tutorial reference workflow. Generic hourly and other fixed-interval interfaces remain supported.
 
 The four experiments use common 2000 cold-start / 2001 own-Restart sequencing and model settings. CTRL routes on the full `nextxy.nc` with inflow disabled; MASK uses the scenario overlay with inflow disabled; INFLOW-CSV and INFLOW-NC use that same overlay and identical daily Q through separate formats. Each experiment writes its own Restart files.
 
@@ -22,11 +22,11 @@ The three cells are valid in the Base Map; Vientiane and Ubon each reach Stung T
 
 ### Daily inflow Q
 
-![2001 daily inflow at Vientiane and Ubon](../figure/f04-inflow_hydrograph.png)
+![2001 daily inflow at Vientiane and Ubon](../../figure/f04-inflow_hydrograph.png)
 
 ### Four-experiment discharge comparison
 
-![Daily discharge comparison at three Mekong cells](../figure/f08-discharge_comparison.png)
+![Daily discharge comparison at three Mekong cells](../../figure/f08-discharge_comparison.png)
 
 At both inflow cells, MASK discharge is much smaller than the full-network CTRL through most of the year, while the two INFLOW curves follow the CTRL pattern much more closely. At downstream Stung Treng, MASK is also lower and more variable; INFLOW-CSV and INFLOW-NC overlap one another and generally track the CTRL hydrograph closely. The visual differences are consistent with the experiment setup, but the comparison is not a water-budget closure or hydrological skill assessment. No interpolation or curve offset was applied.
 
@@ -39,4 +39,4 @@ The three station series extracted from INFLOW-CSV and INFLOW-NC have identical 
 - CTRL-derived external Q and CTRL cell discharge need not be identical under a changed routing map and local runoff.
 - Detailed annual water-budget analysis, bifurcation-pathway interpretation, broader parameter evaluation, and a completed learner-modified-Q experiment remain later work.
 
-See the reproducible workflow in [p05](../p05-daily_inflow_tutorial.md), implementation record [DT-0273](../../research/records/DT-0273.md), and focused evidence [VR-0321](../../research/records/validation_runs/VR-0321.md).
+See the reproducible workflow in [p05](../development_prompts/p05-daily_inflow_tutorial.md), implementation record [DT-0273](../../../../research/records/DT-0273.md), and focused evidence [VR-0321](../../../../research/records/validation_runs/VR-0321.md).

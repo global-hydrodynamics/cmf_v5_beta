@@ -75,7 +75,7 @@ from the documented one-decimal rounding during CTRL-to-CSV extraction. The
 NetCDF conversion adds no decimal-place rounding. The Fortran runtime is available in
 `src_main/cmf_ctrl_upsinf_mod.F90`; its focused L1 evidence and limits are
 recorded in [DT-0270](../research/records/DT-0270.md) and [VR-0318](../research/records/validation_runs/VR-0318.md).
-The current annual CTRL/MASK/INFLOW reference experiments and initial hydrograph comparison are in [the Extension Tutorial](../tutorial/ext01_inflow_scheme/p05-daily_inflow_tutorial.md); hydrological validation and detailed water-budget assessment remain outstanding.
+The current annual CTRL/MASK/INFLOW reference experiments and initial hydrograph comparison are in [the Extension Tutorial](../tutorial/ext01_inflow_scheme/design/development_prompts/p05-daily_inflow_tutorial.md); hydrological validation and detailed water-budget assessment remain outstanding.
 
 ## Fortran runtime interface
 

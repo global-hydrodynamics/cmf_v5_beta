@@ -34,7 +34,7 @@ The Shell files contain the editable run period, cadence, partition mode, and pa
 
 The target-year sample contains 8760 hourly interval means per point, from `2001-01-01T00:00` through `2001-12-31T23:00`. Phase 3 also retains 8,784 hourly records for the 2000 spin-up year; the combined SEQ CSV/NetCDF contains 17,544 hourly records per point, covering `2000-01-01T00:00` through `2001-12-31T23:00`. Source `outflw` is labeled at interval end, so source labels run from `2001-01-01 01:00` through `2002-01-01 00:00`. CTRL extraction stores one decimal place; the generic CSV reader and CSV-to-NetCDF conversion do not apply additional decimal-place rounding. This example-specific output precision does not constrain user CSV input, and the Fortran runtime does not round supplied CSV values. NetCDF Q is stored as Float32 and CF time uses the `standard` calendar, consistent with the model's `LLEAPYR=.TRUE.` run. `inflow_points.csv` defines point IDs and the meaning of Q columns.
 
-`f04-inflow_hydrograph.png` is a model-generated inflow input example, not observed discharge. The Fortran Reader, Restart selection, and focused supply-accounting behavior are documented in [Phase 3](p04-inflow_runtime.md) and [VR-0318](../../research/records/validation_runs/VR-0318.md). Annual CTRL/INFLOW comparison, conservation across the routing cut, and hydrological validity remain later-phase questions.
+`f04-inflow_hydrograph.png` is a model-generated inflow input example, not observed discharge. The Fortran Reader, Restart selection, and focused supply-accounting behavior are documented in [Phase 3](p04-inflow_runtime.md) and [VR-0318](../../../../research/records/validation_runs/VR-0318.md). Annual CTRL/INFLOW comparison, conservation across the routing cut, and hydrological validity remain later-phase questions.
 
 ## Task metadata
 
@@ -44,4 +44,4 @@ The target-year sample contains 8760 hourly interval means per point, from `2001
 - **Validation:** VR-0316
 - **Level:** L1; functional dataset and visualization completion on one configured Mekong case.
 
-The Phase 2 follow-up's Map choice, precision, calendar, and regenerated outputs are recorded separately in [DT-0269](../../research/records/DT-0269.md) and [VR-0317](../../research/records/validation_runs/VR-0317.md).
+The Phase 2 follow-up's Map choice, precision, calendar, and regenerated outputs are recorded separately in [DT-0269](../../../../research/records/DT-0269.md) and [VR-0317](../../../../research/records/validation_runs/VR-0317.md).

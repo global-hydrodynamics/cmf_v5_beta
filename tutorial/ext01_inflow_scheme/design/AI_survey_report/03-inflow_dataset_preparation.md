@@ -4,7 +4,7 @@
 
 The representative case uses the Mekong 15-minute Base Map, the repository's
 `repo-mek_1deg` daily NetCDF runoff, the Phase 1
-[`inflow_points.csv`](../inflow/vientiane_ubon/inflow_points.csv), and the
+[`inflow_points.csv`](../../inflow/vientiane_ubon/inflow_points.csv), and the
 existing NetCDF-enabled v5 model. Vientiane is ID 1 at Fortran cell (52,69);
 Ubon Ratchathani is ID 2 at (60,80). The points CSV's lat/lon are site/outlet
 metadata, not the coordinate of the regular model cell center.
@@ -31,7 +31,7 @@ point)` in `m3/s`, CF `time_bounds`, and the point IDs/names/cells. All extracte
 values are finite and nonnegative. Sample ranges are 174.052–21,957.611 m³/s
 (Vientiane) and 0.223–4,548.760 m³/s (Ubon Ratchathani).
 
-- ![f04 inflow hydrograph](../figure/f04-inflow_hydrograph.png)
+- ![f04 inflow hydrograph](../../figure/f04-inflow_hydrograph.png)
 - The CSV values match the corresponding source NetCDF Float32 values exactly when compared as represented values.
 - NetCDF Float32 values match CSV and source exactly; the summed absolute difference in hourly volume is 0 m³ for this conversion.
 - The Figure shows the seasonal rise and recession at both selected cells. It is a CTRL-derived model input, not an observation or independent hydrological validation.
@@ -44,4 +44,4 @@ Fortran inflow reader, interval selection in an inflow run, Restart behavior,
 water-budget accounting, bifurcation flux across the mask, or MASK/INFLOW
 experiments. Those remain Phase 3 or later work. See the detailed commands and
 checks in [`AI_work_report/03-inflow_dataset_preparation.md`](../AI_work_report/03-inflow_dataset_preparation.md)
-and the reusable workflow in [`p03-inflow_dataset_preparation.md`](../p03-inflow_dataset_preparation.md).
+and the reusable workflow in [`p03-inflow_dataset_preparation.md`](../development_prompts/p03-inflow_dataset_preparation.md).

@@ -6,7 +6,7 @@
 - Updated `s04-inflow_csv_setup.sh` and `s05-inflow_netcdf_setup.sh` to use 24-hour SEQ input over `[2000-01-01, 2002-01-01)`. Updated `f04-inflow_hydrograph.sh` and its Python plot to show daily interval-start labels for 2001.
 - Added separate `s06-mask_simulation.sh`, `s07-inflow_csv_simulation.sh`, and `s08-inflow_nc_simulation.sh`. Each clears only its own generated run products, cold-starts 2000, and uses its own 2001 Restart. Each emits daily `outflw`, `rivdph`, and `pthflw`.
 - Added `metadata/04_comparison_stations.csv`, `f08-discharge_comparison.sh`, and `script/f08-discharge_comparison.py`. The configuration uses the existing allocated cells for Vientiane and Ubon, plus the verified downstream Stung Treng cell. The Python script writes the 2001 comparison CSV and a JSON summary alongside the three-panel Figure.
-- Added [p05](../p05-daily_inflow_tutorial.md) and updated the Tutorial design, Scheme design status, Phase 3 runtime workflow's current interval example, and `inflow/README.md`. Historical Phase 2/3 Hourly records remain unchanged and are labeled as earlier evidence.
+- Added [p05](../development_prompts/p05-daily_inflow_tutorial.md) and updated the Tutorial design, Scheme design status, Phase 3 runtime workflow's current interval example, and `inflow/README.md`. Historical Phase 2/3 Hourly records remain unchanged and are labeled as earlier evidence.
 
 ## Commands run
 

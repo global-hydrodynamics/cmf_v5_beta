@@ -14,4 +14,4 @@ This follow-up reviewed the Phase 3 fixed-interval reader in `src_main/cmf_ctrl_
 
 ## Evidence boundary
 
-The focused runner and current source checks are described in [the Work Report](../AI_work_report/04b-inflow_runtime_refinement.md) and [VR-0319](../../../research/records/validation_runs/VR-0319.md). This survey does not claim annual MASK/INFLOW behavior, whole-system conservation closure, hydrological validity, or MPI runtime support.
+The focused runner and current source checks are described in [the Work Report](../AI_work_report/04b-inflow_runtime_refinement.md) and [VR-0319](../../../../research/records/validation_runs/VR-0319.md). This survey does not claim annual MASK/INFLOW behavior, whole-system conservation closure, hydrological validity, or MPI runtime support.

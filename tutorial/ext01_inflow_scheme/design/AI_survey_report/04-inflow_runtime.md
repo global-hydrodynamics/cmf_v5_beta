@@ -14,4 +14,4 @@ The survey examined the Phase 0 contract, the Phase 1 `nextxy_inflow.nc` overlay
 
 ## Evidence boundary
 
-Focused tests demonstrate execution and data/time consistency for the representative Mekong setup; see [VR-0318](../../../research/records/validation_runs/VR-0318.md). They do not establish annual MASK/INFLOW response, the scientific effect of cut bifurcation links, hydrological accuracy, or full water-balance closure. Those belong to later phases.
+Focused tests demonstrate execution and data/time consistency for the representative Mekong setup; see [VR-0318](../../../../research/records/validation_runs/VR-0318.md). They do not establish annual MASK/INFLOW response, the scientific effect of cut bifurcation links, hydrological accuracy, or full water-balance closure. Those belong to later phases.

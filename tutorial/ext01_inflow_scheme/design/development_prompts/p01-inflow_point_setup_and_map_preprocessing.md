@@ -6,7 +6,7 @@ Use a selected CaMa-Flood Base Map to inspect inflow locations, record their cur
 
 ## Agent workflow
 
-1. Read the confirmed contract in [`docs/upstream_inflow_scheme_design.md`](../../docs/upstream_inflow_scheme_design.md), this extension's [`tutorial_design.md`](tutorial_design.md), and the current Map metadata.
+1. Read the confirmed contract in [`docs/upstream_inflow_scheme_design.md`](../../../../docs/upstream_inflow_scheme_design.md), this extension's [`tutorial_design.md`](../../tutorial_design.md), and the current Map metadata.
 2. Inspect each proposed location against the chosen Base Map with `analysis_river_point_info.py`. Check the one-based Fortran indices, cell/outlet coordinates, drainage area, and network context. Do not copy old indices without checking the current Map.
 3. Save the reviewed points in `inflow/<scenario>/inflow_points.csv` using the documented columns. The CSV records the point ID, name, one-based `ix`/`iy`, coordinates, and drainage area.
 4. Run `s02-inflow_map_setup.sh` (or call `map/tools/code/param_inflow_set_map.py`) to create `nextxy_inflow.nc` in a scenario-owned output directory. The default mode is `INFLOW_BASINS`; `ALL_BASINS` is also available to the generic tool.
