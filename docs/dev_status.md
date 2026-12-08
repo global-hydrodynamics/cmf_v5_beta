@@ -18,11 +18,15 @@ implementations. Current v5 work should use the maintained counterparts:
   representative reference comparisons; other maps and resolutions remain
   outside its demonstrated validation envelope. See [the package plan](downscale_flddph_python_port_plan.md)
   and [VR-0209](../research/records/validation_runs/VR-0209.md).
-- **Upstream inflow:** `src_main/cmf_ctrl_upsinf_mod.F90`, `inflow/`, and
-  `tutorial/ext01_inflow_scheme/`. Scheme refactoring and representative
-  Daily CSV/NetCDF experiments are complete and L1-validated; a general-user
-  guide, broader science assessment, and additional learner experiments are
-  future work. See [DT-0274](../research/records/DT-0274.md) and
+- **Upstream inflow:** `src_main/cmf_ext_upsinf_mod.F90`, `inflow/`, and
+  `tutorial/ext01_inflow_scheme/`. Scheme design and implementation,
+  representative Daily CSV/NetCDF experiments, L1 validation, Tutorial
+  visualizations, human-readable CSV compatibility, Manual Design, and the
+  general-user User Guide are complete; the maintainer has completed the
+  Guide's scientific and educational review. Package assembly/distribution
+  validation, learner-owned Q modification, broader scientific assessment,
+  and MPI runtime support are future work, not blockers. See
+  [DT-0274](../research/records/DT-0274.md) and
   [VR-0321](../research/records/validation_runs/VR-0321.md).
 - **Observation-based validation:** Tutorial 11 Steps 22–24 contain
   event-specific discharge, impact-timing, and inundation analyses. A generic
@@ -38,9 +42,9 @@ package tree. The repository archive does not contain `obs_sample`; the script
 uses an external data-package layout. This task did not change or execute that
 package workflow.
 
-### Upstream Inflow Scheme refactoring complete through Phase 5 (DT-0274; branch-local proposal)
+### Upstream Inflow Scheme development and User Guide complete (DT-0274; branch-local proposal)
 
-The maintainer considers feature development complete through Phase 4 for the representative Mekong case. Phase 5 consolidates the specification, implementation history, validation limits, and non-blocking future work; it adds no feature or new scientific validation. On `feature/package-builder`, Phases 0–4 and the completion record are committed and pushed. The fetched `origin/main` status registry does not yet contain this project entry, so this branch-local status remains a proposal pending maintainer publication. The current Tutorial uses a 731-record Daily SEQ Q dataset and daily `outflw`, `rivdph`, and `pthflw`; the runtime still supports Hourly and other fixed intervals plus all four partitions. See [DT-0274](../research/records/DT-0274.md) and [VR-0321](../research/records/validation_runs/VR-0321.md). The English general-user User Guide is now authored at [tutorial/ext01_inflow_scheme/README.md](../tutorial/ext01_inflow_scheme/README.md) for maintainer review; no learner-package assembly or validation was performed. Broader water-budget and scientific assessment, learner-owned Q-edit execution, and MPI runtime remain future or out-of-scope work, not blockers to the refactoring completion.
+The maintainer has approved the implementation, representative Mekong Tutorial, human-readable CSV compatibility work, and English general-user User Guide through commit `7d8a772e`. The User Guide's scientific and educational review is complete. The scheme design, Map preprocessing, CSV/NetCDF dataset tools, Fortran runtime, representative experiments and L1 validation, Tutorial visualizations, Manual Design, explanatory schematics, and User Guide are complete for this development stage. The current Tutorial uses a 731-record Daily SEQ Q dataset and daily `outflw`, `rivdph`, and `pthflw`; the runtime still supports Hourly and other fixed intervals plus all four partitions. See [DT-0274](../research/records/DT-0274.md) and [VR-0321](../research/records/validation_runs/VR-0321.md) for the earlier Phase 5 and experiment evidence. Tutorial package assembly and distribution validation, the learner-owned modified-Q activity, detailed network-wide flow analysis, detailed water-budget assessment and observational validation, and MPI runtime support remain future independent work. They do not block completion of this development stage. No release validation is claimed. This working-tree status is a proposal pending maintainer publication through the repository's status process.
 
 ### Upstream inflow Phase 3 Fortran runtime (DT-0270, 2026-12-08; branch-local proposal)
 

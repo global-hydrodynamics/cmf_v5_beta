@@ -59,7 +59,7 @@ CTRL_OBJS = \
 	cmf_ctrl_maps_mod.o     \
 	cmf_ctrl_forcing_mod.o  \
 	cmf_ctrl_boundary_mod.o \
-	cmf_ctrl_upsinf_mod.o   \
+	cmf_ext_upsinf_mod.o   \
 	cmf_ctrl_output_mod.o   \
 	cmf_ctrl_restart_mod.o  \
 	cmf_ctrl_physics_mod.o  \
@@ -89,6 +89,10 @@ cmf_cf_time_mod.o: common/cmf_cf_time_mod.F90 parkind1.o
 
 # The NetCDF input-matrix reader reuses the Map variable registry resolver.
 cmf_ctrl_forcing_mod.o: cmf_ctrl_maps_mod.o
+
+# Driver sources import the optional upstream-inflow extension module.
+cmf_drv_control_mod.o cmf_drv_advance_mod.o: %.o: %.F90 cmf_ext_upsinf_mod.o
+	$(FCMP) $(FFLAGS) -c $(INCDIRS) $(MODS) $(CFLAGS) $< -o $@
 
 #=============================
 #*** build steps

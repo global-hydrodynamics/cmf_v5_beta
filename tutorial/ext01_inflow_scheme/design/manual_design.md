@@ -1,6 +1,6 @@
 # Manual Design — ext01: Upstream Inflow Scheme
 
-**Status:** Educational design approved in principle by the maintainer; technical review against the current implementation completed 2026-12-09. This remains a design specification, not the finished learner manual.
+**Status:** Educational design approved by the maintainer; technical review against the current implementation completed 2026-12-09. The resulting learner manual at [../README.md](../README.md) has passed maintainer scientific and educational review. This file remains a design specification, not the learner manual itself.
 
 **Target:** `tutorial/ext01_inflow_scheme/README.md` (English).
 
@@ -199,4 +199,4 @@ During later learner-README authoring:
 - Use the current data-derived images under figure/ as source artifacts; place only approved reference copies in sample_figure/ in the final learner package. sample_figure/ holds the approved reference copies used by the authored README. Keep figure/ reserved for learner-generated outputs in the package and exclude design/ according to Tutorial packaging guidance.
 - Preserve the longer-term modified-Q learning objective in tutorial_design.md as future work. This Manual Design's reference workflow does not claim that the learner-owned Q-edit activity is implemented.
 
-The learner guide has since been authored at ../README.md from this design. Maintainer review remains appropriate; no learner package was assembled or validated as part of the authoring task. No new model functionality, annual reruns, additional scientific tests, package-builder changes, or distribution validation are required by this review.
+The learner guide has since been authored at ../README.md from this design and has passed maintainer scientific and educational review. No learner package was assembled or validated; package assembly and distribution validation remain separate future work. No new model functionality, annual reruns, additional scientific tests, package-builder changes, or release validation are part of this design review.

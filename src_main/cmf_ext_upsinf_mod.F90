@@ -1,4 +1,4 @@
-MODULE CMF_CTRL_UPSINF_MOD
+MODULE CMF_EXT_UPSINF_MOD
 !==========================================================
 !* PURPOSE: Read fixed-interval upstream inflow datasets and update model cells.
 !*
@@ -668,4 +668,4 @@ WRITE(LOGNAM,*) 'ERROR [CMF::UPSINF]: ',TRIM(MESSAGE)
 STOP 9
 END SUBROUTINE UPSINF_UTIL_ERROR
 
-END MODULE CMF_CTRL_UPSINF_MOD
+END MODULE CMF_EXT_UPSINF_MOD

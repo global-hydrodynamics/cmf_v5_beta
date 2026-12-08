@@ -1,3 +1,5 @@
+
+- **Final review and status:** The maintainer approved the User Guide's scientific and educational content through commit `7d8a772e`. The guide and this authoring stage are complete. Tutorial package assembly/distribution validation, a learner-owned modified-Q activity, and additional scientific assessments remain separate future work; no release validation is claimed.
 # Manual authoring record — ext01 Upstream Inflow Scheme
 
 - **Deliverable:** Learner-facing English guide at tutorial/ext01_inflow_scheme/README.md.

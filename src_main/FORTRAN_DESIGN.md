@@ -12,6 +12,7 @@ The existing source and maintainer-confirmed decisions are the authority for beh
 
 - `CMF_DRV_*` coordinates model execution, initialization, and finalization.
 - `CMF_CTRL_*` handles configuration, initialization, I/O, and other control operations.
+- `CMF_EXT_*` implements optional extension schemes that augment the standard CaMa-Flood model functionality.
 - `CMF_CALC_*` performs numerical and scientific calculations.
 - `YOS_CMF_*` holds shared configuration, maps, model state, and related data.
 - `CMF_UTILS_MOD` provides common utilities.

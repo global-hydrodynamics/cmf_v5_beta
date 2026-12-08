@@ -99,7 +99,7 @@ CTRL-derived series are example inputs, not observed discharge products. The int
 CTRL time labels are shifted to interval-start labels; Q is unchanged apart
 from the documented one-decimal rounding during CTRL-to-CSV extraction. The
 NetCDF conversion adds no decimal-place rounding. The Fortran runtime is available in
-`src_main/cmf_ctrl_upsinf_mod.F90`; its focused L1 evidence and limits are
+`src_main/cmf_ext_upsinf_mod.F90`; its focused L1 evidence and limits are
 recorded in [DT-0270](../research/records/DT-0270.md) and [VR-0318](../research/records/validation_runs/VR-0318.md).
 The current annual CTRL/MASK/INFLOW reference experiment is summarized in the [Extension Tutorial design](../tutorial/ext01_inflow_scheme/tutorial_design.md) and documented in [DT-0273](../research/records/DT-0273.md) and [VR-0321](../research/records/validation_runs/VR-0321.md); hydrological validation and detailed water-budget assessment remain outstanding.
 
