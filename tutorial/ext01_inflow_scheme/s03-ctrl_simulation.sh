@@ -8,8 +8,8 @@ set -eu
 # dataset used by later inflow activities. Use the complete `nextxy.nc` network
 # so CTRL, MASK, and INFLOW experiments share the same river connectivity except
 # where the inflow preprocessing intentionally changes it. The 2000 segment is
-# spin-up and its hourly `outflw` is retained for the matching inflow dataset;
-# its final Restart initializes the 2001 target segment, whose hourly `outflw`
+# spin-up and its daily `outflw` is retained for the matching inflow dataset;
+# its final Restart initializes the 2001 target segment, whose daily `outflw`
 # is also retained. Upstream inflow remains disabled. Inputs are the existing
 # NetCDF model executable, Base Map, annual `repo-mek_1deg` runoff, and input
 # matrix. Outputs and logs belong only to this Tutorial's ignored `out/CTRL/`.
@@ -21,8 +21,8 @@ SCRIPT_DIR=$(CDPATH= cd "$(dirname "$0")" && pwd -P)
 # ----------------------------------------------------------------------
 OMP_NUM_THREADS=4                    # OpenMP threads for the serial-domain sample.
 DT=600                                # Base model timestep [s], matching Tutorial 02.
-SPINUP_YEAR=2000                      # Initialization year; hourly outflw is retained for inflow preparation.
-TARGET_YEAR=2001                      # Full year exported as hourly mean discharge.
+SPINUP_YEAR=2000                      # Initialization year; daily outflw is retained for inflow preparation.
+TARGET_YEAR=2001                      # Full year exported as daily mean discharge.
 MAPDIR="$CMF_V50_ROOT/map/mekong_15min" # Read-only Base Map; no inflow overlay.
 RUNOFF_DIR="$CMF_V50_ROOT/inp/repo-mek_1deg" # Daily NetCDF runoff input.
 RUNDIR="$SCRIPT_DIR/out/CTRL"       # Tutorial-local, Git-ignored experiment output.
@@ -38,7 +38,8 @@ cmf_check_init "Upstream Inflow Tutorial CTRL simulation"
 mkdir -p "$RUNDIR"
 # This dedicated run directory is owned by this workflow; clear its outputs so
 # the spin-up Restart is always regenerated with the currently selected Map.
-rm -f "$RUNDIR"/o_outflw*.nc "$RUNDIR"/restart*.nc \
+rm -f "$RUNDIR"/o_outflw*.nc "$RUNDIR"/o_rivdph*.nc "$RUNDIR"/o_pthflw*.nc \
+      "$RUNDIR"/restart*.nc \
       "$RUNDIR"/input_cmf*.nam "$RUNDIR"/console_*.log \
       "$RUNDIR"/log_CaMa*.txt "$RUNDIR"/run_time_*.log \
       "$RUNDIR"/MAIN_cmf "$RUNDIR"/mapdata.nml "$RUNDIR"/mapdata.txt
@@ -50,14 +51,14 @@ while [ "$YEAR" -le "$TARGET_YEAR" ]; do
     if [ "$YEAR" -eq "$SPINUP_YEAR" ]; then
         LRESTART=".FALSE."
         CRESTSTO="NONE"
-        CVARSOUT="outflw"
-        IFRQ_OUT=1
+        CVARSOUT="outflw,rivdph,pthflw"
+        IFRQ_OUT=24
     else
         PREVIOUS_RESTART="$RUNDIR/restart$(printf '%04d010100' "$YEAR").nc"
         LRESTART=".TRUE."
         CRESTSTO="$PREVIOUS_RESTART"
-        CVARSOUT="outflw"
-        IFRQ_OUT=1
+        CVARSOUT="outflw,rivdph,pthflw"
+        IFRQ_OUT=24
     fi
     cmf_check_step "$((YEAR - SPINUP_YEAR + 1))" 2 "Run CTRL segment for ${YEAR}"
 
@@ -72,6 +73,7 @@ LSLPMIX = .FALSE.
 LADPSTP = .TRUE.
 LRESTART = $LRESTART
 LLEAPYR = .TRUE.
+LUPSINF = .FALSE.
 /
 &NDIMTIME
 CDIMINFO = "$DIMINFO"
@@ -145,5 +147,5 @@ EOF
 done
 
 cmf_check_success
-printf 'CTRL hourly outputs retained: %s/o_outflw%s.nc and %s/o_outflw%s.nc\n' \
+printf 'CTRL daily outputs retained: %s/o_outflw%s.nc and %s/o_outflw%s.nc\n' \
     "$RUNDIR" "$SPINUP_YEAR" "$RUNDIR" "$TARGET_YEAR"

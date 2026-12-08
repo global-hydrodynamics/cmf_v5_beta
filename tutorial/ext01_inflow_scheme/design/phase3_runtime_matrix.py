@@ -35,7 +35,7 @@ from inflow_dataset_common import (  # noqa: E402
 
 START = datetime(2000, 12, 30)
 END = datetime(2001, 1, 3)
-INTERVAL_HOURS = 1
+INTERVAL_HOURS = 24
 
 
 def write_namelist(run_dir: Path, data_dir: Path, fmt: str, partition: str) -> None:

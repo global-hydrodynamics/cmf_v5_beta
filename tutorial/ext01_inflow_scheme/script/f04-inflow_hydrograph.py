@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plot the hourly CTRL-derived inflow dataset at each configured point."""
+"""Plot the daily CTRL-derived inflow dataset at each configured point."""
 
 from __future__ import annotations
 
@@ -62,10 +62,10 @@ def main() -> None:
         axis.set_ylabel("River discharge\n(m³/s)")
         axis.grid(True, color="#b5b5b5", linewidth=0.45, alpha=0.65)
         axis.margins(x=0.01, y=0.08)
-    axes[-1, 0].set_xlabel("Interval start time")
+    axes[-1, 0].set_xlabel("Daily interval start")
     axes[-1, 0].xaxis.set_major_locator(mdates.MonthLocator())
     axes[-1, 0].xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m"))
-    figure.suptitle("Hourly inflow dataset derived from the Mekong CTRL simulation", y=0.99)
+    figure.suptitle("Daily inflow dataset derived from the Mekong CTRL simulation", y=0.99)
     figure.subplots_adjust(left=0.14, right=0.98, top=0.91, bottom=0.12, hspace=0.42)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     figure.savefig(args.output, dpi=200, format="png")

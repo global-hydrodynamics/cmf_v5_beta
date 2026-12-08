@@ -65,18 +65,22 @@ PATH="$PWD/.venv/bin:$PATH" CMF_V50_ROOT="$PWD" bash tutorial/ext01_inflow_schem
 
 The reproducible Mekong example stores `inflow_points.csv`, `inflow.csv`, and
 `inflow.nc` under `tutorial/ext01_inflow_scheme/inflow/vientiane_ubon/`.
-Its Q series contains the hourly 2000 spin-up and 2001 target periods (17,544
-records per point). These CTRL-derived series are example inputs, not observed
-discharge products. The Fortran runtime is available in
+The current reference Q series contains daily 2000 spin-up and 2001 target
+periods (731 records per point, including 2000-02-29). These CTRL-derived
+series are example inputs, not observed discharge products. The interval-end
+CTRL time labels are shifted to interval-start labels; Q is unchanged apart
+from the documented one-decimal rounding during CTRL-to-CSV extraction. The
+NetCDF conversion adds no decimal-place rounding. The Fortran runtime is available in
 `src_main/cmf_ctrl_upsinf_mod.F90`; its focused L1 evidence and limits are
 recorded in [DT-0270](../research/records/DT-0270.md) and [VR-0318](../research/records/validation_runs/VR-0318.md).
-Annual MASK/INFLOW comparisons and hydrological validation remain outstanding.
+The current annual CTRL/MASK/INFLOW reference experiments and initial hydrograph comparison are in [the Extension Tutorial](../tutorial/ext01_inflow_scheme/p05-daily_inflow_tutorial.md); hydrological validation and detailed water-budget assessment remain outstanding.
 
 ## Fortran runtime interface
 
 Enable the scheme with `LUPSINF=.TRUE.` and provide `&NUPSINF` in the model
-namelist. The default interval is 24 hours; the hourly Tutorial dataset sets
-`IFRQ_INF=1`. For CSV, set `CINFFMT="CSV"`, `CINFREQ="SEQ"`, `CINFDIR`,
+namelist. The default interval is 24 hours, matching the current daily Tutorial dataset.
+Hourly and other fixed intervals remain supported by explicitly setting
+`IFRQ_INF` to the interval length in hours. For CSV, set `CINFFMT="CSV"`, `CINFREQ="SEQ"`, `CINFDIR`,
 `CINFPOINT`, `CINFPRE="inflow"`, and `CINFSUF=".csv"`. For self-contained
 NetCDF, use `CINFFMT="NC"`, `CINFREQ` as appropriate, and `.nc` suffix; the
 point-table path is unused. `SEQ`, `YEAR`, `MON`, and `DAY` are supported

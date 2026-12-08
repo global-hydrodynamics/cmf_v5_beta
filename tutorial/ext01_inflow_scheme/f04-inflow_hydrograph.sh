@@ -24,7 +24,7 @@ DISPLAY_END="2002-01-01T00:00"              # Exclusive end of display period.
 # ----------------------------------------------------------------------
 
 cmf_check_init "Plot Tutorial inflow hydrographs"
-cmf_check_step 1 1 "Plot hourly CTRL-derived inflow series"
+cmf_check_step 1 1 "Plot daily CTRL-derived inflow series"
 "$PYTHON_CMD" "$SCRIPT_DIR/script/f04-inflow_hydrograph.py" \
     --csv "$INPUT" --points "$POINTS" --output "$OUTPUT" \
     --start "$DISPLAY_START" --end "$DISPLAY_END"

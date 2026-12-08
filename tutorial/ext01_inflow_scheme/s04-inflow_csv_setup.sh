@@ -4,7 +4,7 @@ set -eu
 : "${CMF_V50_ROOT:?CMF_V50_ROOT is not set. Run s00-configure_cama_root.sh first.}"
 . "$CMF_V50_ROOT/tools/cmf_shell_functions.sh"
 
-# Sample the hourly CTRL outflw at the Phase 1 inflow cells and write the
+# Sample the daily CTRL outflw at the Phase 1 inflow cells and write the
 # standard fixed-interval CSV dataset. CTRL-extracted Q is rounded to one
 # decimal place, and interval-end CF labels are shifted to interval starts.
 
@@ -19,7 +19,7 @@ POINTS="$SCRIPT_DIR/inflow/vientiane_ubon/inflow_points.csv" # Phase 1 point IDs
 DATASET_DIR="$SCRIPT_DIR/inflow/vientiane_ubon" # Shared location for points and Q data.
 START="2000-01-01T00:00"                     # First represented interval start.
 END="2002-01-01T00:00"                       # Exclusive end of the represented period.
-INTERVAL_HOURS=1                              # Fixed mean-discharge interval.
+INTERVAL_HOURS=24                              # Daily mean-discharge interval.
 PARTITION="SEQ"                              # SEQ, YEAR, MON, or DAY.
 # ----------------------------------------------------------------------
 # User settings end here. Data extraction follows.
