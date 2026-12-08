@@ -1,6 +1,8 @@
 # Extension Tutorial — Upstream Inflow Scheme
 
-**Status:** The maintainer considers Upstream Inflow Scheme feature development complete through Phases 0–4 for the representative Mekong case; Phase 5 records this completion without adding features or new scientific validation. Phase 4 provides the current Daily 2000 spin-up/2001 reference experiments, CSV/NetCDF inputs, initial hydrograph comparisons, and instructions for a learner-owned Q-edit experiment; see [DT-0273](../../research/records/DT-0273.md) and [VR-0321](../../research/records/validation_runs/VR-0321.md). Generic Hourly runtime support and historical Hourly evidence are retained. A general-user Tutorial Guide and additional scientific/learner activities are planned future work, not completion blockers.
+**Intended audience and purpose:** Intermediate users familiar with basic CaMa-Flood operation who want to learn how to configure and use the Upstream Inflow Extension Scheme.
+
+**Status:** Scheme refactoring is complete through Phase 5, and the representative Mekong reference experiments are implemented and L1-validated; Phase 5 only consolidated documentation and records. The current Daily reference covers 2000 spin-up and 2001 experiments with CSV/NetCDF inputs and an initial hydrograph comparison; see [DT-0273](../../research/records/DT-0273.md), [DT-0274](../../research/records/DT-0274.md), and [VR-0321](../../research/records/validation_runs/VR-0321.md). Generic Hourly runtime support and its historical evidence are retained. A general-user Tutorial User Guide and additional learner experiments, including a learner-owned Q edit, are planned future work. The preserved Development Workflow Prompts are developer references; Agent Workflow Prompts, AI Survey Reports, and AI Work Reports are not required artifacts for using this Extension Scheme Tutorial.
 
 **Scientific/data contract:** [Upstream Inflow Scheme — Confirmed v5 Design](../../docs/upstream_inflow_scheme_design.md).
 

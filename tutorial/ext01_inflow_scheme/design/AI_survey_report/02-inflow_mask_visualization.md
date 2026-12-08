@@ -1,5 +1,0 @@
-# Phase 1 — Inflow Mask Visualization Survey
-
-The generated `nextxy_inflow.nc` is registered as a three-variable NetCDF product. The shared Visualization Gallery reader can resolve `upst_mask` from the registry and check its `lat,lon` shape and coordinates against the Mekong `params.nml`. The Gallery's raster helper draws cell categories in their native north-to-south orientation with nearest-neighbor sampling; its fixed-canvas panel helper supplies the geographic axes and output sizing.
-
-The mask meanings are defined by the inflow design and Map registry: `-9999` invalid/outside the model domain, `-3` other basin excluded, `-2` upstream excluded, `0` ordinary active, and positive integers identifying retained inflow cells. The visualization should keep categories discrete and draw positive IDs with the active-domain color. `inflow_points.csv` uses Fortran one-based indices; the raster cell center, not the raw location coordinate, is the marker location. The pre-existing sample overlay and point CSV are sufficient; no data processing or basemap is needed.

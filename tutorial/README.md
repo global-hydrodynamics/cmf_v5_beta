@@ -1,18 +1,18 @@
 # CaMa-Flood v5 Tutorials
 
-Each tutorial is a reproducible model experiment paired with an educational manual. The tutorial directory's `README.md` is the complete learner manual; its specifications define the scientific workflow and intended learning. The manual guides learners through the executable materials and helps them check their progress. Operational success is not, by itself, scientific validation.
+Tutorials can serve different learning and research purposes. For learner-facing Tutorials, the tutorial-specific design defines the scientific workflow and intended learning, and `<tutorial>/README.md` is the complete learner manual when one has been authored. Research-oriented workflows may instead emphasize reproducible experiments and scientific deliverables before a general learner guide is prepared. Operational success is not, by itself, scientific validation.
 
 This is the primary learning environment for general CaMa-Flood users. The repository's [`gosh_test/`](../gosh_test/) directory is for developers who need to run model examples and perform operational checks; tutorials should not depend on outputs created there.
 
 ## Core Principles
 
-### 1. Executable Learning Materials
+### 1. Learning materials matched to purpose
 
-A tutorial is more than a sample script. It combines a meaningful, repeatable model workflow with opportunities to inspect inputs, settings, and results. Learners progress toward explicit objectives and use short Learning Checks to confirm what they can do. The manual teaches the experiment; it is not merely technical documentation of the scripts. Educational depth varies by tutorial: Tutorial01 emphasizes navigation and execution, while later tutorials can teach experiment comparison and scientific interpretation.
+A learner-facing Tutorial is more than a sample script. It combines a meaningful, repeatable model workflow with opportunities to inspect inputs, settings, and results. Its manual teaches the experiment and uses Learning Checks appropriate to its objectives. Educational depth varies: Tutorial01 emphasizes navigation and execution, while later tutorials can teach experiment comparison and scientific interpretation. Other Tutorial forms may need a different combination of manuals, reference experiments, workflow prompts, or research outputs.
 
 ### 2. Specification-Driven Development
 
-Tutorial-specific specifications define **what to execute and what learners should learn**. Shared guides define **how people and AI agents develop, verify, review, and maintain tutorials**. Manuals are generated from those specifications and checked against actual repository behavior and execution evidence.
+Tutorial-specific specifications define what to execute and what participants should learn or investigate, according to the Tutorial's purpose. Shared guides define how people and AI agents develop, verify, review, and maintain Tutorial materials. Learner manuals, where intended, are derived from their specifications and checked against actual repository behavior and execution evidence.
 
 ### 3. Design principle: Minimize modifications outside the tutorial directory
 
@@ -36,17 +36,9 @@ and, where appropriate, reverse the change.
 
 AI agents can inspect code and data, implement and run workflows, collect evidence, and draft manuals. The goal is reproducible, maintainable, and improvable scientific learning material, not just reduced writing effort. Agents may resolve minor implementation and instructional gaps from evidence. Researchers retain authority over scientific decisions, and important educational decisions need human review. Generated material must be checked against code, data, and runs; successful execution does not prove scientific validity. Learner feedback, expert review, and execution findings should improve the specifications and shared guides.
 
-### 5. Learner-centered activities
+### 5. Activities and evidence suited to the Tutorial
 
-Every tutorial must state observable learning objectives and require at least
-one meaningful learner operation. Running a fully prepared workflow alone is
-not sufficient. The required operation must create or modify an essential
-tutorial artifact, teach a skill reusable in independent CaMa-Flood work, and
-have a clear completion check. The design specifications identify starting
-materials, intentionally absent artifacts, learner-created results, and how
-those results are used. The shared
-[`tutorial_requirements.csv`](tutorial_requirements.csv) records this audit,
-one tutorial per row.
+Learner-facing educational Tutorials should state observable objectives and include meaningful participant activities with completion evidence. When learners are expected to create or modify an essential artifact, the design identifies the starting materials, the artifact intentionally absent at the start, the transferable skill, and how the learner-created result is used. A research-oriented Tutorial may instead define scientific investigation tasks and research outputs; AI collaboration artifacts are appropriate when that collaboration is itself part of the learning purpose. The shared [`tutorial_requirements.csv`](tutorial_requirements.csv) is a review aid for the educational design of each Tutorial, one row per entry; interpret its checks in light of that Tutorial's purpose and current maturity.
 
 ### 6. Developer references and learner packages
 
@@ -66,6 +58,28 @@ dedicated tutorial learner-package assembler. The v4-oriented
 `doc/make_package.sh` is not a tutorial packager; stage and inspect learner
 files explicitly rather than treating a repository ZIP or the general beta
 package as a prepared tutorial package.
+
+## Tutorial forms and design axes — working principles
+
+The following forms describe current design experience, not a fixed or exclusive classification system:
+
+| Form | Example | Typical purpose |
+| --- | --- | --- |
+| Basic Tutorial | [Tutorial01](tutorial01-get_started/tutorial_design.md) | Introduce repository navigation, model build, experiment setup, execution, and output inspection. Use detailed operational guidance and introductory Learning Checks. |
+| Intermediate Tutorial | [Tutorial02](tutorial02-mekong_netcdf_4exp/tutorial_design.md) | Build on basic model use to explore configuration changes, experiment comparisons, visualization, and scientific interpretation. Emphasize the purpose of settings and how to interpret comparisons. |
+| Extension Scheme Tutorial | [ext01 — Upstream Inflow Scheme](ext01_inflow_scheme/tutorial_design.md) | Teach the purpose, inputs, preprocessing, configuration, execution, and outputs of an optional scheme to users familiar with basic CaMa-Flood operation. A working reference experiment and a general-user guide may be completed at different stages. |
+| AI-assisted Research Tutorial | [Tutorial11](tutorial11-event_evaluation/README.md) | Teach collaboration with AI in scientific investigation, data processing, experiments, and evaluation. Prompts and research reports can be learner workflow materials when they serve that objective. |
+| Development Guide | [Guide01](guide01_how_to_develop_tutorial/README.md) | Teach contributors model, Tutorial, or AI-assisted development practices; it is a development learning resource rather than a normal model-use Tutorial. |
+
+These forms combine different dimensions. Basic, intermediate, and advanced describe expected prior knowledge or user level; an Extension Scheme, AI-assisted Research, or Development Guide describes subject or learning purpose. A Tutorial can combine more than one form. Development Level L0–L3 describes implementation and validation scope, not learner difficulty or Tutorial type. Choose documentation, activities, and evidence for the intended audience and purpose. Revise these working principles as experience accumulates; they are not a compliance taxonomy.
+
+### AI-assisted development and AI-assisted research
+
+**AI-assisted development** means using AI as a development method to create or maintain model features, Tutorials, scripts, visualizations, and documentation. It does not make AI collaboration a learning objective, and prompts or AI Survey/Work Reports are not universal Tutorial deliverables. Development evidence can use the repository's research framework.
+
+**AI-assisted research** means Tutorial participants use AI to conduct scientific research, such as investigating an event, preparing data, running experiments, and reviewing results. Collaboration methods and scientific decision-making are part of the learning objective; Agent Workflow Prompts or research reports may therefore be useful Tutorial materials. An AI-developed Tutorial and a Tutorial about AI-assisted research are distinct.
+
+The categories and recommendations above are provisional design principles. They are not exhaustive, mutually exclusive, or a new acceptance checklist. Select requirements by the Tutorial's goals; keep L0–L3 development and validation decisions separate from learner level.
 
 ## Available Tutorials
 
@@ -96,7 +110,7 @@ validated Tutorial03 package.
 | [`how_to_develop_tutorials.md`](how_to_develop_tutorials.md) | Human-facing development and review workflow. |
 | [`agent_tutorial_development.md`](agent_tutorial_development.md), [`agent_manual_authoring.md`](agent_manual_authoring.md) | Reusable AI instructions for executable tutorials and learner manuals. |
 | `<tutorial>/tutorial_design.md`, `<tutorial>/design/manual_design.md` | Tutorial-specific experiment and educational design, including required learner actions and completion criteria. |
-| `<tutorial>/README.md` | Complete learner-facing manual for performing the experiment and checking its learning goals. |
+| `<tutorial>/README.md` | Complete learner-facing manual when the Tutorial is designed to include one. |
 | [`tutorial_requirements.csv`](tutorial_requirements.csv) | One-row-per-tutorial summary and design review of learner objectives, required operations, provided materials, intentionally absent artifacts, learner results, and compliance checks. It is a review aid, not a replacement for the individual specifications. |
 
 The registry columns group as follows:
