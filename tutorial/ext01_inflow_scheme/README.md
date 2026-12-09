@@ -116,6 +116,22 @@ The point table requires a unique positive `id` and one-based Fortran grid indic
 
 The table may also contain supplemental columns for your own records; this workflow uses the listed required and recognized optional fields. Keep the commas; the padding is not a switch to whitespace-delimited input.
 
+### Reading padded CSV files with pandas
+
+The CSV files use whitespace padding to improve human readability. When reading
+these files with pandas, remove leading and trailing whitespace from column
+names before accessing individual columns.
+
+```python
+import pandas as pd
+
+df = pd.read_csv("inflow.csv", skipinitialspace=True)
+df.columns = df.columns.str.strip()
+```
+
+`skipinitialspace=True` removes spaces following delimiters, but it does not
+remove trailing whitespace from column names.
+
 Here ix and iy are Fortran 1-based model indices; coordinates identify the named sites, while uparea describes the selected model cell. Recheck allocation if the Map changes. IDs must be unique and positive; duplicate cells and nested upstream/downstream points on the same main-channel path are rejected.
 
 ## 5. Modifying the river network
