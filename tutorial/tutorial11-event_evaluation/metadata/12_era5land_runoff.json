@@ -101,7 +101,7 @@
     "notes": "The runoff dates do not by themselves define evaluation dates or prove adequate spin-up. Step 14 used 2021-07-01 00:00 through 2021-08-01 00:00 exclusive; see metadata/14_simulation_setup.json."
   },
   "scientific_and_data_limitations": [
-    "The Step 14 simulation and downstream analysis were not rerun after runoff regeneration; retained results use the earlier forcing.",
+    "The Step 14 simulation and downstream analysis were not rerun after the 2026-12-10 interval-start regeneration; retained results use the earlier forcing attribution.",
     "Small negative interval values caused by float32 source precision were retained without clipping.",
     "Local Tutorial raw and converted products remain Git-ignored and are not redistributed."
   ],
@@ -134,5 +134,17 @@
     "comparison": "Prior output 00 UTC changed at 291865 of 291958 valid values, max absolute difference 70.49 mm; 01 UTC changed at 241 values, max 5.9067 mm. Four tiny negative increments near -1.49e-5 mm were retained as float32 source differences; no clipping.",
     "execution": "Corrected Product Shell and shared downloader/converter used in temporary staging; verified and atomically promoted. Existing July raw files were reused. Tutorial data and logs remain ignored.",
     "not_performed": "No CaMa-Flood simulation, Input Matrix regeneration, figure regeneration, downstream impact analysis, or package-store modification."
+  },
+  "temporal_attribution_follow_up": {
+    "date": "2026-12-10",
+    "task": "DT-0278",
+    "validation": "VR-0325",
+    "approved_convention": "Keep ERA5-Land source valid times and difference accumulated runoff there; shift converted CaMa-Flood time labels to interval starts t_valid - TSTEP. START_DATE and END_DATE are inclusive interval-start dates; the physical period is [START_DATE 00:00, (END_DATE + 1 day) 00:00).",
+    "source_coverage": "The source valid times start at output_start + TSTEP and include the final exclusive output boundary. Tutorial 11 reused July 1-31 and downloaded Aug 1 00 UTC as the closing boundary; it did not fetch June 30 for this convention.",
+    "outputs": "Global two-day sample regenerated from Jan 2-3 source boundaries; Japan hourly product regenerated from Sep 1-11 source dates; Tutorial 11 Rhine regenerated as 31 daily files and 744 hourly intervals. Tutorial event data remain ignored.",
+    "netcdf_metadata": "time is the interval start; time_bounds records [start,end); runoff:cell_methods is time: sum.",
+    "source_validation": "Focused suite: 19 tests passed. Rhine output matched source differences exactly and complete daily sums to within 1.15e-5 mm; Japan values matched source differences and ten full cycles; global two-day amounts matched source values.",
+    "model_validation": "Short synthetic Daily and Hourly inputs completed with the current NetCDF reader on the available Mekong map and Input Matrix. This confirms bounded time-step application only, not ERA5-Land hydrological behavior.",
+    "not_performed": "The Rhine-specific map/Input Matrix are absent from this checkout. Step 14, downstream analyses, figures, and package data were not regenerated. Existing Rhine simulation and analysis outputs still reflect the prior interval-end attribution."
   }
 }

@@ -52,13 +52,14 @@ era5_stage() {
     local command
     if [ "$MODE" = download ]; then unit=$DOWNLOAD_UNIT; else unit=$OUTPUT_UNIT; fi
     # Python handles calendar arithmetic and validates destinations before any directories are made.
-    if [ "$MODE" = download ] && [ "$TSTEP" -lt 24 ]; then
+    if [ "$MODE" = download ]; then
         periods=$("$PYTHON_CMD" "$SCRIPT_DIR/plan_periods.py" \
             --inp-root "$INP_ROOT" --dataset "$DATASET" --start "$START_DATE" --end "$END_DATE" \
-            --unit "$unit" --include-previous-day)
+            --unit "$unit" --tstep-hours "$TSTEP" --source-input)
     else
         periods=$("$PYTHON_CMD" "$SCRIPT_DIR/plan_periods.py" \
-            --inp-root "$INP_ROOT" --dataset "$DATASET" --start "$START_DATE" --end "$END_DATE" --unit "$unit")
+            --inp-root "$INP_ROOT" --dataset "$DATASET" --start "$START_DATE" --end "$END_DATE" \
+            --unit "$unit" --tstep-hours "$TSTEP")
     fi
     LOGDIR=""
     if [ "$DRY_RUN" -eq 0 ]; then

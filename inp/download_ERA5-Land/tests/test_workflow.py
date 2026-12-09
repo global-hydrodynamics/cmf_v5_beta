@@ -46,13 +46,13 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn('repo-ERA5land-glb_2day/runoff_200001.nc', result.stdout)
         self.assertFalse((self.inp / 'repo-ERA5land-glb_2day').exists())
 
-    def test_japan_hourly_dry_run_includes_the_previous_day(self):
+    def test_japan_hourly_dry_run_includes_the_final_boundary_day(self):
         import ast
         result = self.run_wrapper('sample-japan_hourly.sh', '--dry-run')
         self.assertEqual(result.returncode, 0, result.stderr)
         requests = [ast.literal_eval(line) for line in result.stdout.splitlines() if line.startswith("{'variable':")]
         self.assertEqual(len(requests), 11)
-        requested_dates = [(2007, 8, 31)] + [(2007, 9, day) for day in range(1, 11)]
+        requested_dates = [(2007, 9, day) for day in range(1, 12)]
         for (year, month, day), request in zip(requested_dates, requests):
             self.assertEqual(request['year'], f'{year:04d}')
             self.assertEqual(request['month'], f'{month:02d}')
@@ -61,20 +61,28 @@ class WorkflowTests(unittest.TestCase):
             self.assertEqual(request['area'], [50., 120., 20., 150.])
             tag = f'{year:04d}{month:02d}{day:02d}'
             self.assertIn(f'original/ERA5-Land_runoff_{tag}.nc', result.stdout)
-            if day != 31:
+            if day != 11:
                 self.assertIn(f'/runoff_200709{day:02d}.nc', result.stdout)
         self.assertFalse((self.inp / 'repo-ERA5land-jpn_hourly').exists())
 
-    def test_monthly_download_plan_includes_previous_day_across_year_boundary(self):
+    def test_monthly_download_plan_includes_final_boundary_across_year_boundary(self):
         result = self.run_wrapper(
             's01-download.sh', '--dataset', 'boundary', '--start-date', '2001-01-01',
             '--end-date', '2001-01-02', '--tstep', '6', '--download-unit', 'monthly', '--dry-run'
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("'year': '2000', 'month': '12'", result.stdout)
-        self.assertIn("'day': ['31']", result.stdout)
         self.assertIn("'year': '2001', 'month': '01'", result.stdout)
-        self.assertIn("'day': ['01', '02']", result.stdout)
+        self.assertIn("'day': ['01', '02', '03']", result.stdout)
+
+    def test_daily_source_plan_for_t24_starts_on_the_next_date(self):
+        result = self.run_wrapper(
+            's01-download.sh', '--dataset', 'daily-boundary', '--start-date', '2000-02-28',
+            '--end-date', '2000-02-29', '--tstep', '24', '--download-unit', 'daily', '--dry-run'
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn("'day': ['28']", result.stdout)
+        self.assertIn("'day': ['29']", result.stdout)
+        self.assertIn("'day': ['01']", result.stdout)
 
     def test_product_calls_both_stage_shells_and_stops_on_failure(self):
         calls = self.inp / 'calls.txt'
@@ -121,9 +129,13 @@ class WorkflowTests(unittest.TestCase):
         previous.to_netcdf(source)
         source_bytes = source.read_bytes()
         january = original / 'ERA5-Land_runoff_200001.nc'
-        values = np.array([[[.10, .20], [.30, np.nan]], [[.40, .50], [.60, np.nan]]], dtype='f4')
+        values = np.array([
+            [[.10, .20], [.30, np.nan]],
+            [[.40, .50], [.60, np.nan]],
+            [[.50, .60], [.70, np.nan]],
+        ], dtype='f4')
         raw = xr.Dataset({'ro': (('valid_time', 'latitude', 'longitude'), values, {'units': 'm'})},
-                         coords={'valid_time': pd.to_datetime(['2000-01-01T00', '2000-01-01T12']),
+                         coords={'valid_time': pd.to_datetime(['2000-01-01T00', '2000-01-01T12', '2000-01-02T00']),
                                  'latitude': [24., 24.1], 'longitude': [122., 122.1]})
         raw.to_netcdf(january)
         january_bytes = january.read_bytes()
@@ -134,7 +146,7 @@ class WorkflowTests(unittest.TestCase):
         with xr.open_dataset(target) as ds:
             self.assertEqual(ds.runoff.dims, ('time', 'lat', 'lon'))
             self.assertEqual(ds.runoff.attrs['units'], 'mm')
-            expected = np.array([[[150., np.nan], [50., 100.]], [[600., np.nan], [400., 500.]]], dtype='f4')
+            expected = np.array([[[600., np.nan], [400., 500.]], [[100., np.nan], [100., 100.]]], dtype='f4')
             np.testing.assert_allclose(ds.runoff.values, expected, rtol=1e-6, equal_nan=True)
             self.assertEqual(ds.runoff.encoding['complevel'], 3)
             self.assertTrue(ds.runoff.encoding['shuffle'])
@@ -155,19 +167,18 @@ class WorkflowTests(unittest.TestCase):
         dataset = self.inp / 'repo-ERA5land-jpn_hourly'
         original = dataset / 'original'
         original.mkdir(parents=True)
-        expected_times = pd.date_range('2007-08-31', periods=72, freq='h')
-        values = np.arange(24, dtype='f4')[:, None, None] * np.ones((1, 2, 2), dtype='f4') * .001
+        expected_times = pd.date_range('2007-09-01', periods=49, freq='h')
+        values = np.empty((49, 2, 2), dtype='f4')
+        for index, stamp in enumerate(expected_times):
+            values[index] = .024 if stamp.hour == 0 else stamp.hour * .001
         values[:, 0, 1] = np.nan
-        # Three tiny forecast cycles, including the prior day needed at 00 UTC.
-        for day, day_start in enumerate((0, 24, 48)):
-            daily = values.copy()
-            daily[0] = 0.024
-            daily[:, 0, 1] = np.nan
+        # Two output days plus the 00 UTC source record ending the last interval.
+        for day, first, last in ((1, 0, 24), (2, 24, 48), (3, 48, 49)):
+            daily = values[first:last].copy()
             ds = xr.Dataset({'ro': (('valid_time', 'latitude', 'longitude'), daily, {'units': 'm'})},
-                            coords={'valid_time': expected_times[day_start:day_start+24],
+                            coords={'valid_time': expected_times[first:last],
                                     'latitude': [20., 20.1], 'longitude': [120., 120.1]})
-            ds.to_netcdf(original / f'ERA5-Land_runoff_200708{31:02d}.nc' if day == 0 else
-                         original / f'ERA5-Land_runoff_200709{day:02d}.nc')
+            ds.to_netcdf(original / f'ERA5-Land_runoff_200709{day:02d}.nc')
         args = ('--dataset', dataset.name, '--start-date', '2007-09-01', '--end-date', '2007-09-02',
                 '--tstep', '1', '--download-unit', 'daily', '--ncpus', '2')
         daily_values = []
@@ -201,7 +212,7 @@ class WorkflowTests(unittest.TestCase):
             with xr.open_dataset(dataset / name) as ds:
                 np.testing.assert_array_equal(ds.time.values, selected_times.values)
                 np.testing.assert_array_equal(ds.runoff.values, np.concatenate(daily_values))
-        # Missing or duplicate hours must fail rather than silently truncate/pad a daily file.
+        # Missing or duplicate output interval labels must fail rather than pad a file.
         source = original / 'ERA5-Land_runoff_20070901.nc'
         with xr.open_dataset(source) as ds:
             raw = ds.load()
@@ -212,7 +223,7 @@ class WorkflowTests(unittest.TestCase):
             malformed.to_netcdf(source)
             result = self.run_wrapper('s02-convert_CMF_nc.sh', *args, '--output-unit', 'daily', '--overwrite')
             self.assertNotEqual(result.returncode, 0)
-            expected_error = 'Incomplete or duplicate daily time records' if index == 0 else 'duplicate time records'
+            expected_error = 'Missing preceding ERA5-Land accumulation' if index == 0 else 'duplicate time records'
             self.assertIn(expected_error, result.stdout)
 
 

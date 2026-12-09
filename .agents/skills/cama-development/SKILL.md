@@ -59,6 +59,11 @@ applying unrelated component conventions by analogy.
   validation from the development stage and scientific risk.
 - **`cama-visualization`** governs visualization-specific implementation,
   visual/scientific review, and the separate Gallery-publication approval.
+- **[`earth-science-interoperability`](../earth-science-interoperability/SKILL.md)**
+  is an optional, evidence-based review of external scientific tools and data
+  interfaces when explicitly requested or materially useful; it does not add a
+  mandatory validation gate to ordinary development. Its CaMa-Flood profile
+  links the [review checklist](../../../package/validation/compatibility_checklist.md).
 
 Use `large-model-refactoring` for scientific-model implementation or planning
 when its stage/risk judgment is useful. Use `cama-visualization` for figures,

@@ -1903,6 +1903,19 @@ See the [compatibility handoff](python_legacy_compatibility_handoff.md),
 [dependency audit](python_dependency_audit.md), [DT-0219](../research/records/DT-0219.md),
 and [VR-0265](../research/records/validation_runs/VR-0265.md).
 
+### ERA5-Land runoff interval attribution — DT-0278 (2026-12-10)
+
+Converted ERA5-Land forcing now labels each interval by its start time while
+retaining the source valid-time accumulation differencing. The planner includes
+the final next-day source boundary, and NetCDF products contain explicit time
+bounds. Global two-day, Japan hourly, and Tutorial 11 Rhine products were
+regenerated and source-checked; bounded synthetic Daily/Hourly model-reader
+checks passed. The Rhine-specific map/Input Matrix were unavailable, so Step
+14 and downstream Rhine results were not rerun and still use the earlier time
+attribution. Branch-local work is not a public release or package validation.
+See [DT-0278](../research/records/DT-0278.md) and
+[VR-0325](../research/records/validation_runs/VR-0325.md).
+
 ### Sequential Python requirements fallback — DT-0251 (2026-12-02)
 
 `s02-python_setup.sh` now tries standard, 2024, 2022, and 2020 profiles in

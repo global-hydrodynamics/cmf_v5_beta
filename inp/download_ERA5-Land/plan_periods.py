@@ -15,9 +15,10 @@ def main():
     parser.add_argument('--start', type=date.fromisoformat, required=True)
     parser.add_argument('--end', type=date.fromisoformat, required=True)
     parser.add_argument('--unit', choices=['daily', 'monthly', 'yearly'], required=True)
+    parser.add_argument('--tstep-hours', type=int, required=True)
     parser.add_argument(
-        '--include-previous-day', action='store_true',
-        help='Extend the source request by one day for subdaily accumulation differencing.',
+        '--source-input', action='store_true',
+        help='Plan source files from the first required valid date through the final interval boundary.',
     )
     args = parser.parse_args()
     if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]*', args.dataset):
@@ -31,8 +32,15 @@ def main():
             parser.error(f'output subdirectory escapes the dataset: {path}')
     if args.end < args.start:
         parser.error('end date precedes start date')
-    current = args.start - timedelta(days=1) if args.include_previous_day else args.start
-    while current <= args.end:
+    if args.tstep_hours not in (1, 2, 3, 4, 6, 8, 12, 24):
+        parser.error('tstep-hours must be one of 1, 2, 3, 4, 6, 8, 12, 24')
+    current = args.start
+    last_date = args.end
+    if args.source_input:
+        if args.tstep_hours == 24:
+            current += timedelta(days=1)
+        last_date += timedelta(days=1)
+    while current <= last_date:
         if args.unit == 'daily':
             last, tag = current, current.strftime('%Y%m%d')
         elif args.unit == 'monthly':
@@ -40,7 +48,7 @@ def main():
             tag = current.strftime('%Y%m')
         else:
             last, tag = date(current.year, 12, 31), current.strftime('%Y')
-        last = min(last, args.end)
+        last = min(last, last_date)
         print(current.isoformat(), last.isoformat(), tag)
         current = last + timedelta(days=1)
 

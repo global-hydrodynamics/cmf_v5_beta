@@ -82,3 +82,34 @@ The affected Rhine hourly forcing was regenerated after the cycle-aware converte
 Cellwise output values match the corresponding ERA5-Land accumulated-runoff interval differences converted from metres to millimetres. Thirty complete cycles were checked against their 24-hour accumulations. Coordinates, masks, timestamps, dimensions, units, float32 dtype, fill value and compression passed. Maximum arithmetic residual from float32 source values was 4.77e-7 mm. Compared with the previous products, 00 UTC changed at 291,865/291,958 valid cells (maximum 70.49 mm), and 01 UTC at 241 cells (maximum 5.9067 mm). Four tiny negative float32 increments (~−1.49e-5 mm) were retained without clipping.
 
 The Tutorial-local raw data, regenerated outputs and logs remain ignored by Git and are not redistributed. Step 14 and downstream results were not rerun; retained simulation products still use the earlier forcing. See [DT-0259](../../../research/records/DT-0259.md), [VR-0307](../../../research/records/validation_runs/VR-0307.md), and [Step 12 metadata](../metadata/12_era5land_runoff.json).
+
+## Temporal-attribution correction — 2026-12-10
+
+The maintainer-approved convention now labels converted CaMa-Flood forcing
+with each runoff interval's **start** time. Original ERA5-Land valid times
+remain unchanged in the source; source accumulations are differenced first,
+then the output label is shifted backward by one input timestep. Inclusive
+`START_DATE`/`END_DATE` refer to interval-start dates, and the output covers
+`[START_DATE 00:00, (END_DATE + 1 day) 00:00)`. A source record at that final
+boundary closes the last interval. Each output includes CF `time_bounds` and
+`runoff:cell_methods = "time: sum"`. See [DT-0278](../../../research/records/DT-0278.md)
+and [VR-0325](../../../research/records/validation_runs/VR-0325.md).
+
+The global two-day product was regenerated from the two required source
+valid times and has two 24-hour intervals labelled Jan 1 and Jan 2, 2000.
+Japan was regenerated from 11 source dates (Sep 1–11) into 10 files and 240
+hourly intervals; all output values matched source interval differences and
+ten complete daily cycles matched the 24-hour source accumulations. The local
+Rhine product was regenerated from 32 source dates (July 1–Aug 1) into 31
+files and 744 hourly intervals. Values matched source differences exactly;
+daily sums differed from the next-midnight source accumulation by at most
+1.15e-5 mm, consistent with Float32 arithmetic. All interval bounds,
+coordinates, masks and encoding checks passed. Focused automated tests passed
+(19 tests), and the current model reader completed short synthetic Daily and
+Hourly input checks.
+
+The local Rhine Step 11 map and Step 13 Input Matrix are absent from this
+checkout, so no model run used the real Rhine forcing. Step 14 and downstream
+results were not rerun; their retained output still reflects the earlier
+interval-end attribution. This report does not claim event-simulation
+validation.

@@ -15,7 +15,9 @@ implementation dependencies. The Rhine grid sizes and acquisition/completion
 records are case-specific. Supply the entire updated file, including the
 interpretation and handoff sections, to the agent; execute only when needed
 inputs and scientific decisions are established. Use the corrected cycle-aware converter documented in KG-0019; subdaily
-conversion requires the preceding source interval. Changing event settings does
+conversion requires source valid times beginning one timestep after the requested
+first interval start and ending at the requested exclusive output boundary.
+Changing event settings does
 not automatically adapt the Product Shell or validate model ingestion.
 
 The block is an execution directive within the full file, not a standalone
@@ -104,7 +106,10 @@ For Rhine 2021, preserve these researcher settings in
    coordinates and missing-value metadata from the actual files.
 2. Keep the source accumulated `ro` in metres distinct from converted
    `runoff` in millimetres per hourly record. Daily file grouping is not an
-   average. Use the corrected cycle-aware converter documented in KG-0019 and include the required predecessor source interval; do not change its conversion semantics.
+   average. Difference accumulations on their original ERA5-Land valid times;
+   only then shift the output labels to the corresponding interval starts.
+   Request the valid-time record at the final exclusive output boundary and
+   preserve CF `[start,end)` bounds; do not synthesize missing records.
 3. Add or update the dataset row in `runoff_dataset.csv`, using the same column
    schema as `inp/runoff_datasets.csv`. Distinguish observed data properties
    from Product Shell settings. This Tutorial registry is authoritative for
@@ -121,10 +126,12 @@ For Rhine 2021, preserve these researcher settings in
    Step 15 visualizes the retained simulation outputs. Do not configure or run
    the model here.
 
-Reuse complete local files. For a new subdaily period, include the preceding
-source interval required by the converter. The corrected converter and current
-Rhine output have source-level interval checks recorded in Step 12 metadata;
-this handoff does not authorize a model run or data publication.
+Reuse complete local files. For a new subdaily period, acquire source valid
+times from one timestep after the first requested interval start through the
+exclusive output end boundary. The converter calculates ERA5-Land increments
+before shifting labels and writes explicit interval bounds. Source arithmetic
+and interval alignment are recorded in Step 12 evidence; this handoff does not
+authorize a model run or data publication.
 ```
 
 ## Rhine 2021 settings and interpretation
@@ -136,8 +143,11 @@ period provides pre-event and post-event forcing context; it is a forcing-data s
 conditions or sufficient spin-up. Step 14 separately records the executed
 July 1–August 1-exclusive, 744-hour cold-start run.
 
-ERA5-Land's source runoff is accumulated depth (`ro`, metres); the shared
-converter outputs timestep runoff (`runoff`, millimetres per input timestep).
+ERA5-Land's source runoff is accumulated depth (`ro`, metres), timestamped at
+the interval end. The shared converter differences these source values at
+their original valid times, then shifts the output time coordinate to the
+interval start. It writes bounds for each half-open `[start,end)` period and
+outputs timestep runoff (`runoff`, millimetres per input timestep).
 `DOWNLOAD_UNIT`/`OUTPUT_UNIT` only group files. The generated information file
 reports `IFRQ_INP=1`, `DROFUNIT=3600000`, `CROFFREQ="DAY"`, `CVNTIME="time"`
 and `CVNROF="runoff"`; Step 14 must compare these to the final model settings.
@@ -146,9 +156,11 @@ map. The actual grid center coordinates are registered in `runoff_dataset.csv`.
 Step 13 must verify the map-specific Input Matrix; Step 12 does not claim that
 matrix is valid for this forcing.
 
-KG-0019 is resolved for the corrected converter and the two regenerated hourly
-products; see the current Step 12 metadata and VR-0307. No Step 14 rerun or
-downstream impact analysis was performed.
+KG-0019 records the historical valid-time-preserving convention; the current
+interval-start attribution for CaMa-Flood forcing was confirmed separately by
+the maintainer and is documented in the current Step 12 metadata and
+validation record. No Step 14 rerun or downstream impact analysis is implied
+by regenerating the forcing.
 
 ## Registry and downstream handoff
 

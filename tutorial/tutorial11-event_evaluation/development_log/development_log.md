@@ -1153,3 +1153,14 @@ metadata was changed.
 **Results:** Japan: 11 raw daily files support 10 output files/240 hourly labels and nine full cycles; maximum float32 arithmetic residual 9.54e-7 mm. Rhine: 32 raw files support 31 output files/744 labels and 30 full cycles; maximum residual 4.77e-7 mm. Both datasets show large corrections at 00 UTC; details and comparison counts are in DT-0259/VR-0307 and the dataset README. Small negative float32 residuals were preserved.
 
 **Limitations:** Original Japan raw source was unavailable, so a source-vintage contribution to its old/new differences cannot be isolated. No Input Matrix, CaMa-Flood simulation, downstream analysis, figure regeneration, or publication review was performed. Existing Step 14 and later products still use the old Rhine forcing.
+
+
+## 2026-12-10 — Correct ERA5-Land forcing interval attribution
+
+**Purpose:** Apply the maintainer-approved interval-start time convention for converted ERA5-Land forcing while preserving source-valid-time accumulation differencing.
+
+**Work:** Updated source planning to include the final next-day boundary, shifted converted labels by one input timestep, and added CF `time_bounds` plus `runoff:cell_methods = "time: sum"`. Regenerated the global two-day and Japan tracked samples and the ignored Tutorial 11 Rhine event forcing. Updated the workflow, product and Tutorial documentation, registries, Step 12 metadata, and KG-0019 history.
+
+**Validation:** Nineteen focused Python tests passed. Source-derived output checks passed for all three products; the Tutorial series has 744 hourly intervals and 31 daily files. Short synthetic Daily and Hourly forcing runs completed through the current NetCDF reader using the available Mekong map and Input Matrix. See DT-0278 and VR-0325.
+
+**Limitations:** The Rhine regional map and Input Matrix are absent from this checkout, so the regenerated Rhine forcing was not run through the model. Step 14 and downstream analyses were not rerun and still use the previous forcing attribution. No package or release validation was performed.

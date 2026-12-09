@@ -290,14 +290,17 @@ high-resolution directory. The regional map README describes this layout.
 ### Step 12 — ERA5-Land Hourly Runoff Preparation
 
 The Rhine hourly runoff for 2021-07-01 through 2021-07-31 was regenerated on
-2026-12-03 with the corrected cycle-aware ERA5-Land converter. Existing July
-raw files were reused unchanged and only the preceding 2021-06-30 source file
-was added. Source interval differences, complete-cycle totals, and output
-metadata were checked. The acquisition period remains distinct from the
+2026-12-10 using the maintainer-confirmed interval-start attribution. ERA5-Land
+source valid-time accumulations were differenced first; output labels were then
+shifted to interval starts and CF bounds were written. Source records through
+2021-08-01 00 UTC provide the final interval boundary. Source interval
+differences, complete-cycle totals, and output metadata were checked. The
+acquisition period remains distinct from the
 initial candidate analysis window (2021-07-10 through 2021-07-25) and the
 simulation/evaluation period. July 1 does not establish adequate spin-up. Step
-14 and downstream analyses were not rerun; retained outputs still reflect the
-earlier forcing. The regenerated data remain local and Git-ignored. See the
+14 and downstream analyses were not rerun after this regeneration; retained
+outputs still reflect the previous forcing attribution. The regenerated data
+remain local and Git-ignored. See the
 Step 12 metadata and reports for validation details.
 See [p12](p12-era5land_runoff_preparation.md), the
 [Tutorial runoff Registry](runoff_dataset.csv), the
@@ -326,8 +329,8 @@ end 2021-08-01 00:00. It uses daily ERA5-Land NetCDF input and hourly NetCDF
 outputs plus an end-of-run NetCDF Restart. The current run uses the standard
 `nextxy.nc` network. The earlier noedge output is no longer present in the
 reused `experiment/Rhine2021/` directory. The run has not been repeated with
-the runoff regenerated on 2026-12-03; retained outputs still reflect the
-previous forcing. This is an operational run rather than a spun-up, calibrated
+the runoff regenerated on 2026-12-10; retained outputs still reflect the
+previous forcing attribution. This is an operational run rather than a spun-up, calibrated
 or scientifically validated event reconstruction. See [p14](p14-simulation_setup-run.md),
 the [Survey Report](AI_survey_report/14_simulation_setup.md), the
 [Work Report](AI_work_report/14_simulation_setup.md), and
@@ -487,7 +490,7 @@ but preparation outputs must not be confused with evaluation results.
 | **5 — Water levels** | No water-level dataset or preparation workflow is recorded. | Reserved for future work. |
 | **6–10 — Reserved** | No activities are specified. | Future research stages. |
 | **11 — Regional map** | Local `map/Rhine_15min/` contains map, parameter, NetCDF/COG products and map-local workflow copies matching the requested domain; outputs were inspected, not regenerated for this Step. | Existing products are available to Steps 12–14; upstream hydrology and parameter scientific validation are not established by this inspection. |
-| **12 — Runoff preparation** | Rhine hourly runoff was regenerated on 2026-12-03 using the corrected converter; existing July source files were reused and the missing June 30 predecessor was added. | Source interval differences, complete-cycle totals, and output structure were validated. Step 14 has not been rerun with regenerated forcing; spin-up adequacy is not established by its dates. |
+| **12 — Runoff preparation** | Rhine hourly runoff was regenerated on 2026-12-10 using interval-start attribution; existing July source files were reused and the 2021-08-01 00 UTC closing boundary was added. | Source interval differences, 744 hourly time bounds, complete-cycle totals, and output structure were validated. Step 14 has not been rerun with this forcing; spin-up adequacy is not established by its dates. |
 | **13 — Runoff Input Matrix** | Historical records document Binary generation and use in the 2026-11-24 run. A retained NetCDF matrix/DIMINFO pair was structurally inspected against the 111 × 91 regional ERA5-Land grid during the 2026-11-28 interface update; no matrix was regenerated. | The current Step 14 script reads the explicit NetCDF handoff in `current_workflow_contract`. The historical model run and its Binary input record remain unchanged; operational input checks are not independent scientific validation. |
 | **14 — Simulation setup and execution** | `run_script/s14-run_simulation.sh` ran the 31-day hourly cold-start experiment; 744-record NetCDF outputs and the Restart at 2021-08-01 00:00 were inspected. | This historical run used hourly forcing produced before the cycle-aware correction. It records operational execution only; the run has not been repeated with corrected forcing, and cold-start sensitivity remains unresolved. |
 | **15 — Simulation output visualization** | Signed local peak discharge was calculated from the retained `outflw`/`pthflw` outputs; regional and AOI figures and the reusable plotting workflow are recorded. | Spatial output patterns were inspected; no simultaneous snapshot, spin-up assessment or skill evaluation is implied. |

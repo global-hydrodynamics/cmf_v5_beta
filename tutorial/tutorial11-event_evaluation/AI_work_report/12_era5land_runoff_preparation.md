@@ -95,3 +95,61 @@ The affected Rhine hourly forcing was regenerated after the cycle-aware converte
 Cellwise output values match the corresponding ERA5-Land accumulated-runoff interval differences converted from metres to millimetres. Thirty complete cycles were checked against their 24-hour accumulations. Coordinates, masks, timestamps, dimensions, units, float32 dtype, fill value and compression passed. Maximum arithmetic residual from float32 source values was 4.77e-7 mm. Compared with the previous products, 00 UTC changed at 291,865/291,958 valid cells (maximum 70.49 mm), and 01 UTC at 241 cells (maximum 5.9067 mm). Four tiny negative float32 increments (~−1.49e-5 mm) were retained without clipping.
 
 The Tutorial-local raw data, regenerated outputs and logs remain ignored by Git and are not redistributed. Step 14 and downstream results were not rerun; retained simulation products still use the earlier forcing. See [DT-0259](../../../research/records/DT-0259.md), [VR-0307](../../../research/records/validation_runs/VR-0307.md), and [Step 12 metadata](../metadata/12_era5land_runoff.json).
+
+## Temporal-attribution correction — 2026-12-10
+
+### Changes and execution
+
+Implemented the maintainer-approved interval-start convention. The converter
+still computes ERA5-Land accumulation differences at original source valid
+times, then assigns `t_valid - TSTEP` to the output coordinate. Product date
+settings select inclusive interval-start dates; the physical period ends at
+00 UTC on the following day. Download planning now includes that final source
+boundary, without requesting the preceding day for ordinary day-aligned
+periods. CF `time_bounds` and `runoff:cell_methods = "time: sum"` are written.
+Accumulation arithmetic, units, grid, grouping and model core were not changed.
+
+Regenerated the tracked products with:
+
+- `PYTHON_CMD="$PWD/.venv/bin/python" bash inp/download_ERA5-Land/sample-global_2day.sh --overwrite`
+- `PATH="$PWD/.venv/bin:$PATH" bash inp/download_ERA5-Land/sample-japan_hourly.sh --overwrite`
+- `PATH="$PWD/.venv/bin:$PATH" bash tutorial/tutorial11-event_evaluation/run_script/s12-prepare_runoff.sh --overwrite`
+
+The global sample used Jan 2 and Jan 3 00 UTC source records for Jan 1–2
+intervals. Japan used source dates Sep 1–11, generating 10 daily files / 240
+hourly intervals. Rhine reused 31 July originals and downloaded Aug 1 00 UTC
+as the closing boundary, generating 31 daily files / 744 hourly intervals.
+Rhine raw/converted event data remain ignored; the tracked Japan and global
+NetCDF products were replaced in place.
+
+### Validation and limits
+
+The focused suite passed: `PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -B -m
+unittest inp.download_ERA5-Land.tests.test_era5land_tools
+inp.download_ERA5-Land.tests.test_workflow` (19 tests). The 31-file Rhine
+output matched source differences exactly; all 744 bounds and structural
+metadata passed. Thirty complete daily cycles agreed with their next-midnight
+source accumulations within 1.15e-5 mm. Japan's 240 records matched source
+differences exactly and ten full cycles were checked. The global output's two
+records matched source 24-hour amounts. In each case output labels and bounds
+represent interval starts and ends; no clipping or interpolation was applied.
+
+The existing CF reader was exercised with temporary synthetic, distinguishable
+Daily and Hourly forcing on the available Mekong map/Input Matrix. Both short
+model runs completed, with record selection and time-varying runoff output in
+the expected order. This is a reader/model timing check, not an ERA5-Land
+hydrological validation. The Rhine map and regional Input Matrix are absent in
+this checkout, so the real Rhine field was not fed to the model. Step 14 and
+downstream analyses were not rerun and still refer to the prior forcing
+attribution. The temporary model fixtures were kept outside the repository.
+
+## Files updated in this follow-up
+
+- `inp/download_ERA5-Land/` converter, planner, workflow, documentation, and
+  focused tests.
+- The global and Japan product READMEs and tracked NetCDF samples.
+- Shared and Tutorial 11 runoff registries.
+- Tutorial 11 Step 12 Prompt, top-level README, Survey Report, Work Report,
+  metadata, and development log.
+- `research/records/DT-0278.md`, `research/records/validation_runs/VR-0325.md`,
+  KG-0019, and the research indexes.

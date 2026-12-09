@@ -1,8 +1,8 @@
 # ERA5-Land Japan hourly repository sample
 
-**Status: regenerated from ERA5-Land source accumulations on 2026-12-03 and
-validated for interval arithmetic and NetCDF structure. Model/Input Matrix
-integration has not been tested.**
+**Status: regenerated from ERA5-Land source accumulations on 2026-12-10 and
+validated for interval arithmetic, CF interval bounds, and file structure.
+CaMa-Flood/Input Matrix integration has not been tested.**
 
 This is a ten-day hourly ERA5-Land runoff sample and converter example. The
 corrected conversion uses ERA5-Land forecast-cycle timing: 00 UTC is differenced
@@ -20,7 +20,7 @@ accumulation from its zero baseline; later steps use their exact predecessor.
 | Output | Ten daily NetCDF-4 files, 24 hourly records each; 240 records total |
 | Variable | `runoff(time,lat,lon)`, float32, mm per hourly interval; fill value `1e20` |
 | Encoding | Deflate level 3 with shuffle |
-| Converted output size | 17,051,289 bytes (about 16.26 MiB) |
+| Converted output size | 17,106,554 bytes (about 16.31 MiB) |
 
 The observed coordinate centers are 120..150°E and 50..20°N; inferred cell
 edges are 119.95..150.05°E and 19.95..50.05°N. The matching model input
@@ -28,10 +28,12 @@ settings are `CROFFREQ="DAY"`, `IFRQ_INP=1`, `DROFUNIT=3600000`,
 `CVNROF="runoff"`, and `CVNTIME="time"`. These settings document the data
 contract; they do not establish a working Input Matrix or model ingestion.
 
-The ignored `original/` directory contains the eleven required source dates,
-2007-08-31 through 2007-09-10. The preceding date supplies the first requested
-00 UTC interval; supporting data are excluded from output. Raw files and logs
-are local ignored inputs, not Git-tracked products.
+The ignored `original/` directory contains source valid-time dates 2007-09-01
+through 2007-09-11. The first output interval starts at 2007-09-01 00 UTC and
+uses the source accumulation ending at 01 UTC. The last output interval ends
+at 2007-09-11 00 UTC. Output time bounds explicitly record each hourly
+`[start, end)` interval. Raw files and logs are local ignored inputs, not
+Git-tracked products.
 
 ## Regeneration
 
@@ -49,13 +51,14 @@ shared downloader and corrected converter documented in
 
 ## Validation and comparison
 
-All 240 converted records were compared cell-by-cell with the corresponding
-source accumulation differences. Nine complete forecast cycles (01 through
-23 UTC plus the following 00 UTC) sum to their source 24-hour accumulation.
-Coordinates, masks, shape, time labels, units, dtype, fill value and compression
-were checked. Maximum absolute interval difference from float32 source
-arithmetic was 9.54e-7 mm. Small negative residuals from float32 source
-precision were retained; no clipping or interpolation was applied.
+All 240 converted records were compared cell-by-cell with source accumulation
+differences at the corresponding interval-end valid times. Ten complete
+forecast cycles (01 through 23 UTC plus the following 00 UTC) sum to their
+source 24-hour accumulation. Coordinates, masks, shape, interval-start labels,
+hourly time bounds, units, dtype, fill value and compression were checked.
+The regenerated output matched the source-difference calculation exactly.
+Small negative residuals from float32 source precision were retained; no
+clipping or interpolation was applied.
 
 Compared with the pre-fix files, the 00 UTC record changed at 229,393 of
 229,950 valid cells across ten days, with a maximum absolute cell-depth change
@@ -63,7 +66,7 @@ of 174.53 mm. At 01 UTC, 199 valid cells changed, maximum 5.484 mm; remaining
 differences were sparse and generally small. Since the previous raw Japan
 source was unavailable, differences beyond the corrected interval arithmetic
 may also reflect a change in CDS source vintage and cannot be fully separated.
-The output is not yet verified through a CaMa-Flood Input Matrix or simulation.
+The output was not verified through a CaMa-Flood Input Matrix or simulation.
 
 ## Source and redistribution
 

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Earth Science Interoperability"
+  short_description: "Review scientific data and tool compatibility"
+  default_prompt: "Use $earth-science-interoperability to review this data interface and report verified findings and limits."
+policy:
+  allow_implicit_invocation: true

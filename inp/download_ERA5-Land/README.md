@@ -43,10 +43,14 @@ independent and need not match:
   inputs into yearly NetCDF (12 inputs for a complete year), retaining the
   timestep records without averaging.
 
-These examples explain storage and request organization. For subdaily data,
-the downloader also requests the day before the selected output period so the
-first output interval can be differenced from its preceding accumulation.
-Auxiliary records are used for conversion but excluded from output files.
+These examples explain storage and request organization. `START_DATE` and
+`END_DATE` are inclusive UTC dates of CaMa-Flood runoff interval starts. The
+output covers `[START_DATE 00:00, (END_DATE + 1 day) 00:00)`. Required source
+valid times begin at `START_DATE + TSTEP` and include the final boundary at
+`(END_DATE + 1 day) 00:00`. For `TSTEP=24`, the first source date is the day
+after `START_DATE`; for subdaily timesteps it is on `START_DATE`. The final
+source record closes the last interval and is not an extra output timestep.
+Missing boundary records fail conversion rather than being synthesized.
 
 ## Tools and output locations
 
@@ -88,8 +92,11 @@ are already tracked, and the renamed global product is eligible for tracking.
 Only the converted files and README belong in Git; originals, logs and generated
 information remain ignored. Review download-specific attribution/licence
 information before publication. The subdaily accumulation-cycle conversion is
-now corrected (KG-0019); existing sample values and GOSH/input-matrix
-integration have not been revalidated.
+corrected (KG-0019), and the maintained global, Japan, and Tutorial 11 samples
+have been regenerated or source-checked for their current interval-start
+attribution as recorded below. GOSH/Input Matrix integration remains product-
+specific; only the bounded synthetic model-input check recorded in DT-0278 has
+been run.
 
 ## Standard workflow and registry
 
@@ -182,11 +189,11 @@ independently callable; consult their `--help` options.
 
 Daily conversion requires the complete expected sequence of timestamps:
 for `TSTEP=1`, exactly 00–23 UTC, once each. Missing/duplicate records cause an
-error before writing; no missing hours are synthesized. For subdaily
-conversion, every output accumulation that needs a preceding value must have
-the exact preceding timestamp in the source data. s02 reads one prior day and
-fails clearly if a required predecessor is unavailable. After conversion,
-s02 lists the output destination and generated NetCDF files.
+error before writing; no missing hours are synthesized. Every requested
+interval must be represented by its source valid-time record; differencing
+records require the exact preceding source timestamp. The final next-midnight
+record is required. s02 fails clearly if a required source record is absent.
+After conversion, s02 lists the output destination and generated NetCDF files.
 
 ## Advanced usage
 
@@ -203,7 +210,8 @@ time attribution. This is not the standard sample configuration.
 ERA5-Land runoff is accumulated from the 00 UTC forecast-cycle start through
 forecast steps 1–24. A CDS record valid at 00 UTC is step 24 from the preceding
 calendar date; a record at 01 UTC is step 1 of the new cycle. For subdaily
-`TSTEP`, the converter uses the exact interval ending at each valid-time label:
+`TSTEP`, the converter computes amounts on the original source valid-time axis,
+where each selected valid time is the interval end:
 
 - At 00 UTC, subtract the accumulation at `00 - TSTEP` from the preceding
   cycle's step-24 accumulation.
@@ -217,14 +225,16 @@ Cycle resets are identified by valid time, not by looking for a decrease in
 the accumulation values. A required predecessor that is absent, or a duplicate
 timestamp, is an error; the converter does not substitute a full daily total,
 create a zero, or apply a reset fallback. Missing values propagate through the
-difference. No CaMa-Flood-specific time shift is applied. The one-day source
-extension covers the first output boundary; for a period starting on the first
-day of a month or year, the preceding month/year file is read as needed. The
-supporting records are not included in the requested output period.
+difference. Source accumulation arithmetic always uses the original ERA5-Land
+valid times. Only after differencing does the converter shift output labels
+earlier by `TSTEP`, so CaMa-Flood's timestamp labels the interval start. Each
+record has CF bounds `[start, start + TSTEP)`; the final source valid-time at
+the output period's exclusive end supplies the last interval and is excluded
+from output. No source data are shifted or rewritten.
 
-The output keeps the source valid-time labels and stores **millimetres per
-input timestep** (`mm`), by multiplying the accumulated-metre difference by
-1000. There is no rate conversion or resampling.
+The output stores **millimetres per input timestep** (`mm`), by multiplying
+the accumulated-metre difference by 1000. `runoff:cell_methods="time: sum"`
+describes the interval amount. There is no rate conversion or resampling.
 Longitude stays as downloaded; latitude defaults to N-to-S. The writer explicitly
 orders `runoff(time, lat, lon)`, preventing xarray differencing from moving time
 to the final file dimension for subdaily input. NetCDF-4 uses float32, fill
@@ -256,10 +266,25 @@ python3 -B -m unittest discover -s inp/download_ERA5-Land/tests -v
 
 Tests check requests/dry-run, small synthetic accumulated fields, reset/missing
 behavior, units, dimension order, lossless compression, paths, skip/overwrite
-and failed-job reporting. They never contact CDS. This reorganization performs
-no real download, full global conversion or model simulation.
+and failed-job reporting. They never contact CDS. The earlier workflow
+reorganization itself performed no real download, full global conversion, or
+model simulation; subsequent product regeneration and bounded timing checks
+are recorded separately below.
 
 
 ## Real-product regeneration follow-up (2026-12-03)
 
 DT-0259 applied the corrected converter to the tracked Japan hourly sample and the local Tutorial 11 Rhine hourly dataset. The Japan workflow acquired source dates 2007-08-31 through 2007-09-10; the Rhine workflow reused July source files and acquired only June 30. Source-level interval checks and complete-cycle totals passed. See the dataset READMEs, Tutorial 11 Step 12 metadata and VR-0307. This follow-up did not run CaMa-Flood or downstream analyses; it does not alter the documented behavior of synthetic/offline tests.
+
+## Interval-start attribution follow-up (2026-12-10)
+
+DT-0278 supersedes the previous converted-time-label convention: accumulation
+differences remain on ERA5-Land source valid times, then output labels shift to
+the corresponding interval starts. The planner includes the required final
+next-day valid-time record; the output has CF interval bounds. The global
+two-day sample, Japan hourly sample, and Tutorial 11 Rhine forcing were
+regenerated and source-checked. The existing CF reader also completed short
+synthetic Daily and Hourly checks on the available Mekong map/Input Matrix.
+This did not test the regenerated Rhine spatial field or rerun Step 14; see
+[DT-0278](../../research/records/DT-0278.md) and
+[VR-0325](../../research/records/validation_runs/VR-0325.md).
