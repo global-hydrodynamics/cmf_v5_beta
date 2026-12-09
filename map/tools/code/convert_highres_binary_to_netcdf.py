@@ -244,8 +244,12 @@ def write_coordinates(lib: ctypes.CDLL, ncid: int, area: dict[str, int | float |
     lat = array.array("d", (north - (index + 0.5) * resolution for index in range(ny)))
     put_text(lib, ncid, lon_var, "units", "degrees_east")
     put_text(lib, ncid, lon_var, "standard_name", "longitude")
+    put_text(lib, ncid, lon_var, "long_name", "longitude")
+    put_text(lib, ncid, lon_var, "axis", "X")
     put_text(lib, ncid, lat_var, "units", "degrees_north")
     put_text(lib, ncid, lat_var, "standard_name", "latitude")
+    put_text(lib, ncid, lat_var, "long_name", "latitude")
+    put_text(lib, ncid, lat_var, "axis", "Y")
     check(lib, lib.nc_put_var_double(ncid, lon_var, array_pointer(lon, ctypes.c_double)), "write longitude")
     check(lib, lib.nc_put_var_double(ncid, lat_var, array_pointer(lat, ctypes.c_double)), "write latitude")
 

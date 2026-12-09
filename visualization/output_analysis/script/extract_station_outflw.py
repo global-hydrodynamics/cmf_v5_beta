@@ -177,6 +177,8 @@ def write_products(output_dir: Path, stations: list[dict], dates: list[date],
         time.units = "days since 2000-01-01 00:00:00"
         time.calendar = "proleptic_gregorian"
         time.long_name = "daily interval represented by the model output"
+        time.standard_name = "time"
+        time.axis = "T"
 
         string_fields = ("station_name", "plot_label", "cell_assignment_method")
         for field in string_fields:
@@ -209,6 +211,12 @@ def write_products(output_dir: Path, stations: list[dict], dates: list[date],
             variable = output.createVariable(output_name, dtype, ("station",))
             variable[:] = [station[station_field] for station in stations]
             variable.units = units
+            if "longitude" in output_name:
+                variable.standard_name = "longitude"
+                variable.long_name = output_name.replace("_", " ")
+            elif "latitude" in output_name:
+                variable.standard_name = "latitude"
+                variable.long_name = output_name.replace("_", " ")
         output.variables["map_x"].index_origin = 1
         output.variables["map_y"].index_origin = 1
         output.variables["python_array_column"].index_origin = 0

@@ -123,6 +123,26 @@ def main() -> None:
         for name, attrs in ((lat_out, lat_attrs), (lon_out, lon_attrs)):
             for key, value in attrs.items():
                 name.setncattr(key, value)
+        for variable, standard, long_name, axis in (
+            (lat_out, "latitude", "latitude", "Y"),
+            (lon_out, "longitude", "longitude", "X"),
+        ):
+            if not getattr(variable, "units", ""):
+                variable.units = "degrees_north" if axis == "Y" else "degrees_east"
+            if not getattr(variable, "standard_name", ""):
+                variable.standard_name = standard
+            if not getattr(variable, "long_name", ""):
+                variable.long_name = long_name
+            if not getattr(variable, "axis", ""):
+                variable.axis = axis
+        for variable, standard, units, axis in (
+            (lat_out, "latitude", "degrees_north", "Y"),
+            (lon_out, "longitude", "degrees_east", "X"),
+        ):
+            variable.setncattr("units", variable.getncattr("units") if "units" in variable.ncattrs() else units)
+            variable.setncattr("standard_name", standard)
+            variable.setncattr("long_name", variable.getncattr("long_name") if "long_name" in variable.ncattrs() else standard)
+            variable.setncattr("axis", axis)
         flddph = output.createVariable("flddph", "f4", ("lat", "lon"), fill_value=FILL_VALUE, zlib=True, complevel=4)
         flddph[:, :] = np.ma.masked_where(output_values == FILL_VALUE, output_values)
         for key, value in variable_attrs.items():

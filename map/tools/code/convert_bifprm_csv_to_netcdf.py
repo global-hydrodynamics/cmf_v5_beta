@@ -169,6 +169,10 @@ def convert(csv_path: Path, output_path: Path) -> None:
                 )
                 variable.long_name = long_name
                 variable.units = units
+                if name.endswith("_lat"):
+                    variable.standard_name = "latitude"
+                elif name.endswith("_lon"):
+                    variable.standard_name = "longitude"
                 if description:
                     variable.description = description
                 if name == "depth":

@@ -14,6 +14,7 @@ directories.
 | `igetday` | calendar | Print Gregorian days in a requested month. | [`scripts/igetday.py`](scripts/igetday.py) |
 | `output_ctl` | data_format | Generate GrADS CTLs for configured Binary model outputs. | [`scripts/generate_output_ctl.py`](scripts/generate_output_ctl.py) |
 | `restart_ctl` | data_format | Generate GrADS CTLs for Binary Restart files. | [`scripts/generate_restart_ctl.py`](scripts/generate_restart_ctl.py) |
+| `netcdf_coordinate_attributes` | data_format | Inspect or add unambiguous CF coordinate metadata to selected NetCDF files. | [`update_netcdf_coordinate_attributes.py`](update_netcdf_coordinate_attributes.py) |
 | `downscale_flddph` | output_analysis | Downscale CaMa-Flood flood depth or annual flood duration to an existing higher-resolution map grid. | [`downscale_flddph/`](downscale_flddph/README.md) |
 | `cmf_shell_functions` | shell | Source common map-preprocessing Shell functions. | [`cmf_shell_functions.sh`](cmf_shell_functions.sh) |
 
@@ -42,6 +43,7 @@ For example:
 ./tools/scripts/igetday.py 2024 2
 ./tools/scripts/generate_output_ctl.py --help
 ./tools/scripts/generate_restart_ctl.py --help
+./.venv/bin/python tools/update_netcdf_coordinate_attributes.py --help
 ```
 
 For package workflows, read the package README and edit its documented user

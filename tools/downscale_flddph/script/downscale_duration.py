@@ -151,6 +151,10 @@ def main() -> None:
         lon_var = output.createVariable("lon", "f8", ("lon",))
         lat_var[:], lon_var[:] = lat_out, lon_out
         lat_var.units, lon_var.units = "degrees_north", "degrees_east"
+        lat_var.standard_name, lat_var.long_name, lat_var.axis = "latitude", "latitude", "Y"
+        lon_var.standard_name, lon_var.long_name, lon_var.axis = "longitude", "longitude", "X"
+        lat_var.standard_name, lat_var.long_name, lat_var.axis = "latitude", "latitude", "Y"
+        lon_var.standard_name, lon_var.long_name, lon_var.axis = "longitude", "longitude", "X"
         days = output.createVariable("flood_duration", "i2", ("lat", "lon"), fill_value=np.int16(-9999), zlib=True, complevel=4)
         days[:, :] = np.ma.masked_where(~valid, flood_duration)
         days.units = "days"

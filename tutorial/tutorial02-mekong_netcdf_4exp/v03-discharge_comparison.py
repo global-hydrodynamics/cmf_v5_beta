@@ -134,6 +134,10 @@ with Dataset(ANALYSIS_FILE, "w", format="NETCDF4") as analysis:
     )
     longitude_var.units = "degrees_east"
     latitude_var.units = "degrees_north"
+    longitude_var.standard_name = "longitude"
+    longitude_var.long_name = "station longitude"
+    latitude_var.standard_name = "latitude"
+    latitude_var.long_name = "station latitude"
     area_var.units = "km2"
     area_var.long_name = "upstream drainage area from the Mekong 15-minute map"
     method_var = analysis.createVariable("cell_assignment_method", str, ("station",))
@@ -152,6 +156,8 @@ with Dataset(ANALYSIS_FILE, "w", format="NETCDF4") as analysis:
     time_var.units = f"days since {START_DATE.isoformat()} 00:00:00"
     time_var.calendar = "proleptic_gregorian"
     time_var.long_name = "represented daily interval date"
+    time_var.standard_name = "time"
+    time_var.axis = "T"
     flow_var = analysis.createVariable(
         "outflw", "f4", ("experiment", "station", "time"), fill_value=-9999.0
     )

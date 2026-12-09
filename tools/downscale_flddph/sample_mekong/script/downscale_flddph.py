@@ -585,10 +585,10 @@ def write_output(path: Path, values: np.ndarray, extent: tuple[float, float, flo
         output.createDimension("lat", ny)
         output.createDimension("lon", nx)
         lat = output.createVariable("lat", "f8", ("lat",))
-        lat.standard_name, lat.long_name, lat.units = "latitude", "latitude", "degrees_north"
+        lat.standard_name, lat.long_name, lat.units, lat.axis = "latitude", "latitude", "degrees_north", "Y"
         lat[:] = latitude
         lon = output.createVariable("lon", "f8", ("lon",))
-        lon.standard_name, lon.long_name, lon.units = "longitude", "longitude", "degrees_east"
+        lon.standard_name, lon.long_name, lon.units, lon.axis = "longitude", "longitude", "degrees_east", "X"
         lon[:] = longitude
         flddph = output.createVariable("flddph", "f4", ("lat", "lon"), fill_value=FILL_VALUE, zlib=True, complevel=4)
         flddph.long_name = "downscaled floodplain water depth"

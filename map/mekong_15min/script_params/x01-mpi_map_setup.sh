@@ -9,7 +9,7 @@ PYTHON_CMD="python3"
 # ----------------------------------------------------------------------
 # User settings
 # ----------------------------------------------------------------------
-BASIN_MERGE_MODE="standard"  # Basin merging: standard (6%) or small_basins (3%).
+BASIN_MERGE_MODE="standard"  # Basin merging: standard (6percent) or small_basins (3percent).
 MPI_COUNTS="4 8 16"          # Generate mpireg-4.nc, mpireg-8.nc, mpireg-16.nc.
 # ----------------------------------------------------------------------
 # User settings end here. Program paths and processing steps follow.

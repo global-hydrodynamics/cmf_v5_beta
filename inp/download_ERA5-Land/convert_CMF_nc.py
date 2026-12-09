@@ -303,9 +303,21 @@ def build_output_dataset(ds_raw: xr.Dataset, args: argparse.Namespace, start: da
     out = runoff_mm.to_dataset()
     out = normalize_latitude(out, args.lat_order)
 
+    for name, role, units, axis in (
+        ("lon", "longitude", "degrees_east", "X"),
+        ("lat", "latitude", "degrees_north", "Y"),
+    ):
+        if name in out.coords:
+            out[name].attrs.setdefault("units", units)
+            out[name].attrs.setdefault("standard_name", role)
+            out[name].attrs.setdefault("long_name", role)
+            out[name].attrs.setdefault("axis", axis)
+
     if "time" in out.coords:
         out["time"].attrs.update({
-            "long_name": "time",
+            "standard_name": "time",
+            "long_name": out["time"].attrs.get("long_name", "time"),
+            "axis": "T",
             "description": "Timestamp of each runoff input timestep",
         })
 

@@ -104,7 +104,10 @@ def main():
                     d.createDimension(coord, len(ds[coord]))
                     c = d.createVariable(coord, "f8", (coord,))
                     c[:] = ds[coord][:]
-                    c.units = ds[coord].units
+                    source_coord = ds[coord]
+                    for attribute in ("units", "standard_name", "long_name", "axis"):
+                        if hasattr(source_coord, attribute):
+                            setattr(c, attribute, getattr(source_coord, attribute))
                 v = d.createVariable("flddph", "f4", ("lat", "lon"), fill_value=ds["flddph"]._FillValue)
                 v.units = "m"
                 v[:] = field

@@ -311,7 +311,10 @@ def save_netcdf(path, grid, data, units, attrs, counts=None, overwrite=True):
             ds.createDimension(name, len(values))
             v = ds.createVariable(name, values.dtype, (name,))
             v[:] = values
-            v.setncatts({'standard_name': standard, 'units': unit})
+            long_name = 'latitude' if standard == 'latitude' else 'longitude'
+            axis = 'Y' if standard == 'latitude' else 'X'
+            v.setncatts({'standard_name': standard, 'long_name': long_name,
+                         'units': unit, 'axis': axis})
         dims = (grid.lat_name, grid.lon_name)
         if data.ndim == 3:
             ds.createDimension('time', 365)
@@ -319,7 +322,8 @@ def save_netcdf(path, grid, data, units, attrs, counts=None, overwrite=True):
             t = ds.createVariable('time', 'f8', ('time',))
             t[:] = np.arange(365)+.5
             t.setncatts({'units': 'days since 2001-01-01 00:00:00', 'calendar': 'noleap', 'bounds': 'time_bounds',
-                        'long_name': 'representative calendar day of the daily climatology'})
+                        'long_name': 'representative calendar day of the daily climatology',
+                        'standard_name': 'time', 'axis': 'T'})
             ds.createVariable('time_bounds', 'f8', ('time', 'bounds'))[:] = np.column_stack((np.arange(365), np.arange(1,366)))
             dims = ('time', *dims)
         v = ds.createVariable('runoff', 'f4', dims, fill_value=MISSING, zlib=True, complevel=3, shuffle=True)

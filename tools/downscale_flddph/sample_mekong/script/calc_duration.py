@@ -141,6 +141,8 @@ def main() -> None:
         lat_out[:] = expected_lat
         lon_out[:] = expected_lon
         lat_out.units, lon_out.units = "degrees_north", "degrees_east"
+        lat_out.standard_name, lat_out.long_name, lat_out.axis = "latitude", "latitude", "Y"
+        lon_out.standard_name, lon_out.long_name, lon_out.axis = "longitude", "longitude", "X"
         threshold_out = output.createVariable("depth_threshold", "f4", ("threshold",))
         threshold_out[:] = thresholds
         threshold_out.units = "m"

@@ -118,9 +118,9 @@ def write_netcdf(path, first, last, lon, lat, var, missing, get_field):
         for name, data, units, axis in [('longitude', lon, 'degrees_east', 'X'), ('latitude', lat, 'degrees_north', 'Y')]:
             coord = out.createVariable(name, 'f4', (name,))
             coord[:] = data
-            coord.setncatts(dict(standard_name=name, units=units, axis=axis))
+            coord.setncatts(dict(standard_name=name, long_name=name, units=units, axis=axis))
         tv = out.createVariable('time', 'f8', ('time',))
-        tv.setncatts(dict(standard_name='time', units=f'days since {first.isoformat()} 00:00:00', calendar='proleptic_gregorian', bounds='time_bounds'))
+        tv.setncatts(dict(standard_name='time', long_name='time', axis='T', units=f'days since {first.isoformat()} 00:00:00', calendar='proleptic_gregorian', bounds='time_bounds'))
         tv[:] = np.arange(count) + 0.5
         bounds = out.createVariable('time_bounds', 'f8', ('time', 'bounds'))
         bounds[:] = np.column_stack((np.arange(count), np.arange(count) + 1))

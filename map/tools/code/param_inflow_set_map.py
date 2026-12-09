@@ -167,8 +167,8 @@ def write_overlay(path: Path, nextxy: np.ndarray, mask: np.ndarray, grid: Grid,
         },
     }
     coordinate_attributes = {
-        "lon": {"standard_name": "longitude", "units": "degrees_east", "axis": "X"},
-        "lat": {"standard_name": "latitude", "units": "degrees_north", "axis": "Y"},
+        "lon": {"standard_name": "longitude", "long_name": "longitude", "units": "degrees_east", "axis": "X"},
+        "lat": {"standard_name": "latitude", "long_name": "latitude", "units": "degrees_north", "axis": "Y"},
     }
     write_raster(
         path, values, "<i4", grid=grid,

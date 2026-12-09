@@ -279,8 +279,14 @@ def write_analysis(path: Path, lon: np.ndarray, lat: np.ndarray, time_numeric: n
         data.createDimension("lon", lon.size)
         data.createDimension("lat", lat.size)
         data.createDimension("bifurcation_path", path_ids.size)
-        data.createVariable("lon", "f8", ("lon",))[:] = lon
-        data.createVariable("lat", "f8", ("lat",))[:] = lat
+        lon_var = data.createVariable("lon", "f8", ("lon",))
+        lon_var[:] = lon
+        lon_var.setncatts({"units": "degrees_east", "standard_name": "longitude",
+                           "long_name": "longitude", "axis": "X"})
+        lat_var = data.createVariable("lat", "f8", ("lat",))
+        lat_var[:] = lat
+        lat_var.setncatts({"units": "degrees_north", "standard_name": "latitude",
+                           "long_name": "latitude", "axis": "Y"})
         data.createVariable("pth_id", "i4", ("bifurcation_path",))[:] = path_ids
         out_var = data.createVariable("outflw_peak_signed", "f4", ("lat", "lon"),
                                       fill_value=-9999.0, zlib=True, complevel=4)

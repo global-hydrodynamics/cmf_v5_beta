@@ -237,6 +237,8 @@ def write_netcdf_partitions(
             time_var.units = units
             time_var.calendar = "standard"
             time_var.bounds = "time_bounds"
+            time_var.standard_name = "time"
+            time_var.axis = "T"
             time_var.long_name = "beginning of represented inflow interval"
             bounds.units = units
 
@@ -262,6 +264,12 @@ def write_netcdf_partitions(
                 variable = output.createVariable(variable_name, "f8", ("point",), fill_value=-9999.0)
                 variable[:] = [point[key] if point[key] is not None else -9999.0 for point in points]
                 variable.units = units_name
+                if variable_name == "lat":
+                    variable.standard_name = "latitude"
+                    variable.long_name = "latitude"
+                elif variable_name == "lon":
+                    variable.standard_name = "longitude"
+                    variable.long_name = "longitude"
             inflow = output.createVariable(
                 "inflow", "f4", ("time", "point"), fill_value=-9999.0,
                 zlib=True, complevel=3, shuffle=True,

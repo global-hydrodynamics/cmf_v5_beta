@@ -6,6 +6,22 @@ Working-tree updates remain proposals until published. V4 maintenance is separat
 
 ## Current v5 work
 
+### NetCDF coordinate metadata standardization (DT-0275; branch-local proposal)
+
+Active v5 NetCDF coordinate writers now add CF `units`, `standard_name`,
+`long_name`, and axis metadata for unambiguous longitude, latitude, and time
+coordinates. A reusable read-only check / metadata-only update utility was
+added, and 109 repository-managed NetCDF files were inspected; 681 missing
+coordinate attributes were added without changing arrays, dimensions, types,
+compression settings, or existing attributes. Five existing analysis samples
+still lack explicit `calendar`; their original time basis was not inferred or
+modified. The Tutorial 11 third-party Qobs observation file was excluded. A
+clean NetCDF-enabled build, one-day Mekong output/NetCDF-Restart run, and
+focused metadata-preservation checks passed. GrADS could not open the local
+NetCDF files in this environment; details are in
+[VR-0322](../research/records/validation_runs/VR-0322.md). This working-tree
+record is a branch-local proposal pending the normal publication process.
+
 ### Legacy `etc/` component migrations recorded complete
 
 The maintainer moved three replaced v4 component trees into
