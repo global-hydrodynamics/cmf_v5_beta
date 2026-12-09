@@ -34,6 +34,14 @@ including its tracked `script_*` directories and legacy Binary files, remains
 part of the Git source package rather than an external Additional Data catalog
 row.
 
+The external Additional Data store separately retains a `map/mekong_15min/`
+backup. This backup is not registered in `package_data.csv`, so it is not
+selected for Developer Import or distribution from Additional Data. It remains
+independent of the Git-managed Mekong reference map: no synchronization or
+overwrite between the copies is implied. The external backup was included in
+the coordinate-metadata maintenance described below, without catalog
+registration.
+
 The local `map/glb_15min/` and `map/TE-Japan_01min/` directories are development
 copies; the external Additional Data store remains the package builder's
 authoritative input. This policy defines what the map dataset contains, but it
@@ -95,6 +103,40 @@ This registration does not change the data or validate its contents. The
 upstream source edition, processing provenance, redistribution conditions and
 required attribution are not yet confirmed here and must be recorded before
 package distribution. No new download URL is asserted by this registration.
+
+## Coordinate metadata maintenance in Package Additional Data
+
+On 2026-12-09, the existing NetCDF coordinate convention and
+`tools/update_netcdf_coordinate_attributes.py` were applied to the CaMa-Flood
+managed NetCDF files in four existing Additional Data directories. This was a
+metadata-only update; it did not register, add, replace, synchronize, or
+regenerate datasets. The separate Mekong backup was included even though it
+has no `package_data.csv` row.
+
+| Directory | NetCDF files inspected | Files updated | Attributes added |
+| --- | ---: | ---: | ---: |
+| `inp/ELSE_GPCC/` | 32 | 32 | 32 |
+| `map/glb_15min/` | 45 | 44 | 222 |
+| `map/TE-Japan_01min/` | 43 | 42 | 214 |
+| `map/mekong_15min/` backup | 53 | 51 | 402 |
+| **Total** | **173** | **169** | **870** |
+
+Four files already met the convention; no ambiguity, conflict, unreadable file,
+or internal symlink was found. Chunked comparisons of all 641 variables verified
+that data and coordinate arrays, dimensions and their order, variable names and
+order, types, fill/missing-value and packing attributes, chunking, compression,
+file format, global attributes, and all pre-existing variable attributes were
+preserved. The update manifest records the per-file additions, original
+coordinate metadata, and array checksums so that the additive metadata change
+can be reversed without restoring or replacing dataset files. The updated
+utility reported no remaining missing or unresolved coordinate attributes.
+
+GrADS 2.2.1 opened representative global 15-minute, Japan 1-minute,
+high-resolution 1-minute, and ELSE_GPCC annual runoff files. The maps exposed
+their expected longitude/latitude ranges; the runoff file exposed its time
+coordinate. This is a representative interoperability check, not a review of
+every dataset's scientific validity. See [VR-0323](../research/records/validation_runs/VR-0323.md)
+and its [file-level preservation manifest](../research/records/evidence/VR-0323-package-data-manifest.json).
 
 ## ELSE_GPCC source, conversion and redistribution
 

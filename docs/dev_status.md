@@ -22,6 +22,25 @@ NetCDF files in this environment; details are in
 [VR-0322](../research/records/validation_runs/VR-0322.md). This working-tree
 record is a branch-local proposal pending the normal publication process.
 
+### Package Additional Data coordinate metadata (DT-0276; branch-local proposal)
+
+The same metadata-only convention was applied to 173 CaMa-Flood-managed
+NetCDF files in the authoritative Additional Data store: 32 ELSE_GPCC runoff,
+45 global-map, 43 Japan-map, and 53 Mekong-backup files. A total of 870
+attributes were added to 169 files; four already complied. All 641 variable
+array hashes, dimensions/order, types, existing attributes, chunking,
+compression and file formats matched before/after. GrADS opened representative
+global, Japan, high-resolution and runoff files. The external Mekong backup
+remains unregistered in `package_data.csv` and was not synchronized with the
+Git-managed map. The Git-managed and external Package Data READMEs now
+distinguish that backup and document this update. No package selection,
+dataset values, or distribution package was changed or rebuilt. See
+[DT-0276](../research/records/DT-0276.md),
+[VR-0323](../research/records/validation_runs/VR-0323.md), and its
+[preservation manifest](../research/records/evidence/VR-0323-package-data-manifest.json).
+This remains a branch-local proposal; Additional Data provenance/licensing and
+release validation are separate work.
+
 ### Legacy `etc/` component migrations recorded complete
 
 The maintainer moved three replaced v4 component trees into
