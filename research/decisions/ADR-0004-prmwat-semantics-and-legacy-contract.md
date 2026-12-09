@@ -19,7 +19,7 @@ Preserve the legacy selection rule for valid unit-catchment assignments:
 
 Treat `rivwth > 0` as a river-centerline width class and `rivwth == -1` as water surface outside the centerline, per maintainer confirmation. Apply the `flddif` elevation filter so `prmwat` includes permanent water only where CaMa-Flood can reproduce inundation. Isolated hilltop lakes outside the modeled flood extent must not be counted as existing simulated floodwater, or their area would be incorrectly excluded from newly inundated area during post-processing. Sum selected high-resolution pixel areas in m2 by unit catchment, then cap each result by `ctmare`. Preserve `-9999` outside network cells and 0 for network cells with no selected pixels. When `grdare` is absent, preserve the legacy scaled `rgetarea` method.
 
-The maintainer described the intended elevation criterion as `flddif < 5 m`. Existing v4 and migrated v5 source use `flddif <= 5 m`, which includes values exactly equal to 5 m. This migration documents the mismatch and preserves the existing comparison; a change to strict `<` requires explicit confirmation because it changes outputs for exactly-5 m pixels. The functional reason for filtering high lakes is confirmed, while the numerical derivation of the 5 m cutoff remains unknown.
+At the time of the migration, the maintainer's conceptual wording was recorded as `flddif < 5 m`, while existing v4 and migrated v5 source used `flddif <= 5 m`, including values exactly equal to 5 m. The later maintainer follow-up (EV-1031) confirms the inclusive empirical criterion. The functional reason for filtering high lakes is confirmed, while the numerical derivation/calibration of the 5 m cutoff remains unknown.
 
 `prmwat.bin` is a post-processing reference area, not a high-resolution water mask or an input read by the current simulation core. Keep it optional/auxiliary in the registry. Do not alter the 5 m threshold, its exact-equality boundary, or the handling of `flddif=-9999` without a separate maintainer-approved scientific change.
 
@@ -34,3 +34,11 @@ The v5 program adds safety checks while retaining the valid-input algorithm, fil
 - Product and workflow documentation: `map/map_variables.csv`; `map/map_metadata_spec.md`; `map/tools/script_params/README.md`
 - Maintainer instruction: DR-0032 and clarification DR-0033; no stable conversation archive ID supplied
 - Validation: VR-0057; documentation follow-up VR-0058
+
+## Maintainer follow-up (EV-1031)
+
+The maintainer subsequently confirmed that the empirical `flddif <= 5 m` criterion is inclusive, including exactly 5 m. The implementation remains unchanged. The numerical derivation/calibration of 5 m is undocumented. The separate question of whether `flddif=-9999` should contribute remains open in KG-0010; this follow-up did not authorize a filter change. See the current [`map_metadata_spec.md`](../../variable_table/map_metadata_spec.md) and parameter workflow README.
+
+## Maintainer follow-up (EV-1032)
+
+The maintainer approved excluding the `flddif=-9999` missing-value sentinel from `prmwat` selection while retaining the inclusive `flddif <= 5 m` condition for valid values. This supersedes the migration-era preservation of sentinel inclusion described above. The Python implementation and current data/documentation contract now exclude the sentinel; no product regeneration was performed. See KG-0010 and the current parameter workflow READMEs.

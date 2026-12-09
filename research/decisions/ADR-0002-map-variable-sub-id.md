@@ -34,3 +34,7 @@ The registry uses `sub_id` as its second column, followed by `workflow_stage`. C
 ## Supersedes / superseded by
 
 None.
+
+## Maintainer follow-up (EV-1031)
+
+The later classification review formalized that `A` includes products readable through configurable NMAP paths even when not selected by standard defaults. In this reviewed case, `nxtdst_grid.nc`, `rivlen_grid.nc`, and `nextxy_noedge.nc` remain A; base-grid `grdare.nc` is B because the model reads `ctmare.nc` through `CGRAREA` and does not read `grdare.nc` as a runtime input. See the current [`map_metadata_spec.md`](../../variable_table/map_metadata_spec.md) and KG-0004.
