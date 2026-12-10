@@ -1,6 +1,6 @@
 # Tutorial Design — ext02: MPI Mekong
 
-**Status:** Phase 1 implementation and L1 operational validation, Phase 2 map preparation and Figure 01 visualization, and Phase 3a's four parallel-execution experiments are complete on `feature/package-builder`. The later output-comparison visualization and learner User Guide remain future work. The branch-local project status is a proposal pending publication to `origin/main`.
+**Status:** Phase 1 implementation and L1 operational validation, Phase 2 map preparation and Figure 01 visualization, and Phase 3a's four parallel-execution experiments including the one-year follow-up are complete on `feature/package-builder`. The later output-comparison visualization and learner User Guide remain future work. The branch-local project status is a proposal pending publication to `origin/main`.
 
 ## Purpose and audience
 
@@ -20,7 +20,7 @@ Learners should be able to:
 
 The Tutorial preserves the current v5 MPI implementation. It uses the standard `standard` basin-merge mode, the maintained basin aggregation and region assignment tools, rank-to-region ordering, the existing collective operations, and current model I/O. It introduces no inter-process river-exchange algorithm or per-process map/runoff I/O. MPI region maps and the process count must agree. Bifurcation pathways whose two endpoints are not both active in a process-local vector are omitted from that process's active pathway lists; the existing dropped-pathway diagnostic is used to expose this partition effect. This is not a dedicated MPI bifurcation parameter product.
 
-Forcing, map science, physical parameters, initial conditions, period, and output cadence follow Tutorial01. Tutorial01 covers 2000-01-01 00:00 through 2000-02-10 00:00 exclusive (40 days), uses the standard `nextxy.nc` network on the Mekong 15-minute map, monthly daily Binary runoff in mm day-1, a 3600-second base timestep with adaptive stepping, bifurcation routing, and daily NetCDF outputs plus an end-of-run NetCDF Restart. Its current script uses one OpenMP thread and the non-MPI executable; the tutorial's standard connectivity also matches ext02's MPI map preparation.
+The ext02 parallel comparison covers 2000-01-01 00:00 through 2001-01-01 00:00 exclusive (366 days, including leap day). It uses the Mekong 15-minute map and standard `nextxy.nc`, the `repo-mek_1deg` daily runoff series in annual NetCDF (`runoff2000.nc`, mm day-1), the matching 1-degree input matrix, a 3600-second base timestep with adaptive stepping, bifurcation routing, and daily `outflw` NetCDF output plus an end-of-run NetCDF Restart. The initial 40-day comparison used the short monthly Binary fixture. Its January-February 60 daily fields were checked to match the annual NetCDF data exactly; the annual NetCDF form is now used to supply the remaining 306 days without changing the daily values or input grid. Tutorial01 retains its separate 40-day Binary example.
 
 Run `s01-setup_fortran.sh` to configure the compiler and, for MPI experiments,
 the machine-local Launcher. A successful Launcher may be saved to the ignored
@@ -45,7 +45,9 @@ baseline. Distinct MPI partitions can exclude different bifurcation pathways,
 so bit-identical outputs are not required. Interpret differences alongside
 the region and pathway diagnostics. A single elapsed-time measurement is
 descriptive for the recorded machine and run order, not an HPC benchmark or a
-general claim about parallel efficiency.
+general claim about parallel efficiency. The 40-day results are retained in
+the original Phase 3a report; the current scripts and metadata describe the
+366-day follow-up. See the [one-year follow-up report](design/work_report_phase3a_followup.md).
 
 ## Development phases
 
@@ -54,7 +56,7 @@ general claim about parallel efficiency.
 | 0 | Survey current and legacy assets; specify a reviewable contract and plan | L0 | Complete; Phase 0 findings remain historical in `design/survey_report.md`. |
 | 1 | MPI setup, independent build, Tutorial-owned two-region map, and MPI2-OMP1 40-day run | L1 | Complete on macOS arm64; build, map preparation, run outputs, and Restart checked. |
 | 2 | Prepare and visualize 2- and 4-region maps; inspect dropped pathways | L1 | Complete on `feature/package-builder`; Figure 01 compares basin aggregation and both region maps with the existing per-count diagnostics. |
-| 3a | Run OMP1 baseline, OMP4, MPI2-OMP2, and MPI4-OMP1; record descriptive elapsed time | L1 | Complete on macOS arm64; one sequential run per configuration, output and Restart checked. |
+| 3a | Run OMP1 baseline, OMP4, MPI2-OMP2, and MPI4-OMP1; record descriptive elapsed time | L1 | Complete on macOS arm64; one sequential run per configuration over 366 days, output and Restart checked. Original 40-day timing/results remain historical. |
 | 3b | Visualize and interpret cross-configuration model-output differences | L1–L2 | Not started. |
 | 4 | Learner documentation and development-record consolidation | L1 | Not started; no User Guide is claimed. |
 

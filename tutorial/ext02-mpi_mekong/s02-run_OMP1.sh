@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run the ext02 40-day Mekong parallel-execution comparison: OMP1.
+# Run the ext02 366-day Mekong parallel-execution comparison: OMP1.
 # Prerequisites: configure CMF_V50_ROOT; use the prebuilt executable, map,
 # runoff/input matrix, and (for MPI) Tutorial-local region map and Launcher.
 # Run from any directory. The Namelist, logs, outputs, and end Restart are kept
@@ -22,34 +22,38 @@ MPI_NPROCS="disabled"     # MPI is disabled for this serial OpenMP baseline.
 OMP_NUM_THREADS=1          # OpenMP threads per process.
 REGION_MAP="not used"     # Region maps apply only to MPI experiments.
 
-# Common scientific experiment conditions (end time is exclusive: 40 days).
+# Common scientific experiment conditions (end time is exclusive: 366 days, leap year 2000).
 START_YEAR=2000
 START_MONTH=1
 START_DAY=1
 START_HOUR=0
-END_YEAR=2000
-END_MONTH=2
-END_DAY=10
+END_YEAR=2001
+END_MONTH=1
+END_DAY=1
 END_HOUR=0
 DT=3600                              # Base timestep [s]; adaptive stepping may shorten it.
 LADPSTP=".TRUE."                    # Adaptive timestep.
 LPTHOUT=".TRUE."                    # Route the configured bifurcation pathways.
 
+# Use the same 1-degree Mekong daily runoff series in its full-year NetCDF form.
+# The short Binary fixture contains only Jan-Feb; the annual NetCDF supplies all 366 days.
 # Keep the standard Mekong network and its paired 1-degree runoff input matrix.
 NEXTXY="$MAPDIR/nextxy.nc"
-ROFFTAG="repo-mek_1deg_bin"
+ROFFTAG="repo-mek_1deg"
 INPMAT_TAG="repo-mek_1deg"
-RUNOFF_DIR="$CMF_V50_ROOT/inp/$ROFFTAG/runoff"
+RUNOFF_DIR="$CMF_V50_ROOT/inp/$ROFFTAG"
 DIMINFO="$MAPDIR/diminfo_${INPMAT_TAG}.nml"
 INPMAT="$MAPDIR/inpmat_${INPMAT_TAG}.nc"
 IFRQ_INP=24                          # Daily forcing update interval [hours].
-LINPCDF=".FALSE."                   # Monthly Binary runoff files.
-CROFFREQ="MON"                      # Group daily runoff records by calendar month.
+LINPCDF=".TRUE."                    # Annual NetCDF runoff files.
+CROFFREQ="YEAR"                     # One file with daily records per calendar year.
 LINTERP=".TRUE."                    # Apply the map/runoff input matrix.
 LITRPCDF=".TRUE."                   # Read that matrix from NetCDF.
 DROFUNIT=86400000                    # Convert runoff from mm/day to m/s.
-CROFPRE="Roff____"
-CROFSUF=".one"
+CROFPRE="runoff"
+CROFSUF=".nc"
+CVNTIME="time"
+CVNROF="runoff"
 
 # Keep daily discharge output and an end-of-run NetCDF Restart for every run.
 CVARSOUT="outflw"
@@ -64,7 +68,7 @@ RUNDIR="$SCRIPT_DIR/out/omp1"
 EXEC_CMF="$CMF_V50_ROOT/src_main/MAIN_cmf"
 PROCESS_COUNT=3
 
-cmf_check_init "Run ext02 Mekong OMP1 (40 days)"
+cmf_check_init "Run ext02 Mekong OMP1 (full leap year)"
 
 cmf_check_step 1 "$PROCESS_COUNT" "Prepare isolated OMP1 run directory"
 mkdir -p "$RUNDIR"
@@ -123,15 +127,17 @@ LRESTCDF = ${LRESTCDF}        ! Write NetCDF Restart.
 IFRQ_RST = ${IFRQ_RST}        ! End-of-run only (0).
 /
 &NFORCE
-LINPCDF  = ${LINPCDF}         ! Read monthly Binary runoff.
-CROFFREQ = "${CROFFREQ}"    ! Daily records grouped by calendar month.
+LINPCDF  = ${LINPCDF}         ! Read annual NetCDF runoff.
+CROFFREQ = "${CROFFREQ}"    ! One NetCDF file per calendar year.
 LINTERP  = ${LINTERP}         ! Map runoff through the input matrix.
 LITRPCDF = ${LITRPCDF}        ! The input matrix is NetCDF.
 CINPMAT  = "${INPMAT}"       ! Matrix for this map/runoff-grid pair.
 DROFUNIT = ${DROFUNIT}        ! Convert runoff from mm/day to m/s.
 CROFDIR  = "${RUNOFF_DIR}"   ! Directory containing runoff files.
-CROFPRE  = "${CROFPRE}"      ! Prefix before YYYYMM.
-CROFSUF  = "${CROFSUF}"      ! Binary runoff filename suffix.
+CROFPRE  = "${CROFPRE}"      ! Annual runoff filename prefix.
+CROFSUF  = "${CROFSUF}"      ! NetCDF runoff filename suffix.
+CVNTIME  = "${CVNTIME}"     ! CF time coordinate.
+CVNROF   = "${CVNROF}"      ! Daily runoff variable.
 /
 &NOUTPUT
 CMF_BASE = "${CMF_V50_ROOT}" ! Repository root for output-variable metadata.

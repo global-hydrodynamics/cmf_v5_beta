@@ -100,6 +100,28 @@ experiment metadata (`metadata/03a_parallel_experiments.json`), and DT-0286 /
 VR-0332 record the setup, timings, checks, and limits. Figure 02 and learner
 User Guide work remain outside this phase.
 
+### Phase 3a follow-up — full leap-year experiments
+
+The four current GOSH scripts now run 2000-01-01 00:00 through the exclusive
+2001-01-01 00:00 boundary (366 daily updates). The short Binary fixture is only
+two months, so the follow-up reads the same `repo-mek_1deg` daily runoff series
+from its existing annual NetCDF file. The first 60 NetCDF daily fields were
+compared exactly with the Binary fixture; input grid, values, units
+(mm day-1), daily cadence, and paired input matrix are unchanged. The remaining
+306 daily fields come from the annual NetCDF product. No conversion or
+reprocessing of the source data was performed.
+
+The four runs completed sequentially once each, in OMP1, OMP4, MPI2-OMP2,
+MPI4-OMP1 order. Elapsed times were 26.777 s, 42.662 s, 29.028 s, and 9.044 s;
+speedups relative to OMP1 were 1.000×, 0.628×, 0.922×, and 2.961×. Each run
+produced 366 daily `outflw` records, finite values on the 80 × 120 grid, and
+`restart2001010100.nc`. These one-shot macOS timings remain descriptive for
+this problem size, hardware, and run order; they do not establish a general
+parallelization advantage. The original 40-day results are retained in
+DT-0286 / VR-0332 and in `historical_40_day_run` in the experiment metadata.
+See the [follow-up Work Report](work_report_phase3a_followup.md),
+DT-0287, and VR-0333.
+
 ## Out of Phase 1
 
 At the Phase 1 milestone, these activities were outside its authorization: do not implement multi-OS auto-detection, install MPI libraries, add a generic job-scheduler layer, test `small_basins`, build the 4-rank experiment matrix, assert scaling, create learner materials, or modify MPI algorithms. Subsequent approvals may authorize specific later-phase work; they do not imply blanket approval for these items.

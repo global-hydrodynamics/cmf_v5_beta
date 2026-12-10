@@ -6,7 +6,7 @@ Working-tree updates remain proposals until published. V4 maintenance is separat
 
 ## Current v5 work
 
-### ext02 MPI Mekong — Phase 3a complete (DT-0280–DT-0286; branch-local proposal)
+### ext02 MPI Mekong — Phase 3a one-year follow-up complete (DT-0280–DT-0287; branch-local proposal)
 
 On `feature/package-builder`, the MPI setup probe, isolated MPI build,
 two-region Tutorial map, dropped-bifurcation diagnostic, and 40-day MPI2-OMP1
@@ -28,20 +28,28 @@ Linux/WSL/HPC remains untested. Phase 3a then ran the OMP1 baseline followed
 by OMP4, MPI2-OMP2, and MPI4-OMP1 once each, sequentially, using the existing
 executables and configured Launcher. The measured times were 2.502, 4.323,
 3.460, and 1.235 seconds,
-respectively; these single-run macOS timings are descriptive, not a general
-parallel-efficiency claim. All four runs produced 40 daily `outflw` records
-and an end-of-run NetCDF Restart. Phase 3b output visualization, learner
-documentation, and Linux/WSL/HPC work remain future work. The branch-local
-status proposal is pending publication to `origin/main`. See
+respectively, for the historical 40-day runs. The Phase 3a follow-up
+extended all four comparisons to the leap year 2000 using the same daily
+`repo-mek_1deg` runoff series in annual NetCDF form; the Binary fixture's first
+60 days were compared exactly with the annual file. The new times were 26.777,
+42.662, 29.028, and 9.044 seconds, with 366 daily `outflw` records and an
+end-of-run NetCDF Restart for each run. These single-run macOS timings are
+descriptive for this case, not a general parallel-efficiency claim. Phase 3b
+output visualization, learner documentation, and Linux/WSL/HPC work remain
+future work. The branch-local status proposal is pending publication to
+`origin/main`. See
 [DT-0280](../research/records/DT-0280.md),
 [DT-0281](../research/records/DT-0281.md),
 [DT-0285](../research/records/DT-0285.md),
 [DT-0286](../research/records/DT-0286.md),
+[DT-0287](../research/records/DT-0287.md),
 [VR-0326](../research/records/validation_runs/VR-0326.md),
 [VR-0327](../research/records/validation_runs/VR-0327.md),
 [VR-0331](../research/records/validation_runs/VR-0331.md),
-[VR-0332](../research/records/validation_runs/VR-0332.md), and the
-[Phase 3a Work Report](../tutorial/ext02-mpi_mekong/design/work_report_phase3a.md).
+[VR-0332](../research/records/validation_runs/VR-0332.md),
+[VR-0333](../research/records/validation_runs/VR-0333.md), and the
+[Phase 3a Work Report](../tutorial/ext02-mpi_mekong/design/work_report_phase3a.md) and
+[one-year follow-up report](../tutorial/ext02-mpi_mekong/design/work_report_phase3a_followup.md).
 
 ### NetCDF coordinate metadata standardization (DT-0275; branch-local proposal)
 
