@@ -37,7 +37,9 @@ Static relative-link and image-path checks passed. The User Guide parsed to
 HTML with Pandoc, its figures were present in the rendered markup, metadata
 JSON parsed, the E02 registry row parsed with `manual_design_check=PASS` and
 `package_check=PARTIAL`, and `git diff --check` passed. Existing Phase 1–3b
-validation evidence is cited but not repeated.
+validation evidence is cited but not repeated. The Research Record validator
+reported 17 pre-existing unrelated issues, unchanged from its pre-task run;
+it reported no new issue for DT-0291, VR-0337, or the three new events.
 The supported runtime evidence remains one macOS arm64 workstation; Linux,
 WSL, HPC, repeated performance measurements, detailed cross-configuration
 hydrologic comparison, scientific accuracy, and distribution validation are
