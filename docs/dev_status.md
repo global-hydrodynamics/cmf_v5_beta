@@ -6,7 +6,7 @@ Working-tree updates remain proposals until published. V4 maintenance is separat
 
 ## Current v5 work
 
-### ext02 MPI Mekong — Phase 3b timing analysis complete (DT-0280–DT-0290; branch-local proposal)
+### ext02 MPI Mekong — User Guide complete (DT-0280–DT-0291; branch-local proposal)
 
 On `feature/package-builder`, the MPI setup probe, isolated MPI build,
 two-region Tutorial map, dropped-bifurcation diagnostic, and 40-day MPI2-OMP1
@@ -38,10 +38,17 @@ period was selected for Tutorial lightness. Final times were 3.512, 6.345,
 for each. Forty-day and one-year timings remain historical in prior reports
 and metadata. These single-run macOS timings are descriptive, not a general
 parallel-efficiency claim. Phase 3b added a reproducible CSV summary from the
-four structured logs and elapsed-time/speedup figures. The results remain
-single-run observations; output equivalence, performance causes, learner
-documentation, and Linux/WSL/HPC work remain future work. The branch-local status proposal is pending publication to
-`origin/main`. See
+four structured logs and elapsed-time/speedup figures. Phase 4 completed the
+English learner User Guide, its supporting Manual Design, two conceptual
+schematics, and copied reference outputs for Figures 01 and 06. The guide
+explains the setup and execution sequence and clearly limits the timing and
+scientific conclusions. Package assembly/distribution validation,
+cross-configuration hydrologic comparison, and Linux/WSL/HPC validation remain
+future work. The branch-local status proposal is pending publication to
+`origin/main`. See the [ext02 User Guide](../tutorial/ext02-mpi_mekong/README.md),
+[Manual Design](../tutorial/ext02-mpi_mekong/design/manual_design.md), and
+[authoring record](../tutorial/ext02-mpi_mekong/design/manual_authoring_record.md),
+as well as
 [DT-0280](../research/records/DT-0280.md),
 [DT-0281](../research/records/DT-0281.md),
 [DT-0285](../research/records/DT-0285.md),

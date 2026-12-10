@@ -165,6 +165,20 @@ output comparison remains a distinct future activity.
 
 At the Phase 1 milestone, these activities were outside its authorization: do not implement multi-OS auto-detection, install MPI libraries, add a generic job-scheduler layer, test `small_basins`, build the 4-rank experiment matrix, assert scaling, create learner materials, or modify MPI algorithms. Subsequent approvals may authorize specific later-phase work; they do not imply blanket approval for these items.
 
+## Phase 4 — Learner User Guide
+
+The English [User Guide](../README.md) and its supporting
+[Manual Design](manual_design.md) are complete. The guide is written for
+users familiar with Tutorial01, explains the current map/build/run/timing
+workflow, uses the supplied conceptual SVGs and reviewed Figure 01/06
+reference outputs, and distinguishes operational evidence from scientific
+and performance conclusions. Its technical details were checked against the
+current setup script, map tools, experiment scripts, metadata, and Phase 1–3b
+reports. A local authoring record documents those sources and the static
+checks. No simulation, build, package assembly, Linux/WSL/HPC validation, or
+new scientific analysis was performed for Phase 4; package/distribution
+validation remains separate.
+
 
 ## Phase 1 completion evidence
 

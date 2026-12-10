@@ -76,7 +76,7 @@ and `large` differ by data and computational scale, not by feature difficulty.
 | Prefix and directory pattern | Series | Design purpose | Current example or status |
 | --- | --- | --- | --- |
 | `tutorialNN-short_description` | Basic Tutorials | Introduce basic operations, experiment setup, and scientific analysis using lightweight standard samples. | [Tutorial01](tutorial01-get_started/tutorial_design.md), [Tutorial02](tutorial02-mekong_netcdf_4exp/tutorial_design.md) |
-| `extNN-short_description` | Extension Tutorials | Teach an individual optional/extension feature with a lightweight Mekong sample suitable for a typical laptop. | [ext01 — Upstream Inflow Scheme](ext01_inflow_scheme/README.md); [ext02 — MPI Mekong](ext02-mpi_mekong/tutorial_design.md) |
+| `extNN-short_description` | Extension Tutorials | Teach an individual optional/extension feature with a lightweight Mekong sample suitable for a typical laptop. | [ext01 — Upstream Inflow Scheme](ext01_inflow_scheme/README.md); [ext02 — MPI Mekong](ext02-mpi_mekong/README.md) |
 | `workflowNN-short_description` | Research Workflows | Show a reusable, end-to-end scientific workflow for a research question, combining external data, map preparation, simulation, evaluation, and visualization as needed. | [workflow01 — Event-based Flood Evaluation](workflow01-event_based/README.md) |
 | `largeNN-short_description` | Large-scale Tutorials | Use Package Additional Data for regional/global, long-duration, high-resolution, or large parallel experiments on workstations or HPC systems. | `large01-mpi_global` is planned; implementation has not started. |
 

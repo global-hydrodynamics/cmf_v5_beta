@@ -1,6 +1,6 @@
 # Tutorial Design — ext02: MPI Mekong
 
-**Status:** Phase 1 implementation and L1 operational validation, Phase 2 map preparation and Figure 01 visualization, Phase 3a's four parallel-execution experiments, and Phase 3b computation-time analysis and visualization are complete on `feature/package-builder`. Cross-configuration hydrologic output comparison and a learner User Guide remain future work. The branch-local project status is a proposal pending publication to `origin/main`.
+**Status:** Phases 1, 2, 3a, and 3b are complete on `feature/package-builder`. Phase 4's English learner User Guide and Manual Design are complete. The user-facing README explains the current setup, basin-based maps, four 60-day experiments, timing workflow, and interpretation limits. Cross-configuration hydrologic output comparison and package/distribution validation remain separate future work. The branch-local project status is a proposal pending publication to `origin/main`.
 
 ## Purpose and audience
 
@@ -67,7 +67,7 @@ See the [Phase 3b Work Report](design/work_report_phase3b.md).
 | 3a | Run OMP1 baseline, OMP4, MPI2-OMP2, and MPI4-OMP1; record descriptive elapsed time | L1 | Complete on macOS arm64; one sequential run per configuration over 60 days, output and Restart checked. The earlier 40-day and one-year results remain historical. |
 | 3b | Summarize run logs and visualize elapsed time and OMP1-relative speedup | L1 | Complete on macOS arm64 using the existing 60-day runs; one CSV and two panels plus a combined Figure. Measurements are single-run timing evidence only. |
 | 3c | Compare and interpret cross-configuration model-output differences | L1–L2 | Not started; MPI partitions can omit different bifurcation pathways. |
-| 4 | Learner documentation and development-record consolidation | L1 | Not started; no User Guide is claimed. |
+| 4 | Learner User Guide and development-record consolidation | L1 | Complete; `README.md`, `design/manual_design.md`, reference schematics/figures, and authoring record are present. Package/distribution validation is not claimed. |
 
 Phase 1's acceptance evidence and limits are summarized in the [implementation plan](design/implementation_plan.md) and [Work Report](design/work_report_phase1.md). The Phase 1 vertical-slice MPI2-OMP1 run is functional evidence; it does not validate hydrologic accuracy, speedup, partition quality, or portability beyond the tested platform.
 
