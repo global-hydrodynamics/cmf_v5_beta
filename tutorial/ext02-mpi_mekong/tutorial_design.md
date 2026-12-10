@@ -48,7 +48,7 @@ All three use the same scientific inputs and run period, separate project output
 | --- | --- | --- | --- |
 | 0 | Survey current and legacy assets; specify a reviewable contract and plan | L0 | Complete; Phase 0 findings remain historical in `design/survey_report.md`. |
 | 1 | MPI setup, independent build, Tutorial-owned two-region map, and MPI2-OMP1 40-day run | L1 | Complete on macOS arm64; build, map preparation, run outputs, and Restart checked. |
-| 2 | Prepare and visualize 2- and 4-region maps; inspect dropped pathways | L1 | Not started. |
+| 2 | Prepare and visualize 2- and 4-region maps; inspect dropped pathways | L1 | Map preparation and per-count dropped-path diagnostics are complete on `feature/package-builder`; comparative visualization remains. |
 | 3 | Run OMP4, MPI2-OMP2, and MPI4-OMP1; compare outputs and descriptive runtime | L2 | Not started. |
 | 4 | Learner documentation and development-record consolidation | L1 | Not started; no User Guide is claimed. |
 
@@ -61,6 +61,21 @@ needed by this initial MPI/OpenMP runtime example.
 
 ## Tutorial-owned files and reuse
 
-Tutorial-generated maps, run configurations, logs, outputs, Restart files, analysis tables, and figures should be owned by `tutorial/ext02-mpi_mekong/`. Reuse the shared Mekong base map, runoff, and Tutorial01 settings read-only. MPI map preparation must not overwrite shared map products. `s01-mpi_map_setup.sh` copies only `params.nml`, `basin.nc`, `bifprm.csv`, and `nextxy.nc` into the ignored Tutorial-local `map_work/` and invokes the maintained Python generators there for two regions. `s02-run_MPI2_OMP1.sh` uses that generated map and the full `nextxy.nc` network, with outputs under ignored `out/mpi2-omp1/`. Its machine-specific launcher comes from `config/Launcher`, while MPI rank/thread counts remain in the experiment script.
+Tutorial-generated maps, run configurations, logs, outputs, Restart files,
+analysis tables, and figures should be owned by `tutorial/ext02-mpi_mekong/`.
+Reuse the shared Mekong base map, runoff, and Tutorial01 settings read-only.
+MPI map preparation must not overwrite shared map products.
+`s01-mpi_map_setup.sh` copies only `params.nml`, `basin.nc`, `bifprm.csv`,
+and the standard `nextxy.nc` into the ignored Tutorial-local `map_work/`. It
+aggregates basins once in `standard` mode, then creates `mpireg-2.nc` and
+`mpireg-4.nc` from that common aggregation. The matching
+`dropped_bifurcation_paths-2.csv` and `dropped_bifurcation_paths-4.csv`
+reports expose partition-specific pathway exclusions. The temporary
+aggregated-basin and display-color products are removed after generation.
+Each MPI run must use a rank count matching its selected region map.
+`s02-run_MPI2_OMP1.sh` uses the 2-region map and full `nextxy.nc` network, with
+outputs under ignored `out/mpi2-omp1/`. Its machine-specific launcher comes
+from `config/Launcher`, while MPI rank/thread counts remain in the experiment
+script.
 
 Future learner materials should describe the current MPI feature and its limits. They should not present the 2024 HPC note's old filenames, Binary-only workflow, or compiler instructions as current v5 procedure.
