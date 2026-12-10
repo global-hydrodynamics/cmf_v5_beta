@@ -21,21 +21,34 @@ single-run elapsed-time comparisons without overclaiming performance.
    `concept01-parallel_configuration.svg`.
 2. Check compiler/library readiness using `s01-setup_fortran.sh`, build the
    ordinary and MPI executables with separate configurations, and explain
-   local Launcher requirements. Use the actual Phase 1 setup evidence; do not
-   invent terminal transcripts or claim Linux/HPC validation.
-3. Explain the two-stage basin aggregation and approximate least-loaded
-   region assignment using `concept02-basin_decomposition.svg`.
+   local Launcher requirements. Use the saved Phase 1 validation record; do
+   not invent terminal transcripts or claim Linux/HPC validation. Explain
+   what users should verify before running the MPI experiments, including the
+   MPI Fortran wrapper, launcher, Hybrid smoke-test status, and build/launcher
+   configuration files. If no raw setup transcript is preserved, label the
+   saved evidence as a record summary rather than a console excerpt.
+3. Explain why basin-based decomposition is used, why basin aggregation
+   precedes region assignment, and how process-local pathway handling can
+   drop bifurcation paths. Preserve the distinction between MPI collective
+   communication and inter-region river-flow exchange. Use
+   `concept02-basin_decomposition.svg` without implying it depicts the
+   aggregation algorithm itself.
 4. Run the Tutorial-owned `s01-mpi_map_setup.sh` and `f01-mpi_region_map.sh`.
    Use the retained reference `f01-mpi_region_map.png` and report map counts
-   and dropped-path diagnostics, with their scientific limits.
+   and dropped-path diagnostics, with their scientific limits. Explain the
+   diagnostic rule in the decomposition section to avoid duplication here.
 5. Run the four independent GOSH scripts sequentially for the matched
    60-day comparison. Explain period, annual daily NetCDF runoff, map, output,
    Restart, rank-to-region matching, and isolated outputs.
 6. Run s06 then f06, read the generated CSV, and use the reference
    `f06-computation_time.png`. Explain the measured interval and the
    machine-specific, one-run nature of the result.
-7. Close with bounded interpretation, scientific limitations, and the
-   distinct future role of `large01-mpi_global`.
+7. Include the actual `MPI_NPROCS`, `OMP_NUM_THREADS`, and `REGION_MAP`
+   assignments from `s04-run_MPI2_OMP2.sh`, and explain that the map's region
+   count must match the MPI rank count. Explain the small-domain performance
+   observations as hypotheses, not profiled causes. Close with bounded
+   interpretation, scientific limitations, and the distinct future role of
+   `large01-mpi_global`.
 
 ## Figures and package distinction
 

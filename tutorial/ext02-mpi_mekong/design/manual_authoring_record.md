@@ -44,3 +44,23 @@ The supported runtime evidence remains one macOS arm64 workstation; Linux,
 WSL, HPC, repeated performance measurements, detailed cross-configuration
 hydrologic comparison, scientific accuracy, and distribution validation are
 not claimed.
+
+## Phase 4 follow-up refinement
+
+The learner guide was refined against the maintained MPI implementation,
+`s04-run_MPI2_OMP2.sh`, the map-preparation tools,
+[VR-0327](../../../research/records/validation_runs/VR-0327.md), and the
+existing Phase 2b/3b records. It now distinguishes basin aggregation from
+MPI region assignment, explains why basin-based decomposition is used,
+documents the process-local pathway rule and its limits, and gives the actual
+rank/thread/map settings. The performance interpretation discusses small-
+domain OpenMP overheads and local MPI work only as hypotheses because no
+profiling was done.
+
+VR-0327 and the Phase 1 work report preserve setup outcomes, including the
+2-rank × 2-thread smoke test and toolchain/configuration status, but the raw
+setup console transcript was not retained. The guide therefore cites the
+saved validation-record summary and does not present reconstructed text as a
+terminal transcript. No setup, simulation, build, map generation, timing
+measurement, or Figure regeneration was performed for this documentation
+follow-up.

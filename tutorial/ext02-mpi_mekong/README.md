@@ -38,7 +38,15 @@ export CMF_V50_ROOT="${cmf_root}"
 bash s01-setup_fortran.sh
 ```
 
-`s01-setup_fortran.sh` checks compiler and library support, attempts a 2-rank × 2-thread MPI/OpenMP smoke test when the required components and four CPUs are available, and then offers local build and launcher configurations. Review each prompt. `config/Mkinclude` and `config/Mkinclude_mpi` are separate machine-specific build configurations; generating a candidate does not activate it. `config/Launcher` is also local and machine-specific. Save a launcher only after its smoke test passes. The MPI experiment scripts call the shared `cmf_launch` helper, which reads this file.
+`s01-setup_fortran.sh` checks the compiler and libraries and, when the required components and four CPUs are available, attempts a 2-rank × 2-thread MPI/OpenMP smoke test. It checks actual OpenMP team size, MPI collectives, and NetCDF-Fortran read/write. Review each prompt. `config/Mkinclude` and `config/Mkinclude_mpi` are separate machine-specific build configurations; generating a candidate does not activate it. `config/Launcher` is also local and machine-specific. Save a launcher only after its smoke test passes. The MPI experiment scripts call the shared `cmf_launch` helper, which reads this file.
+
+The saved [Phase 1 validation record](../../research/records/validation_runs/VR-0327.md) reports the following setup result on the reference macOS arm64 workstation:
+
+> The combined 2-rank × 2-thread smoke program passed. The interactive resource summary reported 8 physical/logical CPUs, 8 available CPUs, 16.0 GiB RAM and 208.3 GiB free repository disk space.
+
+The same record identifies GNU Fortran 16.2.0, Open MPI's GNU-backed MPI Fortran wrapper and `mpiexec`, GNU Make 3.81, NetCDF-Fortran 4.6.4, and NetCDF-C 4.10.1. It records OpenMP, MPI collectives, real 2 × 2 threading, and NetCDF-Fortran read/write as passing. Existing `config/Mkinclude` and `config/Mkinclude_mpi` were preserved rather than regenerated; `config/Launcher` was saved after confirmation and uses `mpiexec -n`. The original setup console transcript was not retained, so this is the saved validation record's summary, not a recreated terminal transcript.
+
+Proceed to the MPI experiments only after the setup reports a usable MPI Fortran toolchain, a compatible launcher, a passing Hybrid smoke test, and a ready MPI build configuration. Keep the ordinary `Mkinclude` and MPI `Mkinclude_mpi` roles distinct, and confirm the saved Launcher is appropriate for the machine or allocated job. Linux, WSL, and HPC configurations remain unvalidated here.
 
 The map and figure scripts also need Python packages (including NumPy, netCDF4, and Matplotlib). The repository `.venv` is recommended; from the repository root, run `./s02-python_setup.sh`, then `./s03-activate_cmf_pyenv.sh`. Review their prompts before accepting local changes; see the [Python environment guide](../../docs/python_environment.md) for the setup and activation details. In the new terminal, return to the repository root, re-establish the session variables, and activate with `cmfpy`:
 
@@ -61,8 +69,6 @@ make -C src_main/mpi clean all
 
 The ordinary build creates `src_main/MAIN_cmf`; the MPI build creates `src_main/mpi/MAIN_cmf_mpi`. The MPI build uses `config/Mkinclude_mpi` and does not replace the ordinary configuration. If setup cannot verify MPI/OpenMP, the ordinary build remains available, but the MPI experiments in this Tutorial cannot be run until the local MPI toolchain and launcher are configured.
 
-On the macOS arm64 workstation used for the recorded validation, the setup smoke test passed with two MPI ranks, two OpenMP threads per rank, MPI collectives, and a NetCDF-Fortran read/write check. Linux, WSL, and HPC launcher configurations have not been validated for this Tutorial. HPC users should use the compiler, NetCDF, MPI modules, and launcher options supported by their site and run only inside an allocated job.
-
 ### Learning Check
 
 - Why are `Mkinclude` and `Mkinclude_mpi` separate?
@@ -71,17 +77,29 @@ On the macOS arm64 workstation used for the recorded validation, the setup smoke
 
 ## 3. How basin decomposition is prepared
 
-The current MPI implementation assigns whole aggregated basins to MPI regions. Aggregation first joins connected basins along channel bifurcation paths and then considers the remaining overland pathways. The `standard` mode uses a 6% combined-basin threshold, with a 0.1% small-basin exception; it is not a strict upper bound on every resulting basin. The `small_basins` mode uses a 3% threshold with the same exception.
+### Why basin-based MPI decomposition?
 
-The region tool visits positive aggregated basin IDs in ascending order and assigns each basin to the currently least-loaded region. This approximately balances the **number of river cells** in the map; it does not measure computation time or guarantee balanced runtime load.
+River hydrodynamics transfers water between upstream and downstream grid cells. A conventional spatial split can put connected cells on different processes and require river-flow exchange across partition boundaries. The current CaMa-Flood MPI implementation does not implement that inter-region river-flow exchange, so its decomposition keeps main-channel connectivity within each MPI region. Most hydrodynamic calculations can then be carried out within the process assigned that basin network. An MPI region may contain several basins that are not geographically contiguous. This does not mean MPI communication is absent: the model still uses MPI collective operations, for example to combine distributed results.
+
+### Why aggregate basins before assigning regions?
+
+Basins that are separate in the main-channel network can still exchange water through bifurcation pathways. Aggregation therefore joins connected basins before region assignment, to retain as many of these hydrological connections as possible. River-channel bifurcations are handled first, followed by remaining floodplain pathways. Basin-size constraints leave flexibility to balance the number of river cells among regions; avoiding dropped pathways and balancing computational work are competing considerations.
+
+The `standard` mode uses a 6% combined-basin threshold, with a 0.1% small-basin exception; this is not a strict upper bound on every resulting basin. The `small_basins` mode uses a 3% threshold with the same exception. The region tool visits positive aggregated basin IDs in ascending order and assigns each basin to the currently least-loaded region. This approximately balances the **number of river cells** in the map; it does not measure computation time or guarantee balanced runtime load.
+
+### How can bifurcation pathways be dropped?
+
+Even after aggregation, some pathways cannot be retained within one MPI process. The model activates a pathway only when both endpoints are present in the same process-local computation vector. Downstream vector extension can include an endpoint whose assigned region ID differs from the other endpoint, so comparing region IDs alone does not determine whether a path is active. A dropped pathway results from the aggregation and region assignment together; the current implementation does not rank omissions by pathway elevation or hydrological importance.
 
 ![Conceptual basin aggregation and MPI region assignment](sample_figure/concept02-basin_decomposition.svg)
 
-*Concept Figure 02. Basin aggregation precedes region assignment. Main-channel connectivity is retained within the partitions; some inter-region bifurcation pathways can be dropped. This schematic is explanatory, not a data-derived map.*
+*Concept Figure 02. Schematic illustration of basin-based MPI decomposition. Main-channel connectivity is preserved within each MPI region, while some bifurcation pathways between regions may be omitted. This schematic is explanatory, not a data-derived map.*
 
 ### Learning Check
 
-- Which basins are eligible to be assigned to different MPI regions?
+- Why does basin-based decomposition avoid the need for inter-region
+  river-flow exchange, and what MPI communication is still used?
+- Why aggregate connected basins before assigning regions?
 - Why is an approximate cell-count balance not a guarantee of equal execution time?
 
 ## 4. Prepare and inspect the MPI maps
@@ -98,7 +116,7 @@ bash tutorial/ext02-mpi_mekong/f01-mpi_region_map.sh
 
 The map Figure compares original basins, aggregated basins, and both MPI region maps at a common geographic extent. For the existing Mekong sample it reports 414 original basins and 372 aggregated basins. The two-region assignment contains 3,283 river cells in each region. The four-region assignment contains 1,641–1,642 cells per region, out of 6,566 assigned river cells.
 
-The dropped-path diagnostics report 21 of 425 bifurcation paths for `mpireg-2.nc` and 30 of 425 for `mpireg-4.nc`. A path is classified using the maintained diagnostic's process-local vector membership and downstream extension rules. A difference between two region IDs alone is not enough to classify a pathway as dropped. These path counts are **not** fractions of water volume, flood impact, or discharge error.
+The dropped-path diagnostics report 21 of 425 bifurcation paths for `mpireg-2.nc` and 30 of 425 for `mpireg-4.nc`. The classification follows the model's process-local vector rule described in Section 3. These path counts are **not** fractions of water volume, flood impact, or discharge error.
 
 ![Reference Figure 01 — basin aggregation and MPI region maps](sample_figure/f01-mpi_region_map.png)
 
@@ -106,9 +124,8 @@ The dropped-path diagnostics report 21 of 425 bifurcation paths for `mpireg-2.nc
 
 ### Learning Check
 
-- Why does aggregation happen before region assignment?
-- Does the 6% threshold guarantee every final basin is at most 6% of the domain? Why not?
-- What do the 21 and 30 dropped-path counts tell you, and what do they not measure?
+- What do the dropped-path diagnostic counts describe, and what do they not measure?
+- What does the cell-count balance show, and why is it not a runtime measurement?
 
 ## 5. The matched experiment conditions
 
@@ -133,6 +150,16 @@ The annual runoff file covers calendar year 2000, including the leap day; this e
 - Why do the 60 output time labels not begin at the simulation start timestamp?
 
 ## 6. Run the four configurations
+
+For example, `s04-run_MPI2_OMP2.sh` exposes the three settings that define its parallel layout:
+
+```bash
+MPI_NPROCS=2
+OMP_NUM_THREADS=2
+REGION_MAP="$SCRIPT_DIR/map_work/mpireg-2.nc"
+```
+
+`MPI_NPROCS` is the number of MPI processes. `OMP_NUM_THREADS` is the number of OpenMP threads **per process**, so this configuration has four total workers. `REGION_MAP` selects the MPI region map, whose region count must match the MPI process count. If you change the MPI rank count, prepare and select a map with the corresponding number of regions; the same requirement applies to `s05-run_MPI4_OMP1.sh` and its four-region map.
 
 Run each script once, sequentially, from the repository root. Sequential execution avoids running these measurements at the same time on the same machine. Each script creates its own `out/` directory with a generated Namelist, executable copy, standard-output log, model log, timing log, `outflw` file, and Restart.
 
@@ -196,7 +223,7 @@ The existing one-run results on the recorded macOS workstation are:
 
 ## 8. Interpretation and limitations
 
-In this recorded run, MPI4-OMP1 had the shortest elapsed time; OMP4 and MPI2-OMP2 took longer than OMP1. Thread synchronization, launcher costs, or other overheads could contribute, but no profiling was done to establish a cause. Run order, hardware, domain size, and the one-shot measurement also affect the result. Do not conclude that MPI is generally faster than OpenMP from this example.
+In this recorded run, MPI4-OMP1 had the shortest elapsed time; OMP4 and MPI2-OMP2 took longer than OMP1. In a small domain, the amount of work available to each OpenMP thread is limited, so synchronization and other parallel overheads may outweigh the saved computation. A larger domain may provide more work per thread and reduce the relative importance of those overheads. By contrast, basin-based MPI keeps main-channel connectivity within each process and allows much of the hydrodynamic work to proceed locally; MPI4-OMP1 was faster in this particular run. These are possible explanations, not profiling results: no detailed performance profile was made, and launcher costs, domain size, hardware, run order, and the single measurement also affect the result. Do not conclude that MPI is generally faster than OpenMP from this example.
 
 The partition-specific dropped pathways are another reason not to treat this as a pure performance benchmark. The counts reveal a structural difference in the active bifurcation pathways but do not quantify its effect on water exchange or discharge. This Tutorial does not provide a detailed hydrologic comparison among the four outputs. A scientific application should evaluate both runtime and relevant output differences for its own map, partition, and question.
 
