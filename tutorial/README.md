@@ -10,6 +10,15 @@ This is the primary learning environment for general CaMa-Flood users. The repos
 
 A learner-facing Tutorial is more than a sample script. It combines a meaningful, repeatable model workflow with opportunities to inspect inputs, settings, and results. Its manual teaches the experiment and uses Learning Checks appropriate to its objectives. Educational depth varies: Tutorial01 emphasizes navigation and execution, while later tutorials can teach experiment comparison and scientific interpretation. Other Tutorial forms may need a different combination of manuals, reference experiments, workflow prompts, or research outputs.
 
+Tutorial scripts should foreground the settings and outputs that serve their
+learning and scientific purpose, rather than repeat one uniform configuration
+or comment inventory. Omit unrelated source defaults only after confirming
+their current initialization and dependencies; retain settings or diagnostics
+needed for learning, reproducibility, analysis, or validation. Tutorial-specific
+designs define the required experiment conditions and outputs. The
+[agent development guide](agent_tutorial_development.md) gives practical
+guidance for applying this purpose-oriented approach.
+
 ### 2. Specification-Driven Development
 
 Tutorial-specific specifications define what to execute and what participants should learn or investigate, according to the Tutorial's purpose. Shared guides define how people and AI agents develop, verify, review, and maintain Tutorial materials. Learner manuals, where intended, are derived from their specifications and checked against actual repository behavior and execution evidence.
