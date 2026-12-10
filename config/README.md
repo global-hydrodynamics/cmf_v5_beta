@@ -49,7 +49,9 @@ make -C src_main all
 make -C map/tools/code all
 ```
 
-The active `config/Mkinclude` is local and machine-specific. It is ignored by Git; the three templates and this guide are tracked. Keep compiler outputs and local configuration out of commits. Optional MPI, Heatlink, ICI, and sediment configurations require additional setup and are not implied to be validated by the standard templates.
+For the optional MPI model build, run `./s01-setup_fortran.sh` in an interactive terminal. When the combined MPI, OpenMP, and NetCDF check passes, the setup can create a separate `Mkinclude_mpi` candidate and, after confirmation, activate it as the ignored `config/Mkinclude_mpi`. The ordinary `config/Mkinclude` remains independent. Build the MPI executable with `make -C src_main/mpi clean all`; objects, modules, library, and `MAIN_cmf_mpi` stay under `src_main/mpi/`. `config/Mkinclude_gfortran_mpi` is the tracked GNU template. MPI libraries are not installed automatically.
+
+The active `config/Mkinclude` and `config/Mkinclude_mpi` are local and machine-specific. They are ignored by Git; the templates and this guide are tracked. Keep compiler outputs and local configuration out of commits. Optional MPI, Heatlink, ICI, and sediment configurations require additional setup and are not implied to be validated by the standard templates.
 
 ## Manual validation while CI is disabled
 

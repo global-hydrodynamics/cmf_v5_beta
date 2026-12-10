@@ -1,6 +1,6 @@
 # Tutorial Design — ext02: MPI Mekong
 
-**Status:** Phase 0 survey and design proposal; awaiting maintainer review. No MPI Tutorial implementation or model execution is claimed.
+**Status:** Phase 1 implementation and L1 operational validation are complete on `feature/package-builder`. Phases 2–4 and the learner User Guide remain future work. The branch-local project status is a proposal pending publication to `origin/main`.
 
 ## Purpose and audience
 
@@ -34,19 +34,17 @@ All three use the same scientific inputs and run period, separate project output
 
 ## Development phases
 
-| Phase | Scope | Level | Gate |
+| Phase | Scope | Level | Gate / status |
 | --- | --- | --- | --- |
-| 0 | Survey current and legacy assets, propose contract and plan | L0 | This design is reviewed by the maintainer |
-| 1 | First local MPI-enabled build, tutorial-owned `mpireg-2.nc`, and MPI2-OMP1 execution | L1 | End-to-end run and output/Restart checks pass |
-| 2 | Make MPI build and launch settings usable on the confirmed development platform; document portability limits | L1 | Reproducible setup and launch on that platform |
-| 3 | Prepare and visualize 2- and 4-region maps using maintained tools | L1 | Both maps and their diagnostics are inspectable |
-| 4 | Run OMP4, MPI2-OMP2, and MPI4-OMP1; compare outputs and descriptive runtime | L2 | Three isolated runs complete and comparisons/limits are recorded |
-| 5 | Learner documentation and development-record consolidation | L1 | Guide reviewed; no claim of package validation unless performed |
+| 0 | Survey current and legacy assets; specify a reviewable contract and plan | L0 | Complete; Phase 0 findings remain historical in `design/survey_report.md`. |
+| 1 | MPI setup, independent build, Tutorial-owned two-region map, and MPI2-OMP1 40-day run | L1 | Complete on macOS arm64; build, map preparation, run outputs, and Restart checked. |
+| 2 | Prepare and visualize 2- and 4-region maps; inspect dropped pathways | L1 | Not started. |
+| 3 | Run OMP4, MPI2-OMP2, and MPI4-OMP1; compare outputs and descriptive runtime | L2 | Not started. |
+| 4 | Learner documentation and development-record consolidation | L1 | Not started; no User Guide is claimed. |
 
-Phase 0 authorizes no later phase. Phase details and the Phase 1 acceptance plan are in [`design/implementation_plan.md`](design/implementation_plan.md); questions for review are in [`design/maintainer_decisions.md`](design/maintainer_decisions.md).
-
+Phase 1's acceptance evidence and limits are summarized in the [implementation plan](design/implementation_plan.md) and [Work Report](design/work_report_phase1.md). The Phase 1 vertical-slice MPI2-OMP1 run is functional evidence; it does not validate hydrologic accuracy, speedup, partition quality, or portability beyond the tested platform.
 ## Tutorial-owned files and reuse
 
-Tutorial-generated maps, run configurations, logs, outputs, Restart files, analysis tables, and figures should be owned by `tutorial/ext02-mpi_mekong/`. Reuse the shared Mekong base map, runoff, and Tutorial01 settings read-only. MPI map preparation must not overwrite shared map products; the Phase 1 plan proposes a small tutorial-local map-work copy of the generator inputs and outputs. Reuse `x01-mpi_map_setup.sh` and its Python programs where the local-output arrangement permits; any wrapper changes require a separately reviewed Phase 1 implementation.
+Tutorial-generated maps, run configurations, logs, outputs, Restart files, analysis tables, and figures should be owned by `tutorial/ext02-mpi_mekong/`. Reuse the shared Mekong base map, runoff, and Tutorial01 settings read-only. MPI map preparation must not overwrite shared map products. `s01-mpi_map_setup.sh` copies only `params.nml`, `basin.nc`, `bifprm.csv`, and `nextxy.nc` into the ignored Tutorial-local `map_work/` and invokes the maintained Python generators there for two regions. `s02-run_MPI2_OMP1.sh` uses that generated map and the full `nextxy.nc` network, with outputs under ignored `out/mpi2-omp1/`.
 
 Future learner materials should describe the current MPI feature and its limits. They should not present the 2024 HPC note's old filenames, Binary-only workflow, or compiler instructions as current v5 procedure.

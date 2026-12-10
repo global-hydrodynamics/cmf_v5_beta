@@ -5,6 +5,8 @@
 !Mkinclude_*
 !Makefile
 /Mkinclude
+/Mkinclude_mpi
+/config/Mkinclude_mpi
 /config/Mkinclude
 /config/Mkinclude.bak.*
 .DS_Store

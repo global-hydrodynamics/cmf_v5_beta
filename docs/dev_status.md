@@ -6,6 +6,20 @@ Working-tree updates remain proposals until published. V4 maintenance is separat
 
 ## Current v5 work
 
+### ext02 MPI Mekong — Phase 1 complete (DT-0280; branch-local proposal)
+
+On `feature/package-builder`, the MPI setup probe, isolated MPI build, two-region
+Tutorial map, dropped-bifurcation diagnostic, and 40-day MPI2-OMP1 Mekong run
+using `nextxy.nc` completed on macOS arm64. Both process logs report two regions
+with 3,283 river cells each; the five daily NetCDF outputs have 40 records and
+an end-of-run NetCDF Restart exists. This demonstrates operational execution
+only, not hydrologic accuracy, performance, or partition quality. Phases 2–4,
+Linux/WSL/HPC, and learner documentation remain future work. The branch-local
+status proposal is pending publication to `origin/main`. See
+[DT-0280](../research/records/DT-0280.md),
+[VR-0326](../research/records/validation_runs/VR-0326.md), and the
+[Phase 1 Work Report](../tutorial/ext02-mpi_mekong/design/work_report_phase1.md).
+
 ### NetCDF coordinate metadata standardization (DT-0275; branch-local proposal)
 
 Active v5 NetCDF coordinate writers now add CF `units`, `standard_name`,

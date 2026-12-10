@@ -1,5 +1,23 @@
 # ext02 MPI Mekong — Maintainer Review Items
 
+## Phase 1 approval update
+
+The maintainer subsequently approved Phase 1 on `feature/package-builder` via
+the archived [Phase 1 Workflow Prompt](development_prompts/p01-mpi_mekong_phase1.md).
+The approved decisions are: generate a separate MPI configuration while
+leaving the ordinary configuration unchanged; build in `src_main/mpi/`; keep
+shared Fortran source; create Tutorial-owned 2-region products without
+modifying the shared Mekong map; use `nextxy.nc` for both preparation and run;
+use the existing bifurcation table and retain the dropped-pathway diagnostic;
+and complete the 40-day MPI2-OMP1 sample on the current macOS environment.
+Phases 2–4, Linux/WSL or HPC validation, performance claims, and the learner
+manual are not included in this approval. See the Phase 1 [implementation plan](implementation_plan.md)
+and [Work Report](work_report_phase1.md) for actual outcomes.
+
+The recommendations below describe the original Phase 0 review boundary and
+are retained as design history; the Phase 1 approval above supersedes the
+Phase 0-only authorization statement.
+
 These are the decisions that materially affect the design or Phase 1 scope. The survey makes recommendations, but the next phase should wait for review.
 
 | Item | Recommendation | Why it matters |

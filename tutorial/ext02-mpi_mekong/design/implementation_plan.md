@@ -1,6 +1,17 @@
 # ext02 MPI Mekong — Phase 1 Implementation Plan
 
-**Status:** proposed for maintainer review; no Phase 1 implementation is authorized by this document.
+**Status:** Phase 1 implementation and L1 operational validation complete on `feature/package-builder`. Branch-local dashboard updates remain proposals until published to `origin/main`.
+
+## Approved Phase 1 scope and record
+
+The maintainer approved the Phase 1 scope in the archived Workflow Prompt
+`design/development_prompts/p01-mpi_mekong_phase1.md`. The work covers the
+combined MPI/OpenMP/NetCDF setup check, isolated MPI build, Tutorial-owned
+`mpireg-2.nc`, dropped-bifurcation diagnostic, and a 40-day MPI2-OMP1 Mekong
+run. It does not authorize Phase 2 visualization or subsequent comparison
+experiments. This approval is recorded branch-locally in `docs/dev_status.md`
+and the Tutorial registry; publication to `origin/main` remains the maintainer's
+normal status process.
 
 ## Objective
 
@@ -37,3 +48,40 @@ Complete one local vertical slice: build the existing v5 MPI feature with NetCDF
 ## Out of Phase 1
 
 Do not implement multi-OS auto-detection, install MPI libraries, add a generic job-scheduler layer, test `small_basins`, build the 4-rank experiment matrix, assert scaling, create learner materials, or modify MPI algorithms. Those belong to later reviewed phases.
+
+
+## Phase 1 completion evidence
+
+On macOS arm64, the updated `s01-setup_fortran.sh` passed its combined
+MPI/OpenMP/NetCDF compile-link and two-rank launch probe, generated a separate
+`Mkinclude_mpi`, and activated the ignored `config/Mkinclude_mpi` after
+confirmation. The existing normal `config/Mkinclude` was left unchanged.
+
+`make -C src_main/mpi clean all` built `src_main/mpi/MAIN_cmf_mpi` with all
+objects, module files, and `libcama.a` in the MPI directory. The Tutorial-owned
+map preparation assigned 3,283 river cells to each of two regions. The
+dropped-bifurcation diagnostic classified 21 of 425 paths (5 channel and 16
+floodplain-only) as dropped; it is diagnostic only and is not a model input.
+
+The MPI2-OMP1 run completed from 2000-01-01 00:00 through the exclusive
+2000-02-10 00:00 boundary. Both rank logs reported `REGIONALL=2` and
+`NSEQMAX=3283`. Each of the five configured daily NetCDF output files has 40
+time records; `restart2000021000.nc` was written at the end time. A warning
+about bifurcation channels outside the active domain was present, consistent
+with partition-filtered pathways; the run logs had no fatal/runtime error or
+NaN/Infinity markers. This operational check is not a scientific accuracy or
+partition-quality assessment.
+
+The initial build integration check exposed two implementation details and was
+corrected before the successful build: broad `VPATH` could discover ordinary
+build objects, so only Fortran source suffixes are searched; and the shared
+`MAIN_cmf.F90` now has an explicit target rule for the renamed MPI executable.
+The first map-tool invocation used the default system `python3` and stopped
+because NumPy was absent; rerunning with the repository `.venv` passed. The
+Tutorial wrapper keeps `PYTHON_CMD` overridable. Full commands and file-level
+checks are in the [Phase 1 Work Report](work_report_phase1.md).
+
+Phase 1 did not change MPI algorithms, scientific settings, the shared Mekong
+map, or the ordinary executable. Linux/WSL and HPC remain untested. Phases 2–4
+remain unimplemented; MPI speedup, cross-configuration numerical comparison,
+scientific validation, and learner-guide completion are not claimed.
