@@ -68,8 +68,37 @@ has 3,283 cells per region and 21 dropped paths; the 4-region map has 1,642,
 were zero for both maps. These counts describe the generated map and path
 diagnostic, not runtime or hydrologic performance.
 
-No model rebuild or MPI simulation was part of Phase 2b. Phase 3's parallel
-experiment comparison remains unstarted.
+At the Phase 2b completion milestone, no model rebuild or MPI simulation had
+been part of that phase and the later parallel-experiment phase was still
+unstarted.
+
+## Phase 3a — Parallel execution experiments
+
+The maintainer authorized four standalone GOSH files with common Mekong
+scientific conditions and isolated output directories: OMP1 (baseline), OMP4,
+MPI2-OMP2, and MPI4-OMP1. The former Phase 1-only
+`s02-run_MPI2_OMP1.sh` was removed from the current workflow; its old
+`out/mpi2-omp1/` outputs and historical reports were preserved. The four new
+scripts use existing non-MPI and MPI executables, matching OpenMP/NetCDF/
+SinglePrec settings, and the existing Tutorial maps/Launcher without rebuilding.
+
+Each script writes a structured `run_time.log` around only the model command,
+including startup, computation, I/O, and shutdown. The 40-day experiments ran
+once each and sequentially in this order: OMP1, OMP4, MPI2-OMP2, MPI4-OMP1.
+Measured wall times were 2.502 s, 4.323 s, 3.460 s, and 1.235 s; speedups
+relative to OMP1 were 1.000×, 0.579×, 0.723×, and 2.026×. This is a single-run
+descriptive comparison on the recorded macOS arm64 workstation, not a
+repeatable HPC benchmark or a general scaling claim. All four runs exited
+successfully, produced 40 daily `outflw` records and a final NetCDF Restart,
+and used the requested OpenMP settings and MPI region counts. Their common
+Namelist conditions agree except for the MPI-only region-map field. Different
+MPI partitions have different dropped-path counts; no bitwise output
+comparison or hydrologic evaluation was requested.
+
+The [Phase 3a Survey](survey_report_phase3a.md), [Work Report](work_report_phase3a.md),
+experiment metadata (`metadata/03a_parallel_experiments.json`), and DT-0286 /
+VR-0332 record the setup, timings, checks, and limits. Figure 02 and learner
+User Guide work remain outside this phase.
 
 ## Out of Phase 1
 

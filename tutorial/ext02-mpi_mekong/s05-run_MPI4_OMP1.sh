@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-# Run the 40-day Mekong case with two MPI ranks and one OpenMP thread per rank.
-# It uses Tutorial01's standard nextxy.nc network and the Tutorial-owned
-# two-region map; outputs are isolated under out/mpi2-omp1/.
-#
-# Prerequisites: configure CMF_V50_ROOT, build src_main/mpi/MAIN_cmf_mpi, and
-# run s01-mpi_map_setup.sh. Save a tested machine-local config/Launcher with
-# s01-setup_fortran.sh. Run this script from any working directory.
+# Run the ext02 40-day Mekong parallel-execution comparison: MPI4-OMP1.
+# Prerequisites: configure CMF_V50_ROOT; use the prebuilt executable, map,
+# runoff/input matrix, and (for MPI) Tutorial-local region map and Launcher.
+# Run from any directory. The Namelist, logs, outputs, and end Restart are kept
+# in this experiment's isolated out/ directory. The only intended difference
+# among the four experiment scripts is the parallel layout and matching map.
 set -eu
 
 : "${CMF_V50_ROOT:?CMF_V50_ROOT is not set. Run s00-configure_cama_root.sh first.}"
@@ -16,13 +15,14 @@ SCRIPT_DIR=$(CDPATH= cd "$(dirname "$0")" && pwd -P)
 MAPDIR="$CMF_V50_ROOT/map/mekong_15min"
 
 # -------------------------- User settings ------------------------------
-# Parallel layout: MPI_NPROCS must equal the region count in REGION_MAP.
-# OMP_NUM_THREADS applies independently to each MPI rank.
-MPI_NPROCS=2
-OMP_NUM_THREADS=1
-REGION_MAP="$SCRIPT_DIR/map_work/mpireg-${MPI_NPROCS}.nc"
+# Keep total workers at four for the three parallel runs; OMP threads are per
+# process. For MPI, rank count must match the selected region map.
+EXPERIMENT_NAME="MPI4-OMP1"
+MPI_NPROCS=4              # Four ranks must match the four regions in the map.
+OMP_NUM_THREADS=1          # OpenMP threads per process (four total workers).
+REGION_MAP="$SCRIPT_DIR/map_work/mpireg-4.nc"
 
-# Simulation period. End time is exclusive; this is a 40-day run.
+# Common scientific experiment conditions (end time is exclusive: 40 days).
 START_YEAR=2000
 START_MONTH=1
 START_DAY=1
@@ -31,64 +31,56 @@ END_YEAR=2000
 END_MONTH=2
 END_DAY=10
 END_HOUR=0
+DT=3600                              # Base timestep [s]; adaptive stepping may shorten it.
+LADPSTP=".TRUE."                    # Adaptive timestep.
+LPTHOUT=".TRUE."                    # Route the configured bifurcation pathways.
 
-# Model time stepping and routing options.
-DT=3600                       # Base timestep [s]; adaptive stepping may shorten it.
-LADPSTP=".TRUE."             # Use adaptive time stepping.
-LPTHOUT=".TRUE."             # Route flow through configured bifurcation paths.
-
-# Map connectivity and forcing. Keep this map/input-matrix pair together.
+# Keep the standard Mekong network and its paired 1-degree runoff input matrix.
 NEXTXY="$MAPDIR/nextxy.nc"
 ROFFTAG="repo-mek_1deg_bin"
 INPMAT_TAG="repo-mek_1deg"
 RUNOFF_DIR="$CMF_V50_ROOT/inp/$ROFFTAG/runoff"
 DIMINFO="$MAPDIR/diminfo_${INPMAT_TAG}.nml"
 INPMAT="$MAPDIR/inpmat_${INPMAT_TAG}.nc"
-IFRQ_INP=24                   # Daily runoff update interval [hours].
-LINPCDF=".FALSE."            # Use monthly Binary runoff files.
-CROFFREQ="MON"               # Group daily records by calendar month.
-LINTERP=".TRUE."             # Map runoff using the configured input matrix.
-LITRPCDF=".TRUE."            # Read the input matrix from NetCDF.
-DROFUNIT=86400000             # Convert runoff from mm/day to m/s.
+IFRQ_INP=24                          # Daily forcing update interval [hours].
+LINPCDF=".FALSE."                   # Monthly Binary runoff files.
+CROFFREQ="MON"                      # Group daily runoff records by calendar month.
+LINTERP=".TRUE."                    # Apply the map/runoff input matrix.
+LITRPCDF=".TRUE."                   # Read that matrix from NetCDF.
+DROFUNIT=86400000                    # Convert runoff from mm/day to m/s.
 CROFPRE="Roff____"
 CROFSUF=".one"
 
-# Output only discharge for parallel comparison; keep daily NetCDF and Restart.
+# Keep daily discharge output and an end-of-run NetCDF Restart for every run.
 CVARSOUT="outflw"
-IFRQ_OUT=24                   # Daily output interval [hours].
-LOUTCDF=".TRUE."             # Write daily output as NetCDF.
-LRESTCDF=".TRUE."            # Write the end-of-run Restart as NetCDF.
+IFRQ_OUT=24                          # Daily output interval [hours].
+LOUTCDF=".TRUE."
+LRESTCDF=".TRUE."
 CVNREST="restart"
-IFRQ_RST=0                    # Write Restart at the end of the run only.
+IFRQ_RST=0                           # Write Restart at the end of the run only.
+# ------------------------ End user settings ----------------------------
 
-RUNDIR="$SCRIPT_DIR/out/mpi2-omp1"
+RUNDIR="$SCRIPT_DIR/out/mpi4-omp1"
 EXEC_CMF="$CMF_V50_ROOT/src_main/mpi/MAIN_cmf_mpi"
-# ----------------------------------------------------------------------
-# User settings end here. Paths, Namelist generation, and execution follow.
-# ----------------------------------------------------------------------
+PROCESS_COUNT=3
 
-TOTAL_STEPS=2
+cmf_check_init "Run ext02 Mekong MPI4-OMP1 (40 days)"
 
-cmf_check_init "Run ext02 Mekong MPI2-OMP1 (40 days)"
-
-cmf_check_step 1 "$TOTAL_STEPS" "Prepare isolated MPI2-OMP1 run directory"
+cmf_check_step 1 "$PROCESS_COUNT" "Prepare isolated MPI4-OMP1 run directory"
 mkdir -p "$RUNDIR"
 rm -f "$RUNDIR/MAIN_cmf_mpi" "$RUNDIR/input_cmf.nam" \
     "$RUNDIR/log_CaMa.txt"* "$RUNDIR/mapdata.txt" "$RUNDIR/mapdata.nml" \
-    "$RUNDIR/run.stdout.log" "$RUNDIR/run_time.log" \
-    "$RUNDIR/outflw"* "$RUNDIR/o_outflw"* \
-    "$RUNDIR/storge"* "$RUNDIR/sfcelv"* "$RUNDIR/flddph"* "$RUNDIR/fldfrc"* \
-    "$RUNDIR/o_storge"* "$RUNDIR/o_sfcelv"* "$RUNDIR/o_flddph"* \
-    "$RUNDIR/o_fldfrc"* "$RUNDIR/$CVNREST"*
+    "$RUNDIR/run.stdout.log" "$RUNDIR/run_time.log" "$RUNDIR/run_time.raw" \
+    "$RUNDIR/outflw"* "$RUNDIR/o_outflw"* "$RUNDIR/restart"*
 cp "$EXEC_CMF" "$RUNDIR/MAIN_cmf_mpi"
 cd "$RUNDIR"
 
-cmf_check_step 2 "$TOTAL_STEPS" "Configure and launch two MPI ranks with one OpenMP thread each"
+cmf_check_step 2 "$PROCESS_COUNT" "Write the common scientific Namelist"
 cat > input_cmf.nam <<EOF_NAM
 &NRUNVER
 LADPSTP = ${LADPSTP}          ! Adaptive stepping; DT below is its base step.
 LPTHOUT = ${LPTHOUT}          ! Enable the configured bifurcation pathways.
-! LDAMOUT, LRESTART, LLEAPYR use source defaults: FALSE, FALSE, TRUE.
+! LDAMOUT, LRESTART, LLEAPYR retain source defaults: FALSE, FALSE, TRUE.
 /
 &NDIMTIME
 CDIMINFO = "${DIMINFO}"      ! Mekong map and paired runoff-grid dimensions.
@@ -123,7 +115,7 @@ CRIVWTH = "${MAPDIR}/rivwth_merit.nc" ! MERIT-derived river width [m].
 CRIVHGT = "${MAPDIR}/rivhgt.nc"       ! River channel depth [m].
 CRIVMAN = "${MAPDIR}/rivman.nc"       ! River Manning roughness.
 CPTHOUT = "${MAPDIR}/bifprm.csv"      ! Bifurcation-channel parameters.
-CMPIREG = "${REGION_MAP}"    ! Region count must match MPI_NPROCS.
+CMPIREG  = "${REGION_MAP}" ! 4 MPI ranks require the 4-region map.
 /
 &NRESTART
 CRESTDIR = "./"              ! Save Restart in this isolated run directory.
@@ -136,7 +128,7 @@ LINPCDF  = ${LINPCDF}         ! Read monthly Binary runoff.
 CROFFREQ = "${CROFFREQ}"    ! Daily records grouped by calendar month.
 LINTERP  = ${LINTERP}         ! Map runoff through the input matrix.
 LITRPCDF = ${LITRPCDF}        ! The input matrix is NetCDF.
-CINPMAT  = "${INPMAT}"       ! Matrix for this map/runoff grid pair.
+CINPMAT  = "${INPMAT}"       ! Matrix for this map/runoff-grid pair.
 DROFUNIT = ${DROFUNIT}        ! Convert runoff from mm/day to m/s.
 CROFDIR  = "${RUNOFF_DIR}"   ! Directory containing runoff files.
 CROFPRE  = "${CROFPRE}"      ! Prefix before YYYYMM.
@@ -152,27 +144,32 @@ IFRQ_OUT = ${IFRQ_OUT}       ! Daily output interval [hours].
 /
 EOF_NAM
 
-START_TIME=$(date +%s)
-if cmf_launch "$MPI_NPROCS" "$OMP_NUM_THREADS" \
-    ./MAIN_cmf_mpi > run.stdout.log 2>&1; then
+cmf_check_step 3 "$PROCESS_COUNT" "Run MPI4-OMP1 and record wall-clock time"
+TIMEFORMAT='%3R'
+START_TIME=$(date '+%Y-%m-%dT%H:%M:%S%z')
+if { time cmf_launch "$MPI_NPROCS" "$OMP_NUM_THREADS" ./MAIN_cmf_mpi > run.stdout.log 2>&1; } 2> run_time.raw; then
     RUN_STATUS=0
 else
     RUN_STATUS=$?
 fi
-ELAPSED_SECONDS=$(($(date +%s) - START_TIME))
-printf 'Elapsed seconds: %s\nExit status: %s\n' "$ELAPSED_SECONDS" "$RUN_STATUS" > run_time.log
-[ "$RUN_STATUS" -eq 0 ] || exit "$RUN_STATUS"
-
-PROCESS=1
-while [ "$PROCESS" -le "$MPI_NPROCS" ]; do
-    PROCESS_LOG="$RUNDIR/log_CaMa.txt-$PROCESS"
-    grep -Eq "REGIONALL=[[:space:]]*$MPI_NPROCS" "$PROCESS_LOG"
-    grep -Eq 'NSEQMAX=[[:space:]]*[1-9][0-9]*' "$PROCESS_LOG"
-    PROCESS=$((PROCESS + 1))
-done
+END_TIME=$(date '+%Y-%m-%dT%H:%M:%S%z')
+ELAPSED_SECONDS=$(cat run_time.raw)
+rm -f run_time.raw
+cat > run_time.log <<EOF_TIME
+Experiment=$EXPERIMENT_NAME
+MPIRanks=$MPI_NPROCS
+OpenMPThreadsPerProcess=$OMP_NUM_THREADS
+StartTime=$START_TIME
+EndTime=$END_TIME
+ElapsedSeconds=$ELAPSED_SECONDS
+ExitStatus=$RUN_STATUS
+EOF_TIME
+if [ "$RUN_STATUS" -ne 0 ]; then
+    printf '[ERROR] MPI4-OMP1 failed with exit status %s; see run.stdout.log and run_time.log.\n' "$RUN_STATUS" >&2
+    exit "$RUN_STATUS"
+fi
 
 cmf_check_success
 printf 'Run directory: %s\n' "$RUNDIR"
-printf 'MPI executable: %s\n' "$EXEC_CMF"
-printf 'Launcher configuration: %s\n' "$CMF_MPI_LAUNCHER_CONFIG"
-printf 'MPI ranks: %s; OpenMP threads per rank: %s\n' "$MPI_NPROCS" "$OMP_NUM_THREADS"
+printf 'Executable: %s\n' "$EXEC_CMF"
+printf 'MPI ranks: %s; OpenMP threads per process: %s\n' "$MPI_NPROCS" "$OMP_NUM_THREADS"

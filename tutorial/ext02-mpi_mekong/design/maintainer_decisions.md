@@ -24,6 +24,17 @@ visualization and its documentation/records. It does not authorize Phase 3
 MPI/OpenMP experiment comparisons or changes to shared Map data or MPI
 algorithms.
 
+## Phase 3a approval
+
+The maintainer authorized four independent parallel-execution GOSH files on
+`feature/package-builder`: OMP1, OMP4, MPI2-OMP2, and MPI4-OMP1. Preserve the
+40-day Phase 1 scientific inputs and output/Restart requirements, use the
+existing executables, region maps, and configured MPI Launcher, and run each
+once sequentially with decimal wall-clock timing. Replace the current Phase 1
+MPI2-OMP1 wrapper while preserving its historical records and existing output
+directory. This approval does not include Figure 02, detailed numerical
+comparison, model changes, or the learner User Guide.
+
 The recommendations below describe the original Phase 0 review boundary and
 are retained as design history; the Phase 1 approval above supersedes the
 Phase 0-only authorization statement.

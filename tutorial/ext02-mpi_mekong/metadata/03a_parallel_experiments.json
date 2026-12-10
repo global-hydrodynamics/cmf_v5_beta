@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "step": "ext02-phase-3a",
+  "measurement": {
+    "method": "Bash time keyword with TIMEFORMAT=%3R",
+    "scope": "Model command start through exit; includes launcher/startup, initialization, calculation, I/O, and shutdown; excludes executable copy and Namelist preparation.",
+    "run_count_per_experiment": 1,
+    "sequential": true,
+    "run_order": ["OMP1", "OMP4", "MPI2-OMP2", "MPI4-OMP1"],
+    "reference_experiment": "OMP1",
+    "performance_claim": "Descriptive single-run comparison on this machine only; not an HPC benchmark or general scaling result."
+  },
+  "environment": {
+    "os": "macOS 14.3",
+    "architecture": "arm64",
+    "fortran_compiler": "GNU Fortran 16.2.0",
+    "mpi_wrapper_underlying_compiler": "gfortran",
+    "mpi_launcher": ["/opt/homebrew/bin/mpiexec", "-n"],
+    "build_configuration": {
+      "common": ["-O3", "-fopenmp", "NetCDF enabled", "SinglePrec_CMF enabled"],
+      "mpi_only": ["UseMPI_CMF enabled"]
+    }
+  },
+  "common_experiment": {
+    "map": "Mekong 15-minute",
+    "river_network": "map/mekong_15min/nextxy.nc",
+    "period_start": "2000-01-01T00:00:00",
+    "period_end_exclusive": "2000-02-10T00:00:00",
+    "duration_days": 40,
+    "base_timestep_seconds": 3600,
+    "adaptive_timestep": true,
+    "bifurcation_routing": true,
+    "runoff": "Monthly Binary files containing daily forcing; paired 1-degree input matrix",
+    "initial_restart": false,
+    "output": {
+      "variables": ["outflw"],
+      "frequency_hours": 24,
+      "format": "NetCDF",
+      "end_restart": "NetCDF"
+    },
+    "physical_parameters": {
+      "PMANRIV_s_m_minus_1_3": 0.03,
+      "PMANFLD_s_m_minus_1_3": 0.1,
+      "PDSTMTH_m": 10000,
+      "PCADP": 0.7
+    }
+  },
+  "experiments": [
+    {
+      "name": "OMP1",
+      "script": "s02-run_OMP1.sh",
+      "mpi_ranks": null,
+      "mpi_disabled": true,
+      "openmp_threads_per_process": 1,
+      "region_map": null,
+      "elapsed_seconds": 2.502,
+      "speedup_vs_OMP1": 1.0,
+      "exit_status": 0,
+      "time_start_local": "2026-12-10T09:50:16-08:00",
+      "time_end_local": "2026-12-10T09:50:18-08:00",
+      "run_directory": "out/omp1/",
+      "output_file": "out/omp1/o_outflw2000.nc",
+      "output_time_records": 40,
+      "restart_file": "out/omp1/restart2000021000.nc"
+    },
+    {
+      "name": "OMP4",
+      "script": "s03-run_OMP4.sh",
+      "mpi_ranks": null,
+      "mpi_disabled": true,
+      "openmp_threads_per_process": 4,
+      "region_map": null,
+      "elapsed_seconds": 4.323,
+      "speedup_vs_OMP1": 0.579,
+      "exit_status": 0,
+      "time_start_local": "2026-12-10T09:50:33-08:00",
+      "time_end_local": "2026-12-10T09:50:37-08:00",
+      "run_directory": "out/omp4/",
+      "output_file": "out/omp4/o_outflw2000.nc",
+      "output_time_records": 40,
+      "restart_file": "out/omp4/restart2000021000.nc"
+    },
+    {
+      "name": "MPI2-OMP2",
+      "script": "s04-run_MPI2_OMP2.sh",
+      "mpi_ranks": 2,
+      "mpi_disabled": false,
+      "openmp_threads_per_process": 2,
+      "region_map": "map_work/mpireg-2.nc",
+      "elapsed_seconds": 3.460,
+      "speedup_vs_OMP1": 0.723,
+      "exit_status": 0,
+      "time_start_local": "2026-12-10T09:50:48-08:00",
+      "time_end_local": "2026-12-10T09:50:51-08:00",
+      "run_directory": "out/mpi2-omp2/",
+      "output_file": "out/mpi2-omp2/o_outflw2000.nc",
+      "output_time_records": 40,
+      "restart_file": "out/mpi2-omp2/restart2000021000.nc"
+    },
+    {
+      "name": "MPI4-OMP1",
+      "script": "s05-run_MPI4_OMP1.sh",
+      "mpi_ranks": 4,
+      "mpi_disabled": false,
+      "openmp_threads_per_process": 1,
+      "region_map": "map_work/mpireg-4.nc",
+      "elapsed_seconds": 1.235,
+      "speedup_vs_OMP1": 2.026,
+      "exit_status": 0,
+      "time_start_local": "2026-12-10T09:51:01-08:00",
+      "time_end_local": "2026-12-10T09:51:02-08:00",
+      "run_directory": "out/mpi4-omp1/",
+      "output_file": "out/mpi4-omp1/o_outflw2000.nc",
+      "output_time_records": 40,
+      "restart_file": "out/mpi4-omp1/restart2000021000.nc"
+    }
+  ],
+  "mpi_partition_diagnostic": {
+    "mpireg_2_dropped_bifurcation_paths": 21,
+    "mpireg_4_dropped_bifurcation_paths": 30,
+    "interpretation": "Different partition maps can exclude different bifurcation routes; exact output equality is not required by this timing experiment."
+  },
+  "validation_scope": "Operational execution; serial OpenMP runtime environment and MPI launcher arguments; MPI region counts in rank logs; common Namelist settings; output records and variables; finite discharge values; end Restarts. No detailed numerical or hydrologic comparison."
+}

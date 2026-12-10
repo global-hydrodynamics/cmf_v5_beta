@@ -1,6 +1,6 @@
 # Tutorial Design — ext02: MPI Mekong
 
-**Status:** Phase 1 implementation and L1 operational validation, plus Phase 2 map preparation and Figure 01 visualization, are complete on `feature/package-builder`. Phases 3–4 and the learner User Guide remain future work. The branch-local project status is a proposal pending publication to `origin/main`.
+**Status:** Phase 1 implementation and L1 operational validation, Phase 2 map preparation and Figure 01 visualization, and Phase 3a's four parallel-execution experiments are complete on `feature/package-builder`. The later output-comparison visualization and learner User Guide remain future work. The branch-local project status is a proposal pending publication to `origin/main`.
 
 ## Purpose and audience
 
@@ -22,25 +22,30 @@ The Tutorial preserves the current v5 MPI implementation. It uses the standard `
 
 Forcing, map science, physical parameters, initial conditions, period, and output cadence follow Tutorial01. Tutorial01 covers 2000-01-01 00:00 through 2000-02-10 00:00 exclusive (40 days), uses the standard `nextxy.nc` network on the Mekong 15-minute map, monthly daily Binary runoff in mm day-1, a 3600-second base timestep with adaptive stepping, bifurcation routing, and daily NetCDF outputs plus an end-of-run NetCDF Restart. Its current script uses one OpenMP thread and the non-MPI executable; the tutorial's standard connectivity also matches ext02's MPI map preparation.
 
-Run `s01-setup_fortran.sh` before the MPI example. The setup reports
-machine-resource information for user reference and checks a 2-rank ×
-2-thread MPI/OpenMP/NetCDF smoke case when the local launcher and at least four
-available CPUs permit it. A successful launcher may be saved to the ignored
-`config/Launcher` after confirmation. The shared `cmf_launch` helper reads that
-machine configuration; `MPI_NPROCS` and `OMP_NUM_THREADS` remain experiment
-settings in `s02-run_MPI2_OMP1.sh`. Resource counts are not used to tune the
-experiment automatically. If MPI is unavailable, the ordinary GNU Fortran +
-OpenMP build remains usable, while this MPI-specific sample cannot run.
+Run `s01-setup_fortran.sh` to configure the compiler and, for MPI experiments,
+the machine-local Launcher. A successful Launcher may be saved to the ignored
+`config/Launcher` after confirmation. The shared `cmf_launch` helper reads
+that configuration; the experiment GOSH files keep rank and per-process
+OpenMP settings visible. Resource counts do not tune the runs automatically.
+If MPI is unavailable, the ordinary GNU Fortran + OpenMP build remains usable,
+while the two MPI experiments cannot run.
 
-## Proposed experiment matrix
+## Parallel experiment matrix
 
 | Experiment | MPI ranks | OpenMP threads | Region map | Role |
 | --- | ---: | ---: | --- | --- |
-| OMP4 | 1 (MPI disabled) | 4 | none | OpenMP reference |
-| MPI2-OMP2 | 2 | 2 | `mpireg-2.nc` | hybrid |
-| MPI4-OMP1 | 4 | 1 | `mpireg-4.nc` | MPI reference |
+| OMP1 | MPI disabled | 1 | none | Baseline (1 worker) |
+| OMP4 | MPI disabled | 4 | none | OpenMP (4 workers) |
+| MPI2-OMP2 | 2 | 2 per rank | `mpireg-2.nc` | Hybrid (4 workers) |
+| MPI4-OMP1 | 4 | 1 per rank | `mpireg-4.nc` | MPI (4 workers) |
 
-All three use the same scientific inputs and run period, separate project output directories, and an equal total of four worker threads. Distinct MPI partitions can exclude different bifurcation pathways; therefore bit-identical outputs are not an acceptance requirement. Differences should be measured and interpreted alongside region and pathway diagnostics. Elapsed time is descriptive only. The initial Phase 1 vertical slice is MPI2-OMP1 and is not necessarily retained as a learner experiment.
+All four use the same scientific inputs and run period, with isolated output
+directories. The three parallel runs use four workers; OMP1 is the one-worker
+baseline. Distinct MPI partitions can exclude different bifurcation pathways,
+so bit-identical outputs are not required. Interpret differences alongside
+the region and pathway diagnostics. A single elapsed-time measurement is
+descriptive for the recorded machine and run order, not an HPC benchmark or a
+general claim about parallel efficiency.
 
 ## Development phases
 
@@ -49,15 +54,19 @@ All three use the same scientific inputs and run period, separate project output
 | 0 | Survey current and legacy assets; specify a reviewable contract and plan | L0 | Complete; Phase 0 findings remain historical in `design/survey_report.md`. |
 | 1 | MPI setup, independent build, Tutorial-owned two-region map, and MPI2-OMP1 40-day run | L1 | Complete on macOS arm64; build, map preparation, run outputs, and Restart checked. |
 | 2 | Prepare and visualize 2- and 4-region maps; inspect dropped pathways | L1 | Complete on `feature/package-builder`; Figure 01 compares basin aggregation and both region maps with the existing per-count diagnostics. |
-| 3 | Run OMP4, MPI2-OMP2, and MPI4-OMP1; compare outputs and descriptive runtime | L2 | Not started. |
+| 3a | Run OMP1 baseline, OMP4, MPI2-OMP2, and MPI4-OMP1; record descriptive elapsed time | L1 | Complete on macOS arm64; one sequential run per configuration, output and Restart checked. |
+| 3b | Visualize and interpret cross-configuration model-output differences | L1–L2 | Not started. |
 | 4 | Learner documentation and development-record consolidation | L1 | Not started; no User Guide is claimed. |
 
 Phase 1's acceptance evidence and limits are summarized in the [implementation plan](design/implementation_plan.md) and [Work Report](design/work_report_phase1.md). The Phase 1 vertical-slice MPI2-OMP1 run is functional evidence; it does not validate hydrologic accuracy, speedup, partition quality, or portability beyond the tested platform.
 
-The current `s02-run_MPI2_OMP1.sh` keeps only daily `outflw` NetCDF output and
-an end-of-run NetCDF Restart. Discharge is sufficient for comparing the
-parallel execution paths; storage, elevation, and flood-state outputs are not
-needed by this initial MPI/OpenMP runtime example.
+The four current standalone GOSH files are `s02-run_OMP1.sh`,
+`s03-run_OMP4.sh`, `s04-run_MPI2_OMP2.sh`, and `s05-run_MPI4_OMP1.sh`. Each
+keeps daily `outflw` NetCDF output, an end-of-run NetCDF Restart, standard
+output, model logs, and a structured `run_time.log` under its own `out/`
+directory. The Phase 1-only `s02-run_MPI2_OMP1.sh` has been removed as a
+current workflow; its historical run and reports remain intact, and its old
+`out/mpi2-omp1/` products are preserved.
 
 ## Tutorial-owned files and reuse
 
@@ -80,10 +89,8 @@ boundaries. The MPI panels show all valid main-channel links and distinguish
 retained, dropped, and invalid/unassigned bifurcation pathways using the
 maintained vector-membership diagnostic and its dropped-path CSVs. Displayed
 region cell counts describe partition balance, not measured runtime load.
-Each MPI run must use a rank count matching its selected region map.
-`s02-run_MPI2_OMP1.sh` uses the 2-region map and full `nextxy.nc` network, with
-outputs under ignored `out/mpi2-omp1/`. Its machine-specific launcher comes
-from `config/Launcher`, while MPI rank/thread counts remain in the experiment
-script.
+Each MPI run must use a rank count matching its selected region map. MPI
+GOSH files use the full `nextxy.nc` network and the machine-specific launcher
+from `config/Launcher`; rank and thread counts remain visible in each script.
 
 Future learner materials should describe the current MPI feature and its limits. They should not present the 2024 HPC note's old filenames, Binary-only workflow, or compiler instructions as current v5 procedure.
