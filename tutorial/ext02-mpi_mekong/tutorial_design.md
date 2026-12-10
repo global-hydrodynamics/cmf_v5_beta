@@ -53,6 +53,12 @@ All three use the same scientific inputs and run period, separate project output
 | 4 | Learner documentation and development-record consolidation | L1 | Not started; no User Guide is claimed. |
 
 Phase 1's acceptance evidence and limits are summarized in the [implementation plan](design/implementation_plan.md) and [Work Report](design/work_report_phase1.md). The Phase 1 vertical-slice MPI2-OMP1 run is functional evidence; it does not validate hydrologic accuracy, speedup, partition quality, or portability beyond the tested platform.
+
+The current `s02-run_MPI2_OMP1.sh` keeps only daily `outflw` NetCDF output and
+an end-of-run NetCDF Restart. Discharge is sufficient for comparing the
+parallel execution paths; storage, elevation, and flood-state outputs are not
+needed by this initial MPI/OpenMP runtime example.
+
 ## Tutorial-owned files and reuse
 
 Tutorial-generated maps, run configurations, logs, outputs, Restart files, analysis tables, and figures should be owned by `tutorial/ext02-mpi_mekong/`. Reuse the shared Mekong base map, runoff, and Tutorial01 settings read-only. MPI map preparation must not overwrite shared map products. `s01-mpi_map_setup.sh` copies only `params.nml`, `basin.nc`, `bifprm.csv`, and `nextxy.nc` into the ignored Tutorial-local `map_work/` and invokes the maintained Python generators there for two regions. `s02-run_MPI2_OMP1.sh` uses that generated map and the full `nextxy.nc` network, with outputs under ignored `out/mpi2-omp1/`. Its machine-specific launcher comes from `config/Launcher`, while MPI rank/thread counts remain in the experiment script.
