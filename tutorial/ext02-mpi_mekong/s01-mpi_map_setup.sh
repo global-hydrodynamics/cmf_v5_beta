@@ -3,7 +3,8 @@
 # Run from any directory after setting CMF_V50_ROOT and installing the map-tool
 # Python dependencies (or set PYTHON_CMD to the prepared Python interpreter).
 # The script reads the shared Mekong map without modifying it and writes
-# mpireg-2.nc, mpireg-4.nc, and per-count dropped-path reports under map_work/.
+# mpireg-2.nc, mpireg-4.nc, aggregated basin maps, and per-count dropped-path
+# reports under map_work/ for the MPI map comparison Figure.
 set -eu
 
 : "${CMF_V50_ROOT:?CMF_V50_ROOT is not set. Run s00-configure_cama_root.sh first.}"
@@ -71,15 +72,16 @@ for REGION_COUNT in $MPI_COUNTS; do
     STEP=$((STEP + 1))
 done
 
-# The aggregated basin raster is needed only while assigning regions. The
-# color map is visualization-only; this Tutorial consumes the numbered region
-# maps and reports, so these aggregation products are not retained.
-rm -f "$MAP_WORK/bifbsn_mpi.nc" "$MAP_WORK/bifcol_mpi.nc" \
-    "$MAP_WORK/dropped_bifurcation_paths.csv"
+# Keep bifbsn_mpi.nc and bifcol_mpi.nc: Figure 01 compares the aggregation
+# result with the original basin map. Remove only the obsolete unqualified
+# diagnostic left by the earlier single-count workflow.
+rm -f "$MAP_WORK/dropped_bifurcation_paths.csv"
 
 cmf_check_success
 for REGION_COUNT in $MPI_COUNTS; do
     printf 'Tutorial MPI map: %s/mpireg-%s.nc\n' "$MAP_WORK" "$REGION_COUNT"
+    printf 'Aggregated basins: %s/bifbsn_mpi.nc\n' "$MAP_WORK"
+    printf 'Aggregated basin colors: %s/bifcol_mpi.nc\n' "$MAP_WORK"
     printf 'Dropped-pathway report: %s/dropped_bifurcation_paths-%s.csv\n' \
         "$MAP_WORK" "$REGION_COUNT"
 done

@@ -6,7 +6,7 @@ Working-tree updates remain proposals until published. V4 maintenance is separat
 
 ## Current v5 work
 
-### ext02 MPI Mekong — Phase 1 complete (DT-0280/DT-0281; branch-local proposal)
+### ext02 MPI Mekong — Phase 2 complete (DT-0280–DT-0285; branch-local proposal)
 
 On `feature/package-builder`, the MPI setup probe, isolated MPI build,
 two-region Tutorial map, dropped-bifurcation diagnostic, and 40-day MPI2-OMP1
@@ -17,15 +17,22 @@ and added an optional, tested 2-rank × 2-thread MPI/OpenMP/NetCDF setup probe
 plus a shared, saved local Launcher mechanism. Both MPI sample rank logs report
 two regions with 3,283 river cells each; the five daily NetCDF outputs have 40
 records and an end-of-run NetCDF Restart exists. The setup's existing normal
-and MPI build configurations were preserved. These checks demonstrate
-operational execution on macOS only, not hydrologic accuracy, performance, or
-partition quality. Linux/WSL/HPC and Phases 2–4 remain future work. The
-branch-local status proposal is pending publication to `origin/main`. See
+and MPI build configurations were preserved. Phase 2 then prepared both 2- and
+4-region maps, retained the aggregation products, and created Figure 01 showing
+original/aggregated basin categories, MPI regions, main channels, and
+retained/dropped/invalid bifurcation paths. The existing diagnostic found 21
+dropped paths for N=2 and 30 for N=4, with no invalid paths. These checks
+demonstrate map preparation, rendering, and operational execution on macOS
+only, not hydrologic accuracy, performance, or partition quality. Linux/WSL/HPC
+and Phase 3–4 remain future work. The branch-local status proposal is pending
+publication to `origin/main`. See
 [DT-0280](../research/records/DT-0280.md),
 [DT-0281](../research/records/DT-0281.md),
+[DT-0285](../research/records/DT-0285.md),
 [VR-0326](../research/records/validation_runs/VR-0326.md),
-[VR-0327](../research/records/validation_runs/VR-0327.md), and the
-[Phase 1 follow-up Work Report](../tutorial/ext02-mpi_mekong/design/work_report_phase1_followup.md).
+[VR-0327](../research/records/validation_runs/VR-0327.md),
+[VR-0331](../research/records/validation_runs/VR-0331.md), and the
+[Phase 2b Work Report](../tutorial/ext02-mpi_mekong/design/work_report_phase2b.md).
 
 ### NetCDF coordinate metadata standardization (DT-0275; branch-local proposal)
 

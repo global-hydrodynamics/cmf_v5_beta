@@ -47,9 +47,33 @@ Complete one local vertical slice: build the existing v5 MPI feature with NetCDF
 
 `VR-0044` records an earlier MPI-enabled model link failure at `_conv_endi_`; current code may have evolved, but this has not been checked by a current MPI build. Resolve only within the approved Phase 1 scope if the cause is a direct blocker; otherwise report it for maintainer direction. A process-count mismatch, missing/inconsistent map product, or launcher/library mismatch must fail clearly. Different MPI maps can filter different bifurcation paths, so output differences are not automatically numerical noise. If map work or run outputs cannot be isolated from shared data, stop before writing and present the specific constraint.
 
+## Phase 2b — MPI region map visualization
+
+The maintainer authorized Figure 01 in the Phase 2b Workflow Prompt
+(`development_prompts/p02b-mpi_region_map_visualization.md`). The implementation
+retains `bifbsn_mpi.nc` and `bifcol_mpi.nc` in Tutorial-local `map_work/` for
+comparison with `basin.nc`/`bsncol.nc`. The Figure also uses `mpireg-2.nc`,
+`mpireg-4.nc`, and their corresponding dropped-path CSVs. It adapts the
+discrete basin-color method from p01-f01b/c and the outlet river/bifurcation
+overlay from p01-f03b; shared raster/network readers and the map-area-aware
+panel combiner are reused. Results and focused L1 checks are recorded in the
+[Phase 2b Survey](survey_report_phase2b.md), [Work Report](work_report_phase2b.md),
+and research record DT-0285 / VR-0331.
+
+Both region maps and reports were regenerated. The Figure uses the existing
+vector-membership classifier and checks its dropped-path set against each
+s01 CSV; it does not infer exclusions from region IDs alone. The 2-region map
+has 3,283 cells per region and 21 dropped paths; the 4-region map has 1,642,
+1,642, 1,641, and 1,641 cells and 30 dropped paths. Invalid/unassigned paths
+were zero for both maps. These counts describe the generated map and path
+diagnostic, not runtime or hydrologic performance.
+
+No model rebuild or MPI simulation was part of Phase 2b. Phase 3's parallel
+experiment comparison remains unstarted.
+
 ## Out of Phase 1
 
-Do not implement multi-OS auto-detection, install MPI libraries, add a generic job-scheduler layer, test `small_basins`, build the 4-rank experiment matrix, assert scaling, create learner materials, or modify MPI algorithms. Those belong to later reviewed phases.
+At the Phase 1 milestone, these activities were outside its authorization: do not implement multi-OS auto-detection, install MPI libraries, add a generic job-scheduler layer, test `small_basins`, build the 4-rank experiment matrix, assert scaling, create learner materials, or modify MPI algorithms. Subsequent approvals may authorize specific later-phase work; they do not imply blanket approval for these items.
 
 
 ## Phase 1 completion evidence

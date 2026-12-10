@@ -14,6 +14,16 @@ Phases 2–4, Linux/WSL or HPC validation, performance claims, and the learner
 manual are not included in this approval. See the Phase 1 [implementation plan](implementation_plan.md)
 and [Work Report](work_report_phase1.md) for actual outcomes.
 
+## Phase 2b approval
+
+The maintainer authorized Figure 01 on `feature/package-builder`: visualize
+original and MPI-aggregated basins, compare the 2- and 4-region maps, use the
+existing dropped-pathway CSVs and model-local vector diagnostic, and retain the
+two aggregation rasters needed by the Figure. The task is limited to map
+visualization and its documentation/records. It does not authorize Phase 3
+MPI/OpenMP experiment comparisons or changes to shared Map data or MPI
+algorithms.
+
 The recommendations below describe the original Phase 0 review boundary and
 are retained as design history; the Phase 1 approval above supersedes the
 Phase 0-only authorization statement.
