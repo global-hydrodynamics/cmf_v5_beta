@@ -1,0 +1,39 @@
+# ext02 MPI Mekong — Phase 1 Implementation Plan
+
+**Status:** proposed for maintainer review; no Phase 1 implementation is authorized by this document.
+
+## Objective
+
+Complete one local vertical slice: build the existing v5 MPI feature with NetCDF and OpenMP enabled, generate a Mekong `mpireg-2.nc` without changing the shared base map, then complete the Tutorial01-equivalent 40-day experiment using 2 MPI processes and 1 OpenMP thread per process. This demonstrates basic runtime operation, not scientific validity or speedup.
+
+## Reuse and inputs
+
+- Read-only Tutorial01 map, forcing, input matrix, and exact namelist/scientific settings.
+- `x01-mpi_map_setup.sh` and the maintained `param_mpi_set_basin.py`, `param_mpi_set_region.py`, and dropped-bifurcation analyzer, retaining `standard` basin merge mode.
+- `src_main/` MPI code and `config/Mkinclude_gfortran` as the basis for an explicitly reviewed local MPI-enabled configuration.
+- Dedicated experiment directory under `tutorial/ext02-mpi_mekong/out/mpi2-omp1/`.
+
+## Minimal work sequence
+
+1. Confirm the build configuration template and current active configuration; preserve existing local files. In a disposable or otherwise isolated build context, select the available `mpifort` wrapper, retain `-fopenmp`, NetCDF flags/libraries, and enable `DMPI=-DUseMPI_CMF`. Do not have setup silently overwrite `config/Mkinclude`. Rebuild all objects after changing configuration flags.
+2. Make a Tutorial-owned map-work directory. Copy only the MPI generator's required read inputs from `map/mekong_15min/` (`params.nml`, `basin.nc`, `bifprm.csv`, `nextxy.nc`), then run maintained aggregation/region tools there for `standard` and count 2. Save `mpireg-2.nc` and the dropped-pathway report under the Tutorial; do not write MPI outputs into the shared base map. Confirm inputs are read-only and output variable, dimensions, region IDs, and counts are plausible.
+3. Configure a separate project run directory; retain Tutorial01's dates (2000-01-01 00:00 through 2000-02-10 00:00 exclusive), map, runoff files and units, input matrix, physical parameters, routing options, timestep/adaptive settings, output variables, and NetCDF output/Restart choices. Add only MPI-specific settings: the matching `CMPIREG` path and launch with 2 ranks. Set `OMP_NUM_THREADS=1`.
+4. Launch with the selected MPI launcher and inspect rank/process startup logs for two distinct region IDs and `REGIONALL=2`; confirm the executable used MPI initialization, not merely a serial binary launched twice.
+5. Confirm normal completion, expected daily output records for the exclusive 40-day period, required NetCDF variables, and an end-of-run NetCDF Restart. Confirm only the ext02 project directory owns generated run outputs. Check both rank logs for errors.
+6. Record build/run command, environment, checks, output inventory, any numerical comparison performed, and limits. Do not interpret a successful run as validation of partition quality or hydrologic accuracy.
+
+## Acceptance criteria
+
+- MPI-enabled executable builds from a clean object state using the confirmed local compiler/NetCDF configuration.
+- Tutorial-local `mpireg-2.nc` is generated using the existing tools and has region IDs consistent with two ranks; shared map inputs/products remain unchanged.
+- The 40-day Tutorial01-equivalent run completes under exactly 2 MPI processes × 1 OpenMP thread. Logs show both ranks/region assignments and no fallback to a non-MPI executable.
+- Expected daily NetCDF outputs and end Restart are readable and have the configured variable/record structure. Run artifacts remain under the distinct ext02 project directory.
+- Build/runtime failures are recorded with their actual cause; no scientific settings are altered to bypass a failure.
+
+## Risks and contingency
+
+`VR-0044` records an earlier MPI-enabled model link failure at `_conv_endi_`; current code may have evolved, but this has not been checked by a current MPI build. Resolve only within the approved Phase 1 scope if the cause is a direct blocker; otherwise report it for maintainer direction. A process-count mismatch, missing/inconsistent map product, or launcher/library mismatch must fail clearly. Different MPI maps can filter different bifurcation paths, so output differences are not automatically numerical noise. If map work or run outputs cannot be isolated from shared data, stop before writing and present the specific constraint.
+
+## Out of Phase 1
+
+Do not implement multi-OS auto-detection, install MPI libraries, add a generic job-scheduler layer, test `small_basins`, build the 4-rank experiment matrix, assert scaling, create learner materials, or modify MPI algorithms. Those belong to later reviewed phases.
