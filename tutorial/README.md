@@ -66,19 +66,26 @@ dedicated tutorial learner-package assembler. The v4-oriented
 files explicitly rather than treating a repository ZIP or the general beta
 package as a prepared tutorial package.
 
-## Tutorial forms and design axes — working principles
+## Tutorial series and naming
 
-The following forms describe current design experience, not a fixed or exclusive classification system:
+Tutorials use four purpose-oriented series with independent two-digit
+sequences. The series describe purpose, data scale, and intended execution
+environment; they are not a simple difficulty ranking. In particular, `ext`
+and `large` differ by data and computational scale, not by feature difficulty.
 
-| Form | Example | Typical purpose |
-| --- | --- | --- |
-| Basic Tutorial | [Tutorial01](tutorial01-get_started/tutorial_design.md) | Introduce repository navigation, model build, experiment setup, execution, and output inspection. Use detailed operational guidance and introductory Learning Checks. |
-| Intermediate Tutorial | [Tutorial02](tutorial02-mekong_netcdf_4exp/tutorial_design.md) | Build on basic model use to explore configuration changes, experiment comparisons, visualization, and scientific interpretation. Emphasize the purpose of settings and how to interpret comparisons. |
-| Extension Scheme Tutorial | [ext01 — Upstream Inflow Scheme User Guide](ext01_inflow_scheme/README.md); [design](ext01_inflow_scheme/tutorial_design.md) | Teach the purpose, inputs, preprocessing, configuration, execution, and interpretation of an optional scheme to users familiar with basic CaMa-Flood operation. The English User Guide has passed maintainer scientific and educational review; package assembly/distribution validation and learner-owned extension activities remain future work. |
-| AI-assisted Research Tutorial | [Tutorial11](tutorial11-event_evaluation/README.md) | Teach collaboration with AI in scientific investigation, data processing, experiments, and evaluation. Prompts and research reports can be learner workflow materials when they serve that objective. |
-| Development Guide | [Guide01](guide01_how_to_develop_tutorial/README.md) | Teach contributors model, Tutorial, or AI-assisted development practices; it is a development learning resource rather than a normal model-use Tutorial. |
+| Prefix and directory pattern | Series | Design purpose | Current example or status |
+| --- | --- | --- | --- |
+| `tutorialNN-short_description` | Basic Tutorials | Introduce basic operations, experiment setup, and scientific analysis using lightweight standard samples. | [Tutorial01](tutorial01-get_started/tutorial_design.md), [Tutorial02](tutorial02-mekong_netcdf_4exp/tutorial_design.md) |
+| `extNN-short_description` | Extension Tutorials | Teach an individual optional/extension feature with a lightweight Mekong sample suitable for a typical laptop. | [ext01 — Upstream Inflow Scheme](ext01_inflow_scheme/README.md); [ext02 — MPI Mekong](ext02-mpi_mekong/tutorial_design.md) |
+| `workflowNN-short_description` | Research Workflows | Show a reusable, end-to-end scientific workflow for a research question, combining external data, map preparation, simulation, evaluation, and visualization as needed. | [workflow01 — Event-based Flood Evaluation](workflow01-event_based/README.md) |
+| `largeNN-short_description` | Large-scale Tutorials | Use Package Additional Data for regional/global, long-duration, high-resolution, or large parallel experiments on workstations or HPC systems. | `large01-mpi_global` is planned; implementation has not started. |
 
-These forms combine different dimensions. Basic, intermediate, and advanced describe expected prior knowledge or user level; an Extension Scheme, AI-assisted Research, or Development Guide describes subject or learning purpose. A Tutorial can combine more than one form. Development Level L0–L3 describes implementation and validation scope, not learner difficulty or Tutorial type. Choose documentation, activities, and evidence for the intended audience and purpose. Revise these working principles as experience accumulates; they are not a compliance taxonomy.
+Do not rename existing directories solely for naming consistency; the
+`tutorial11-event_evaluation` → `workflow01-event_based` move is an explicitly
+approved exception. [Guide01](guide01_how_to_develop_tutorial/README.md) is a
+contributor learning resource, not a fifth Tutorial series. Development Level
+L0–L3 describes implementation and validation scope, not Tutorial category or
+learner difficulty.
 
 ### AI-assisted development and AI-assisted research
 
@@ -88,15 +95,12 @@ These forms combine different dimensions. Basic, intermediate, and advanced desc
 
 The categories and recommendations above are provisional design principles. They are not exhaustive, mutually exclusive, or a new acceptance checklist. Select requirements by the Tutorial's goals; keep L0–L3 development and validation decisions separate from learner level.
 
-## Available Tutorials
+## Current status
 
-| Tutorial | Learning objective | Manual |
-| --- | --- | --- |
-| [Tutorial01 — Get Started](tutorial01-get_started/tutorial_design.md) | Navigate the v5 repository, locate GOSH inputs, build and run a short Mekong example, and find its outputs. | [Beginner manual](tutorial01-get_started/README.md) |
-| [Tutorial02 — Mekong NetCDF four-experiment comparison](tutorial02-mekong_netcdf_4exp/tutorial_design.md) | Run annual NetCDF experiments and compare model configurations through hydrograph and spatial output analyses; the maintainer reports the intended workflow was operationally exercised for β02. | Manual not yet prepared. |
-
-Tutorial11 and Guide01 are advanced workflows under active development and are
-outside the β02 acceptance scope.
+The examples in the series table are at different development stages. Tutorial
+specifications and the registry report their current implementation and
+distribution status; a listed example is not by itself a claim of release
+readiness.
 
 ## Contributor learning resource
 

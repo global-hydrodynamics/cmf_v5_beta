@@ -1,6 +1,6 @@
 # Comparison with observations
 
-> **Archived v4 reference; not a standard v5 workflow.** This directory was moved from `etc/validation/` after migration to v5 event-specific analysis workflows. The commands below retain their original paths and assumptions. See the [archive mapping](../README.md#observation-based-validation) and [Tutorial 11](../../../tutorial/tutorial11-event_evaluation/README.md) for current examples.
+> **Archived v4 reference; not a standard v5 workflow.** This directory was moved from `etc/validation/` after migration to v5 event-specific analysis workflows. The commands below retain their original paths and assumptions. See the [archive mapping](../README.md#observation-based-validation) and [Workflow 01](../../../tutorial/workflow01-event_based/README.md) for current examples.
 
 These scripts compare CaMa-Flood discharge (`outflw`), water-surface elevation (`sfcelv`, WSE), and flood-water extent (`fldare`, FWE) outputs with observation data. Observation examples supplied with a distribution package are dummy data because the original observation datasets cannot be redistributed. Replace them with appropriately licensed observations for scientific validation. A GitHub clone does not include the package's `obs_sample/` directory.
 
@@ -22,6 +22,6 @@ The wrappers invoke `python` and require NumPy, Matplotlib, and netCDF4 in that 
 | --- | --- | --- | --- |
 | Daily discharge | `sh s01-discharge_validation.sh` | [`src/discharge_validation.py`](src/discharge_validation.py) | Historical figures and paired data under `fig_<TAG>/discharge/` and `txt_<TAG>/discharge/`; Nash–Sutcliffe and Kling–Gupta efficiency statistics. |
 | Daily WSE | `sh s02-wse_validation.sh` | [`src/wse_validation.py`](src/wse_validation.py) | Historical figures and paired data under `fig_<TAG>/wse/` and `txt_<TAG>/wse/`; root mean square error. No equivalent generic v5 WSE workflow was identified. |
-| Monthly FWE | `sh s03-flood_extent_validation.sh` | [`src/flood_extent_validation.py`](src/flood_extent_validation.py) | Historical time-series figures and paired data under `fig_<TAG>/fwe/` and `txt_<TAG>/fwe/`; correlation coefficient. Tutorial 11 provides an event-specific inundation analysis, not a generic replacement. |
+| Monthly FWE | `sh s03-flood_extent_validation.sh` | [`src/flood_extent_validation.py`](src/flood_extent_validation.py) | Historical time-series figures and paired data under `fig_<TAG>/fwe/` and `txt_<TAG>/fwe/`; correlation coefficient. Workflow 01 provides an event-specific inundation analysis, not a generic replacement. |
 
 The wrappers call the Python programs with their configured arguments. These commands describe the pre-move archive workflow, not supported v5 execution. For current v5 execution, see the [gosh_test guide](../../../gosh_test/README.md). The historical experiment guide is [here](../../../legacy/gosh/README.md).

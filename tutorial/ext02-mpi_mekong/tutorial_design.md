@@ -1,10 +1,10 @@
 # Tutorial Design — ext02: MPI Mekong
 
-**Status:** Phase 1 implementation and L1 operational validation, Phase 2 map preparation and Figure 01 visualization, and Phase 3a's four parallel-execution experiments including the one-year follow-up are complete on `feature/package-builder`. The later output-comparison visualization and learner User Guide remain future work. The branch-local project status is a proposal pending publication to `origin/main`.
+**Status:** Phase 1 implementation and L1 operational validation, Phase 2 map preparation and Figure 01 visualization, and Phase 3a's four parallel-execution experiments including a final 60-day comparison are complete on `feature/package-builder`. The later output-comparison visualization and learner User Guide remain future work. The branch-local project status is a proposal pending publication to `origin/main`.
 
 ## Purpose and audience
 
-ext02 is a proposed, intermediate-level Extension Tutorial for users familiar with building and running CaMa-Flood. It will explain the existing basin-based MPI option through a small Mekong 15-minute example. The goal is to make the current implementation usable and understandable, not to redesign its parallel algorithm or claim performance gains. A future ext03 may study larger global or HPC runs; it is outside this proposal.
+ext02 is an Extension Tutorial for users familiar with building and running CaMa-Flood. It explains the existing basin-based MPI option through a small Mekong 15-minute example that can run on a typical workstation. The goal is to make the current implementation usable and understandable, not to redesign its parallel algorithm or claim general performance gains. The four OMP/MPI/hybrid comparison runs use a lightweight 60-day period. A future `large01-mpi_global` may use Package Additional Data for global MPI/OpenMP performance and scalability studies on workstations or HPC systems; it is not implemented here.
 
 ## Learning objectives
 
@@ -20,7 +20,7 @@ Learners should be able to:
 
 The Tutorial preserves the current v5 MPI implementation. It uses the standard `standard` basin-merge mode, the maintained basin aggregation and region assignment tools, rank-to-region ordering, the existing collective operations, and current model I/O. It introduces no inter-process river-exchange algorithm or per-process map/runoff I/O. MPI region maps and the process count must agree. Bifurcation pathways whose two endpoints are not both active in a process-local vector are omitted from that process's active pathway lists; the existing dropped-pathway diagnostic is used to expose this partition effect. This is not a dedicated MPI bifurcation parameter product.
 
-The ext02 parallel comparison covers 2000-01-01 00:00 through 2001-01-01 00:00 exclusive (366 days, including leap day). It uses the Mekong 15-minute map and standard `nextxy.nc`, the `repo-mek_1deg` daily runoff series in annual NetCDF (`runoff2000.nc`, mm day-1), the matching 1-degree input matrix, a 3600-second base timestep with adaptive stepping, bifurcation routing, and daily `outflw` NetCDF output plus an end-of-run NetCDF Restart. The initial 40-day comparison used the short monthly Binary fixture. Its January-February 60 daily fields were checked to match the annual NetCDF data exactly; the annual NetCDF form is now used to supply the remaining 306 days without changing the daily values or input grid. Tutorial01 retains its separate 40-day Binary example.
+The final ext02 parallel comparison covers 2000-01-01 00:00 through 2000-03-01 00:00 exclusive (60 days). It uses the Mekong 15-minute map and standard `nextxy.nc`, the `repo-mek_1deg` daily runoff series in annual NetCDF (`runoff2000.nc`, mm day-1), the matching 1-degree input matrix, a 3600-second base timestep with adaptive stepping, bifurcation routing, and daily `outflw` NetCDF output plus an end-of-run NetCDF Restart. The annual NetCDF input is retained for this final run; its first 60 daily fields were previously checked to match the corresponding Binary fixture exactly. The four scripts use the same daily values, input grid and matrix. A prior full-year extension showed the same relative ordering tendency—OMP4 and MPI2-OMP2 slower than OMP1, MPI4-OMP1 fastest—so the shorter 60-day period is retained for Tutorial lightness. Tutorial01 remains a separate 40-day Binary example.
 
 Run `s01-setup_fortran.sh` to configure the compiler and, for MPI experiments,
 the machine-local Launcher. A successful Launcher may be saved to the ignored
@@ -46,8 +46,8 @@ so bit-identical outputs are not required. Interpret differences alongside
 the region and pathway diagnostics. A single elapsed-time measurement is
 descriptive for the recorded machine and run order, not an HPC benchmark or a
 general claim about parallel efficiency. The 40-day results are retained in
-the original Phase 3a report; the current scripts and metadata describe the
-366-day follow-up. See the [one-year follow-up report](design/work_report_phase3a_followup.md).
+the original Phase 3a report; the one-year results are retained in history, and the current scripts and metadata describe the
+60-day final comparison. See the [60-day report](design/work_report_phase3a_final_60day.md).
 
 ## Development phases
 
@@ -56,7 +56,7 @@ the original Phase 3a report; the current scripts and metadata describe the
 | 0 | Survey current and legacy assets; specify a reviewable contract and plan | L0 | Complete; Phase 0 findings remain historical in `design/survey_report.md`. |
 | 1 | MPI setup, independent build, Tutorial-owned two-region map, and MPI2-OMP1 40-day run | L1 | Complete on macOS arm64; build, map preparation, run outputs, and Restart checked. |
 | 2 | Prepare and visualize 2- and 4-region maps; inspect dropped pathways | L1 | Complete on `feature/package-builder`; Figure 01 compares basin aggregation and both region maps with the existing per-count diagnostics. |
-| 3a | Run OMP1 baseline, OMP4, MPI2-OMP2, and MPI4-OMP1; record descriptive elapsed time | L1 | Complete on macOS arm64; one sequential run per configuration over 366 days, output and Restart checked. Original 40-day timing/results remain historical. |
+| 3a | Run OMP1 baseline, OMP4, MPI2-OMP2, and MPI4-OMP1; record descriptive elapsed time | L1 | Complete on macOS arm64; one sequential run per configuration over 60 days, output and Restart checked. The earlier 40-day and one-year results remain historical. |
 | 3b | Visualize and interpret cross-configuration model-output differences | L1–L2 | Not started. |
 | 4 | Learner documentation and development-record consolidation | L1 | Not started; no User Guide is claimed. |
 

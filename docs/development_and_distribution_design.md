@@ -473,8 +473,8 @@ dated implementation snapshot and design discussion below. The maintainer
 reports clean-local-environment operational acceptance for all maintained
 `gosh_test/` workflows, Tutorial01, Tutorial02, current `visualization/`
 scripts, and Developer Import of 287 files (2,253,205,642 bytes) from the
-separate Package Additional Data store. Tutorial11 and Guide01 remain in
-development and are outside β02 acceptance. These reported runs do not establish
+separate Package Additional Data store. Workflow01 and Guide01 are separate
+research/developer scopes outside β02 acceptance. These reported runs do not establish
 independent scientific validation, an all-platform/optional-feature matrix, or
 redistribution permission. Package Developer Import, read-only Diff,
 clean-source extraction, and beta distribution-directory assembly are

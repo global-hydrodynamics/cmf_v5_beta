@@ -60,7 +60,7 @@ Missing boundary records fail conversion rather than being synthesized.
 | `s02-convert_CMF_nc.sh` | Argument-driven conversion stage (daily/monthly/yearly NetCDF and information) |
 | `sample-global_2day.sh` | Download, convert and summarize global January 1–2, 2000 |
 | `sample-japan_hourly.sh` | Download, convert and summarize Japan, September 1–10, 2007 |
-| `tutorial11-Rhine_2021Jul.sh` | Tutorial 11 Rhine event-specific Product Shell, July 1–20, 2021 |
+| [Workflow 01 Rhine Product Shell](../../tutorial/workflow01-event_based/run_script/s12-prepare_runoff.sh) | Event-specific ERA5-Land workflow entry point, July 1–31, 2021 |
 | `workflow.sh` | Shared Shell arguments, execution, jobs and logs |
 | `download_era5land.py` | Standalone CDS client and request dry-run |
 | `convert_CMF_nc.py` | Standalone accumulated-runoff conversion |
@@ -92,7 +92,7 @@ are already tracked, and the renamed global product is eligible for tracking.
 Only the converted files and README belong in Git; originals, logs and generated
 information remain ignored. Review download-specific attribution/licence
 information before publication. The subdaily accumulation-cycle conversion is
-corrected (KG-0019), and the maintained global, Japan, and Tutorial 11 samples
+corrected (KG-0019), and the maintained global, Japan, and Workflow 01 samples
 have been regenerated or source-checked for their current interval-start
 attribution as recorded below. GOSH/Input Matrix integration remains product-
 specific; only the bounded synthetic model-input check recorded in DT-0278 has
@@ -148,13 +148,13 @@ directory. A failed download stops the product before conversion. Neither
 stage has independent scientific/experiment defaults to edit; the Product Shell
 passes them explicitly to both stages.
 
-The Tutorial 11 Rhine Product Shell is a study-specific example, not a reusable
+The Workflow 01 Rhine Product Shell is a study-specific example, not a reusable
 registry dataset. It is maintained at
-`tutorial/tutorial11-event_evaluation/run_script/s12-prepare_runoff.sh` and
+`tutorial/workflow01-event_based/run_script/s12-prepare_runoff.sh` and
 writes to the Tutorial-local `inp/ERA5land-Rhine2021Jul/` directory by passing
 `--inp-root`. Without that option, the shared workflow retains its default
 `$CMF_V50_ROOT/inp/` output root. Raw files, converted event data and logs
-remain ignored. See the [Tutorial 11 Step 12 Prompt](../../tutorial/tutorial11-event_evaluation/p12-era5land_runoff_preparation.md)
+remain ignored. See the [Workflow 01 Step 12 Prompt](../../tutorial/workflow01-event_based/p12-era5land_runoff_preparation.md)
 and its metadata for the observed grid and scientific limitations.
 
 The only supported format is `FORMAT="netcdf"` / `--format netcdf`. Binary
@@ -274,7 +274,7 @@ are recorded separately below.
 
 ## Real-product regeneration follow-up (2026-12-03)
 
-DT-0259 applied the corrected converter to the tracked Japan hourly sample and the local Tutorial 11 Rhine hourly dataset. The Japan workflow acquired source dates 2007-08-31 through 2007-09-10; the Rhine workflow reused July source files and acquired only June 30. Source-level interval checks and complete-cycle totals passed. See the dataset READMEs, Tutorial 11 Step 12 metadata and VR-0307. This follow-up did not run CaMa-Flood or downstream analyses; it does not alter the documented behavior of synthetic/offline tests.
+DT-0259 applied the corrected converter to the tracked Japan hourly sample and the local Workflow 01 Rhine hourly dataset. The Japan workflow acquired source dates 2007-08-31 through 2007-09-10; the Rhine workflow reused July source files and acquired only June 30. Source-level interval checks and complete-cycle totals passed. See the dataset READMEs, Workflow 01 Step 12 metadata and VR-0307. This follow-up did not run CaMa-Flood or downstream analyses; it does not alter the documented behavior of synthetic/offline tests.
 
 ## Interval-start attribution follow-up (2026-12-10)
 
@@ -282,7 +282,7 @@ DT-0278 supersedes the previous converted-time-label convention: accumulation
 differences remain on ERA5-Land source valid times, then output labels shift to
 the corresponding interval starts. The planner includes the required final
 next-day valid-time record; the output has CF interval bounds. The global
-two-day sample, Japan hourly sample, and Tutorial 11 Rhine forcing were
+two-day sample, Japan hourly sample, and Workflow 01 Rhine forcing were
 regenerated and source-checked. The existing CF reader also completed short
 synthetic Daily and Hourly checks on the available Mekong map/Input Matrix.
 This did not test the regenerated Rhine spatial field or rerun Step 14; see

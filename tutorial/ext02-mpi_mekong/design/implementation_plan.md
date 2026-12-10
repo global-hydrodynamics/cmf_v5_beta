@@ -122,6 +122,24 @@ DT-0286 / VR-0332 and in `historical_40_day_run` in the experiment metadata.
 See the [follow-up Work Report](work_report_phase3a_followup.md),
 DT-0287, and VR-0333.
 
+### Phase 3a finalization — 60-day tutorial runs
+
+After the one-year extension, the maintainer selected a 60-day final period
+(2000-01-01 00:00 through exclusive 2000-03-01 00:00) to keep the learning
+workflow light. The relative timing tendency was unchanged: OMP4 and MPI2-OMP2
+were slower than OMP1, while MPI4-OMP1 was fastest. The four existing scripts
+continue to read the annual NetCDF runoff; no other experiment settings, output
+configuration, or timing method changed.
+
+The final sequential run times were 3.512 s (OMP1), 6.345 s (OMP4), 4.560 s
+(MPI2-OMP2), and 1.476 s (MPI4-OMP1), corresponding to speedups of 1.000×,
+0.553×, 0.770×, and 2.379×. Each output contains 60 daily `outflw` records
+and a readable end Restart at 2000-03-01 00:00. The original 40-day and
+366-day evidence and timings remain in their prior Work Reports, validation
+records, and the history sections of `metadata/03a_parallel_experiments.json`.
+See the [final 60-day Work Report](work_report_phase3a_final_60day.md), DT-0288,
+and VR-0334.
+
 ## Out of Phase 1
 
 At the Phase 1 milestone, these activities were outside its authorization: do not implement multi-OS auto-detection, install MPI libraries, add a generic job-scheduler layer, test `small_basins`, build the 4-rank experiment matrix, assert scaling, create learner materials, or modify MPI algorithms. Subsequent approvals may authorize specific later-phase work; they do not imply blanket approval for these items.

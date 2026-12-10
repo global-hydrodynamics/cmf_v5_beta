@@ -6,7 +6,7 @@
 
 **v5b02 is the current usable beta being prepared for release.** It is not a stable production release, and interfaces, file layouts and workflows may still change.
 
-The maintainer reports successful operational runs in a clean local development environment for all maintained `gosh_test/` workflows, Tutorial01, Tutorial02 and all current `visualization/` scripts (including workflows using tutorial-generated outputs), and a successful Developer Import of the Package Additional Data set. These results support the stated β02 beta scope; they do not establish independent scientific validation, universal platform support, or validation of every optional feature combination. Tutorial11 and Guide01 remain under development and are outside β02 acceptance.
+The maintainer reports successful operational runs in a clean local development environment for all maintained `gosh_test/` workflows, Tutorial01, Tutorial02 and all current `visualization/` scripts (including workflows using tutorial-generated outputs), and a successful Developer Import of the Package Additional Data set. These results support the stated β02 beta scope; they do not establish independent scientific validation, universal platform support, or validation of every optional feature combination. Workflow01 and Guide01 are separate research/developer scopes outside β02 acceptance.
 
 - Report bugs or suggest improvements through [GitHub Issues](https://github.com/global-hydrodynamics/cmf_v5_beta/issues). Include the exact beta/package revision, OS/compiler, reproduction steps and relevant logs.
 - Begin with [Tutorial01](tutorial/tutorial01-get_started/README.md) for the standard build and short run, and [Tutorial02](tutorial/tutorial02-mekong_netcdf_4exp/README.md) for the NetCDF multi-experiment example.
@@ -25,7 +25,7 @@ The v5 software effort aims to improve readability and maintainability, make ext
 | Category | Current status |
 | --- | --- |
 | β02 operational scope | Maintainer-reported clean-local-environment runs cover maintained `gosh_test/`, Tutorial01, Tutorial02 and current Visualization scripts; Package Additional Data Developer Import completed for 287 files (2,253,205,642 bytes). This is operational evidence, not independent scientific validation or a cross-platform support matrix. |
-| Under development / separate scope | Tutorial11 and Guide01 remain in development. Independently approved model-regression references, broader platform and optional-feature coverage, and formal scientific validation remain separate work. |
+| Separate scope | Workflow01 is a Research Workflow and Guide01 is a contributor resource; neither is part of β02 acceptance. Independently approved model-regression references, broader platform and optional-feature coverage, and formal scientific validation remain separate work. |
 | Retained legacy | Historical v4 model/build/run files are tracked under `legacy/`; remaining legacy tools are in `etc/` and `map/src/`. Migrated components are archived under [`etc/legacy_migrated/`](etc/legacy_migrated/README.md) and are not current v5 dependencies. |
 | Package preparation | Developer Import, read-only Diff, clean-source extraction and beta distribution-directory assembly are implemented. Data provenance/redistribution review and runtime/scientific validation remain separate; see the [package guide](package/README.md). |
 
@@ -159,7 +159,7 @@ The v4 manuals remain useful scientific background and records of earlier interf
 | Reservoirs and levees | [Reservoir manual](doc/Manual_ReservoirOperation_v420.docx); [legacy preparation](map/src/src_dam/ReadMe.md); [levee guide](doc/levee.md); [levee manual](doc/LeveeParameter.docx) |
 | Upstream inflow and HPC | [Upstream inflow manual](doc/Mannual_UpstreamInflowScheme.docx); [HPC notes](doc/Note_HighPerformanceComputing.docx); [legacy HPC examples](etc/options_HPC/README.md) |
 | Gauge allocation | [Allocation manual](doc/Manual_AllocateRiverGauges.docx); [attribute-error supplement](doc/Supp_GaugeAttributeError.docx) |
-| Downscaling and observations | [Portable Python downscaling package](tools/downscale_flddph/README.md); [archived Fortran workflow](etc/legacy_migrated/downscale_flddph/ReadMe.md); [method notes](doc/Note_Downscaling.docx); [archived validation examples](etc/legacy_migrated/validation/ReadMe.md); [Tutorial 11 event-specific comparisons](tutorial/tutorial11-event_evaluation/README.md) |
+| Downscaling and observations | [Portable Python downscaling package](tools/downscale_flddph/README.md); [archived Fortran workflow](etc/legacy_migrated/downscale_flddph/ReadMe.md); [method notes](doc/Note_Downscaling.docx); [archived validation examples](etc/legacy_migrated/validation/ReadMe.md); [Workflow 01 event-specific comparisons](tutorial/workflow01-event_based/README.md) |
 | Water temperature and ice | [Heatlink diagnostics](src_main/heatlink/README.md); optional v5 configurations require separate validation. |
 | Distribution and history | [Current distribution design](docs/development_and_distribution_design.md); [historical v4 package guide](doc/HowTo_Make_Package.md); [Versions.md](Versions.md); [research records](research/README.md) |
 

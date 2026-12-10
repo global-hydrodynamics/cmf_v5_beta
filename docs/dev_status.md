@@ -6,7 +6,7 @@ Working-tree updates remain proposals until published. V4 maintenance is separat
 
 ## Current v5 work
 
-### ext02 MPI Mekong — Phase 3a one-year follow-up complete (DT-0280–DT-0287; branch-local proposal)
+### ext02 MPI Mekong — Phase 3a final 60-day runs complete (DT-0280–DT-0288; branch-local proposal)
 
 On `feature/package-builder`, the MPI setup probe, isolated MPI build,
 two-region Tutorial map, dropped-bifurcation diagnostic, and 40-day MPI2-OMP1
@@ -31,10 +31,13 @@ executables and configured Launcher. The measured times were 2.502, 4.323,
 respectively, for the historical 40-day runs. The Phase 3a follow-up
 extended all four comparisons to the leap year 2000 using the same daily
 `repo-mek_1deg` runoff series in annual NetCDF form; the Binary fixture's first
-60 days were compared exactly with the annual file. The new times were 26.777,
-42.662, 29.028, and 9.044 seconds, with 366 daily `outflw` records and an
-end-of-run NetCDF Restart for each run. These single-run macOS timings are
-descriptive for this case, not a general parallel-efficiency claim. Phase 3b
+60 days were compared exactly with the annual file. The 60-day follow-up kept the annual NetCDF input and changed only the period.
+The one-year extension retained the same relative tendency, so the shorter
+period was selected for Tutorial lightness. Final times were 3.512, 6.345,
+4.560, and 1.476 seconds, with 60 daily `outflw` records and an end Restart
+for each. Forty-day and one-year timings remain historical in prior reports
+and metadata. These single-run macOS timings are descriptive, not a general
+parallel-efficiency claim. Phase 3b
 output visualization, learner documentation, and Linux/WSL/HPC work remain
 future work. The branch-local status proposal is pending publication to
 `origin/main`. See
@@ -43,13 +46,32 @@ future work. The branch-local status proposal is pending publication to
 [DT-0285](../research/records/DT-0285.md),
 [DT-0286](../research/records/DT-0286.md),
 [DT-0287](../research/records/DT-0287.md),
+[DT-0288](../research/records/DT-0288.md),
 [VR-0326](../research/records/validation_runs/VR-0326.md),
 [VR-0327](../research/records/validation_runs/VR-0327.md),
 [VR-0331](../research/records/validation_runs/VR-0331.md),
 [VR-0332](../research/records/validation_runs/VR-0332.md),
-[VR-0333](../research/records/validation_runs/VR-0333.md), and the
+[VR-0333](../research/records/validation_runs/VR-0333.md),
+[VR-0334](../research/records/validation_runs/VR-0334.md), and the
 [Phase 3a Work Report](../tutorial/ext02-mpi_mekong/design/work_report_phase3a.md) and
-[one-year follow-up report](../tutorial/ext02-mpi_mekong/design/work_report_phase3a_followup.md).
+[one-year follow-up report](../tutorial/ext02-mpi_mekong/design/work_report_phase3a_followup.md) and
+[final 60-day report](../tutorial/ext02-mpi_mekong/design/work_report_phase3a_final_60day.md).
+
+### Tutorial series and Workflow 01 organization (DT-0289; branch-local proposal)
+
+Tutorial entries now use four purpose-based series with independent two-digit
+sequences: `tutorialNN` (Basic), `extNN` (Extension), `workflowNN` (Research
+Workflow), and `largeNN` (Large-scale). The event-based Rhine study has moved
+from `tutorial/tutorial11-event_evaluation/` to
+`tutorial/workflow01-event_based/`; active paths, the tutorial index and
+registry, and current user-facing links were updated. Historical reports,
+research records, and immutable commit links retain the name/path used at the
+time. `large01-mpi_global` is a future large-scale MPI/OpenMP study; it has not
+been created. Package Builder source has no Tutorial-specific selection or
+path dependency, so no package code or dataset registration changed. Static
+path/catalog checks and the separate ext02 L1 runs are recorded in DT-0289,
+VR-0335, and VR-0334. This status entry is a branch-local proposal pending
+publication to `origin/main`.
 
 ### NetCDF coordinate metadata standardization (DT-0275; branch-local proposal)
 
@@ -514,7 +536,7 @@ rule;16 of17 pXX add configuration/delivery guidance and case/history labels.
 p21 already complies and is unchanged. Original procedure/command preservation,
 usage and scoped-document checks pass (VR-0227);15 historical registry errors
 persist. No scientific execution or implementation/data/result changes.
-See the [development record](../tutorial/tutorial11-event_evaluation/development_log/development_log.md).
+See the [development record](../tutorial/workflow01-event_based/development_log/development_log.md).
 
 
 ### Tutorial11 Step31 scientific synthesis (DT-0182, 2026-11-24)
@@ -529,7 +551,7 @@ source/data/figure changes or comparison with older synthesis. The Step 31
 deliverables are committed in `f4eb97ce` on `feature/package-builder`. This
 branch-local ledger is not the published record: `origin/main:docs/dev_status.md`
 remains the publication source of truth until separately updated.
-See [Step31 work and limitations](../tutorial/tutorial11-event_evaluation/AI_work_report/31_scientific_results_synthesis.md).
+See [Step31 work and limitations](../tutorial/workflow01-event_based/AI_work_report/31_scientific_results_synthesis.md).
 
 ### Tutorial11 Step24 scientific assessment completion (DT-0173, 2026-11-24)
 
@@ -1796,7 +1818,7 @@ availability metadata and necessary retired-test/entry references plus research
 records. No data retrieval/recalculation, new model/analysis/figure execution,
 fingerprint rewrite or environment installation. Existing dy environment supports
 13 passing synthetic GFM contracts. Step24 remains final; Step25 canceled.
-See the [preparation record](../tutorial/tutorial11-event_evaluation/AI_work_report/00_synthesis_preparation.md).
+See the [preparation record](../tutorial/workflow01-event_based/AI_work_report/00_synthesis_preparation.md).
 Changes remain uncommitted for review; four pre-existing Shell mode edits kept.
 
 
@@ -1809,7 +1831,7 @@ Human-Configurable, AI-Executable convention normative for future local work;
 shared tutorial adoption is proposed only. All22 Shell syntax checks,21 stubbed
 configuration invocations,13 focused GFM tests and8 default-image comparisons
 pass. No model/acquisition/full peak run; unavailable-data/OSM limits remain.
-See [configuration Work Report](../tutorial/tutorial11-event_evaluation/AI_work_report/00_shell_configurability.md)
+See [configuration Work Report](../tutorial/workflow01-event_based/AI_work_report/00_shell_configurability.md)
 and VR-0218. Prior edits preserved; no commit/push in this follow-up.
 
 
@@ -1835,7 +1857,7 @@ file on feature/package-builder. Codex edits only that implementation plus requi
 work/log/research records; no overlapping work claim was present. Workflow
 header/docstrings, stage headings and continuation indentation are improved.
 Compilation and executable AST equality excluding docstrings pass; no scientific
-processing/rendering. See the [Step03c Work Report](../tutorial/tutorial11-event_evaluation/AI_work_report/03c_gfm_classification.md)
+processing/rendering. See the [Step03c Work Report](../tutorial/workflow01-event_based/AI_work_report/03c_gfm_classification.md)
 and VR-0220. Source defaults/data/figures are preserved; uncommitted for review.
 
 
@@ -1848,7 +1870,7 @@ No overlapping open Tutorial11 Issue/PR found; remote refs inspected without a
 branch change. No functional refactor, Shell/product/metadata/scientific-report
 change or analysis run. All20 syntax/normalized AST/signature checks and19
 isolated CLI help comparisons pass. Existing15 research errors remain.
-See the single [Work Report](../tutorial/tutorial11-event_evaluation/AI_work_report/00_python_readability.md)
+See the single [Work Report](../tutorial/workflow01-event_based/AI_work_report/00_python_readability.md)
 and VR-0221. Changes remain uncommitted for review.
 
 
@@ -1860,8 +1882,8 @@ research records; no overlapping open Issue/PR found. Six chapters present all16
 completed Step outcomes with14 existing figures and17 tables, retaining all8
 Survey tables. Each Step links scientific and execution evidence. No source,
 data, metadata, figures, computation or input/SHA revalidation changed.
-[Case study](../tutorial/tutorial11-event_evaluation/AI_survey_report/00_scientific_results.md)
-and [execution account](../tutorial/tutorial11-event_evaluation/AI_work_report/00_synthesis_preparation.md)
+[Case study](../tutorial/workflow01-event_based/AI_survey_report/00_scientific_results.md)
+and [execution account](../tutorial/workflow01-event_based/AI_work_report/00_synthesis_preparation.md)
 record document checks and limits (VR-0222). Existing15 research errors remain;
 changes are uncommitted for review. No separate main report or external submission.
 
@@ -1886,12 +1908,12 @@ edition and scientific products unchanged. No new analysis or Word/PDF export;
 DT-0181 (2026-11-24), approved Tutorial11 directory/path maintenance on existing
 feature/package-builder:10 processing and11 plotting Shell entry points moved
 to run_script/ and plot_script/; process document migrated to
-[Tutorial11 README](../tutorial/tutorial11-event_evaluation/README.md).
+[Tutorial11 README](../tutorial/workflow01-event_based/README.md).
 Root anchors and active references repaired; settings/implementations/scientific
 reports/modes and pre-existing deletions preserved.21 syntax checks,126 isolated
 path/settings probes,3 no-op argument captures and114 guidance links PASS
 (VR-0225). Existing environment and frozen-report link limitations are in the
-[consolidated work record](../tutorial/tutorial11-event_evaluation/AI_work_report/00_directory_organization.md).
+[consolidated work record](../tutorial/workflow01-event_based/AI_work_report/00_directory_organization.md).
 No scientific rerun or compatibility wrappers. Uncommitted;15 prior registry errors.
 
 

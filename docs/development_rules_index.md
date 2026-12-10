@@ -50,7 +50,7 @@ source and link to it.
 | [`earth-science-interoperability`](../.agents/skills/earth-science-interoperability/SKILL.md) | Optional review of external scientific tools and data-product interfaces when requested or materially useful; it is not a mandatory test gate. |
 
 For example, a `src_main/` numerical change uses the repository and Fortran
-rules plus risk-proportionate validation; a Tutorial 11 figure uses tutorial
+rules plus risk-proportionate validation; a Research Workflow figure uses workflow
 and visualization rules, without implying Gallery publication; package work
 uses repository approval rules and the package design/catalog. Apply only the
 Skills relevant to the assigned task.

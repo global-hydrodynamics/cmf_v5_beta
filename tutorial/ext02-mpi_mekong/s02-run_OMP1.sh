@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run the ext02 366-day Mekong parallel-execution comparison: OMP1.
+# Run the ext02 60-day Mekong parallel-execution comparison: OMP1.
 # Prerequisites: configure CMF_V50_ROOT; use the prebuilt executable, map,
 # runoff/input matrix, and (for MPI) Tutorial-local region map and Launcher.
 # Run from any directory. The Namelist, logs, outputs, and end Restart are kept
@@ -22,21 +22,21 @@ MPI_NPROCS="disabled"     # MPI is disabled for this serial OpenMP baseline.
 OMP_NUM_THREADS=1          # OpenMP threads per process.
 REGION_MAP="not used"     # Region maps apply only to MPI experiments.
 
-# Common scientific experiment conditions (end time is exclusive: 366 days, leap year 2000).
+# Common scientific experiment conditions (end time is exclusive: 60 days).
 START_YEAR=2000
 START_MONTH=1
 START_DAY=1
 START_HOUR=0
-END_YEAR=2001
-END_MONTH=1
+END_YEAR=2000
+END_MONTH=3
 END_DAY=1
 END_HOUR=0
 DT=3600                              # Base timestep [s]; adaptive stepping may shorten it.
 LADPSTP=".TRUE."                    # Adaptive timestep.
 LPTHOUT=".TRUE."                    # Route the configured bifurcation pathways.
 
-# Use the same 1-degree Mekong daily runoff series in its full-year NetCDF form.
-# The short Binary fixture contains only Jan-Feb; the annual NetCDF supplies all 366 days.
+# Use the existing annual NetCDF file for the same 1-degree Mekong daily runoff series.
+# It covers the complete calendar year, including leap day; this run uses its first 60 daily records.
 # Keep the standard Mekong network and its paired 1-degree runoff input matrix.
 NEXTXY="$MAPDIR/nextxy.nc"
 ROFFTAG="repo-mek_1deg"
@@ -68,7 +68,7 @@ RUNDIR="$SCRIPT_DIR/out/omp1"
 EXEC_CMF="$CMF_V50_ROOT/src_main/MAIN_cmf"
 PROCESS_COUNT=3
 
-cmf_check_init "Run ext02 Mekong OMP1 (full leap year)"
+cmf_check_init "Run ext02 Mekong OMP1 (two months)"
 
 cmf_check_step 1 "$PROCESS_COUNT" "Prepare isolated OMP1 run directory"
 mkdir -p "$RUNDIR"
