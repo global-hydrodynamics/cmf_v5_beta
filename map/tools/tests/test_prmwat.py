@@ -91,14 +91,14 @@ class PermanentWaterTests(unittest.TestCase):
             check=False,
         )
 
-    def test_legacy_classification_flddif_boundary_missing_value_and_cap(self) -> None:
+    def test_inclusive_flddif_boundary_excludes_missing_value_and_caps(self) -> None:
         self.make_inputs(grdare=[0.0004, 0.0008, 0.0001, 0.0003])
         result = self.run_program()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("flddif=-9999", result.stdout)
+        self.assertNotIn("flddif=-9999", result.stdout)
         self.assertIn("Catchments capped at ctmare: 1", result.stdout)
         values = struct.unpack("<4f", (self.map_root / "prmwat.bin").read_bytes())
-        self.assertEqual(values, (100.0, 0.0, -9999.0, 300.0))
+        self.assertEqual(values, (100.0, 0.0, -9999.0, 0.0))
 
     def test_missing_grdare_uses_legacy_fallback(self) -> None:
         result = self.run_program()

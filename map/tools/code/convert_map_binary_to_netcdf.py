@@ -429,8 +429,12 @@ def write_netcdf(args: argparse.Namespace, rows: list[dict[str, str]], params: t
         lat_values = array.array("d", (north - (i + 0.5) * resolution for i in range(ny)))
         put_text(lib, ncid.value, lon_var.value, "units", "degrees_east")
         put_text(lib, ncid.value, lon_var.value, "standard_name", "longitude")
+        put_text(lib, ncid.value, lon_var.value, "long_name", "longitude")
+        put_text(lib, ncid.value, lon_var.value, "axis", "X")
         put_text(lib, ncid.value, lat_var.value, "units", "degrees_north")
         put_text(lib, ncid.value, lat_var.value, "standard_name", "latitude")
+        put_text(lib, ncid.value, lat_var.value, "long_name", "latitude")
+        put_text(lib, ncid.value, lat_var.value, "axis", "Y")
         check(
             lib,
             lib.nc_put_var_double(

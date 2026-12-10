@@ -4,6 +4,10 @@ These evolving instructions implement the framework principles in the [tutorial 
 
 Write or update the learner manual at `<tutorial>/README.md`, following the canonical naming and migration rule in [How to develop tutorials](how_to_develop_tutorials.md). Do not create a new `manual_*.md` learner manual.
 
+## Optional collaborative design and authoring
+
+For a scientifically or educationally complex manual, a reviewable Manual Design can provide a shared contract between the subject expert, designer, technical reviewer, and author. One useful arrangement is for the maintainer or domain expert to confirm scientific intent and learning outcomes; a technical contributor to check the design against current source, data, workflows, and validation evidence; an author to write from the approved design; and the maintainer to review scientific interpretation and instructional clarity. The same person or agent may fill more than one role, and a separate Manual Design or multi-agent process is not required for every Tutorial. Use explanatory schematics for concepts and data-derived figures for actual results, and label their different evidentiary roles.
+
 ## Ground the manual in evidence
 
 - Inspect current scripts, source interfaces, configuration, metadata, bundled data, and generated outputs.

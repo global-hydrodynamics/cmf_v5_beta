@@ -151,9 +151,9 @@ class OutputFormatTests(unittest.TestCase):
         raw = xr.Dataset(
             {"runoff": (("time", "lat", "lon"), np.array([
                 [[0.05, 0.10], [0.15, 0.20]], [[0.4, 0.5], [0.6, 0.7]],
-                [[0.6, 0.8], [1.0, 1.2]],
+                [[0.5, 0.6], [0.7, 0.8]],
             ], dtype=np.float32), {"units": "m"})},
-            coords={"time": pd.to_datetime(["1999-12-31T12", "2000-01-01T00", "2000-01-01T12"]), "lat": [0.0, 1.0], "lon": [10.0, 11.0]},
+            coords={"time": pd.to_datetime(["1999-12-31T12", "2000-01-01T12", "2000-01-02T00"]), "lat": [0.0, 1.0], "lon": [10.0, 11.0]},
         )
         args = Namespace(
             input_variable="runoff", output_variable="runoff", timestep_hours=12, lat_order="NtoS", input_file_unit="daily",
@@ -163,6 +163,13 @@ class OutputFormatTests(unittest.TestCase):
             raw, args, pd.Timestamp("2000-01-01").date(), pd.Timestamp("2000-01-01").date()
         )
         self.assertEqual(result["runoff"].attrs["units"], "mm")
+        self.assertEqual(result["runoff"].attrs["cell_methods"], "time: sum")
+        self.assertEqual(result["time"].attrs["bounds"], "time_bounds")
+        np.testing.assert_array_equal(
+            result["time_bounds"].values,
+            np.array([[np.datetime64("2000-01-01T00"), np.datetime64("2000-01-01T12")],
+                      [np.datetime64("2000-01-01T12"), np.datetime64("2000-01-02T00")]])
+        )
         self.assertEqual(result.sizes["time"], 2)
         np.testing.assert_array_equal(result["lat"].values, [1.0, 0.0])
         with tempfile.TemporaryDirectory() as temp:
@@ -175,6 +182,40 @@ class OutputFormatTests(unittest.TestCase):
                 self.assertTrue(written["runoff"].encoding["zlib"])
                 self.assertEqual(written["runoff"].encoding["complevel"], 3)
                 self.assertTrue(written["runoff"].encoding["shuffle"])
+
+    def test_daily_and_hourly_totals_match_same_physical_day(self):
+        hourly_times = pd.date_range("2000-01-01", "2000-01-02", freq="h")
+        hourly_values = np.array([
+            0.024 if stamp.hour == 0 else stamp.hour * 0.001
+            for stamp in hourly_times
+        ], dtype=np.float32)[:, None, None]
+        hourly_raw = xr.DataArray(
+            hourly_values, dims=("time", "lat", "lon"),
+            coords={"time": hourly_times, "lat": [0.0], "lon": [10.0]},
+            name="runoff", attrs={"units": "m"},
+        ).to_dataset()
+        daily_raw = xr.DataArray(
+            np.array([0.024, 0.030], dtype=np.float32)[:, None, None],
+            dims=("time", "lat", "lon"),
+            coords={"time": pd.to_datetime(["2000-01-02", "2000-01-03"]), "lat": [0.0], "lon": [10.0]},
+            name="runoff", attrs={"units": "m"},
+        ).to_dataset()
+        common = dict(input_variable="runoff", output_variable="runoff", lat_order="NtoS",
+                      input_file_unit="daily", input_pattern="synthetic.nc")
+        hourly = convert_nc.build_output_dataset(
+            hourly_raw, Namespace(timestep_hours=1, **common),
+            pd.Timestamp("2000-01-01").date(), pd.Timestamp("2000-01-01").date(),
+        )
+        daily = convert_nc.build_output_dataset(
+            daily_raw, Namespace(timestep_hours=24, **common),
+            pd.Timestamp("2000-01-01").date(), pd.Timestamp("2000-01-01").date(),
+        )
+        self.assertEqual(float(hourly.runoff.sum()), 24.0)
+        self.assertEqual(float(daily.runoff.sum()), 24.0)
+        np.testing.assert_array_equal(hourly.time.values, pd.date_range("2000-01-01", periods=24, freq="h").values)
+        np.testing.assert_array_equal(daily.time_bounds.values[0], np.array([
+            np.datetime64("2000-01-01"), np.datetime64("2000-01-02")
+        ]))
 
 
 

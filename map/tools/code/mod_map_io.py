@@ -447,6 +447,10 @@ def _write_netcdf(path, values, dtype, grid, *, global_attributes=None,
             lat = dataset.createVariable('lat', 'f8', ('lat',))
             lon[:] = float(grid.west) + (np.arange(grid.nx) + .5) * float(grid.size)
             lat[:] = float(grid.north) - (np.arange(grid.ny) + .5) * float(grid.size)
+            lon.setncatts({'units': 'degrees_east', 'standard_name': 'longitude',
+                           'long_name': 'longitude', 'axis': 'X'})
+            lat.setncatts({'units': 'degrees_north', 'standard_name': 'latitude',
+                           'long_name': 'latitude', 'axis': 'Y'})
             for name, attributes in (coordinate_attributes or {}).items():
                 variable = dataset.variables[name]
                 for attribute, value in attributes.items():
@@ -501,6 +505,10 @@ def write_highres_raster(path, values, dtype, bounds, chunk_rows=64):
             lat = dataset.createVariable('lat', 'f8', ('lat',))
             lon[:] = west + (np.arange(nx) + .5) * ((east - west) / nx)
             lat[:] = north - (np.arange(ny) + .5) * ((north - south) / ny)
+            lon.setncatts({'units': 'degrees_east', 'standard_name': 'longitude',
+                           'long_name': 'longitude', 'axis': 'X'})
+            lat.setncatts({'units': 'degrees_north', 'standard_name': 'latitude',
+                           'long_name': 'latitude', 'axis': 'Y'})
             variables = []
             for index, row in enumerate(rows[:values.shape[0]]):
                 name = row['name']

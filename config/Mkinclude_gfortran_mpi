@@ -1,0 +1,20 @@
+# CaMa-Flood v5 MPI configuration template (GNU Fortran, macOS/Linux).
+# Copy to the ignored local path config/Mkinclude_mpi and review the wrapper.
+MPIFC ?= mpifort
+FC = $(MPIFC)
+FCMP = $(MPIFC) -fopenmp
+FFLAGS = -O3 -Wall -cpp -ffree-line-length-none -fimplicit-none -ftree-vectorize
+LFLAGS =
+
+NF_CONFIG ?= nf-config
+NC_CONFIG ?= nc-config
+NF_FFLAGS ?= $(shell $(NF_CONFIG) --fflags 2>/dev/null)
+NF_FLIBS ?= $(shell $(NF_CONFIG) --flibs 2>/dev/null)
+NC_LIBS ?= $(shell $(NC_CONFIG) --libs 2>/dev/null | sed 's/-lnetcdf//g')
+INC ?= $(NF_FFLAGS)
+LIB ?= $(NF_FLIBS) $(NC_LIBS)
+
+DMPI = -DUseMPI_CMF
+DCDF = -DUseCDF_CMF
+DSINGLE = -DSinglePrec_CMF
+CFLAGS = $(DMPI) $(DCDF) $(DSINGLE)

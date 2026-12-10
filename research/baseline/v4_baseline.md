@@ -19,3 +19,7 @@ This release-source candidate is distinct from the [`research-baseline-pre-docum
 ## Package identity still needed
 
 No public package checksum or immutable distribution-artifact identifier has been confirmed in this phase. Do not put a maintainer-local path in this record. When confirmed, add the official artifact name/version, source URL or archive identifier, SHA-256, acquisition date, and license/distribution status.
+
+## Maintainer decision on the v5 refactoring assessment baseline
+
+For assessing the CaMa-Flood v5 refactoring, the maintainer considers v4.31 a sufficient pre-refactoring baseline; identifying the exact early documentation-stage branch name is unnecessary (EV-1033; KG-0001). This assessment choice does not replace the v4.30 release-source candidate described above or the separate pre-documentation snapshot.

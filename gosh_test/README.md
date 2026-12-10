@@ -41,10 +41,12 @@ PROJ=mek01-custom RUNDIR="/absolute/path/to/my-run" ./mek01-default_run.sh
 
 Both scripts keep their existing sample-rerun policy: they replace only their known generated files in the selected RUNDIR, not the entire directory. Choose another project or explicit RUNDIR to retain an earlier run. Existing outputs under the old root `out/` locations are not moved or deleted by this change. Files unrelated to the selected sample and sibling projects are preserved.
 
-The river-network choices intentionally differ: mek01 uses
-`map/mekong_15min/nextxy_noedge.bin`, while mek02 uses
-`map/mekong_15min/nextxy.nc` (including boundary-affected networks).
-Both retain `INPMAT_TAG="repo-mek_1deg"`, `diminfo_repo-mek_1deg.nml` and
+Both maintained Mekong examples and Tutorial01 now use the standard
+`map/mekong_15min/nextxy.nc` network, including links draining beyond the
+regional map boundary. This aligns the default sample with ordinary users and
+with the MPI partition map. Other experiments that explicitly study the
+noedge variant retain their own selection. Both workflows retain
+`INPMAT_TAG="repo-mek_1deg"`, `diminfo_repo-mek_1deg.nml` and
 `inpmat_repo-mek_1deg.nc`: the repository runoff datasets `repo-mek_1deg_bin`
 and `repo-mek_1deg` use the same 20 × 30 regional grid and share this mapping.
 The former `test-mek_1deg` mapping pair was renamed without changing its values;

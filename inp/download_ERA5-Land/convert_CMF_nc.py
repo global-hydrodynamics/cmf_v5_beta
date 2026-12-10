@@ -19,7 +19,9 @@
 # Notes:
 #   - ERA5-Land runoff is an accumulated variable in metres.
 #   - Output runoff is mm per input timestep, not a rate or a daily mean.
-#   - Subdaily increments follow the ERA5-Land daily forecast accumulation cycle.
+#   - Accumulation differences follow the ERA5-Land daily forecast cycle.
+#   - Output time labels are CaMa-Flood interval starts, shifted from source
+#     valid times only after the interval runoff amounts have been calculated.
 #   - Longitude is kept as stored in the downloaded NetCDF files.
 #==========================================================
 
@@ -282,37 +284,73 @@ def build_output_dataset(ds_raw: xr.Dataset, args: argparse.Namespace, start: da
 
     start_dt = np.datetime64(start.isoformat())
     end_dt = np.datetime64((end + timedelta(days=1)).isoformat())
+    source_start = start_dt + np.timedelta64(args.timestep_hours, "h")
+    source_end_inclusive = end_dt
     runoff_inc_m = accumulated_to_increments(
-        runoff_acc_m, args.timestep_hours, required_start=start_dt, required_end=end_dt
+        runoff_acc_m,
+        args.timestep_hours,
+        required_start=source_start,
+        required_end=source_end_inclusive + np.timedelta64(1, "ns"),
     )
 
     runoff_mm = runoff_inc_m * 1000.0
     runoff_mm.name = args.output_variable
-
+    # ERA5-Land labels an accumulation at its interval end; CaMa-Flood reads
+    # forcing at the interval start, so shift labels after differencing values.
+    source_times = pd.DatetimeIndex(pd.to_datetime(runoff_mm["time"].values))
+    runoff_mm = runoff_mm.assign_coords(
+        time=source_times - pd.Timedelta(hours=args.timestep_hours)
+    )
     runoff_mm = runoff_mm.sel(time=(runoff_mm["time"] >= start_dt) & (runoff_mm["time"] < end_dt))
-
+    output_times = pd.DatetimeIndex(pd.to_datetime(runoff_mm["time"].values))
+    bounds = np.column_stack((
+        output_times.values,
+        (output_times + pd.Timedelta(hours=args.timestep_hours)).values,
+    ))
     runoff_mm.attrs = {
         "long_name": "runoff accumulated over each input timestep",
         "units": "mm",
         "description": f"ERA5-Land runoff converted from accumulated metres to mm per {args.timestep_hours}-hour timestep",
+        "cell_methods": "time: sum",
         "time_step_hours": args.timestep_hours,
         "source_variable": varname,
         "source_units": str(ds_raw[varname].attrs.get("units", "m")),
     }
 
     out = runoff_mm.to_dataset()
+    out["time_bounds"] = xr.DataArray(
+        bounds,
+        dims=("time", "bounds"),
+        coords={"time": runoff_mm["time"], "bounds": [0, 1]},
+        attrs={"long_name": "runoff accumulation interval bounds"},
+    )
     out = normalize_latitude(out, args.lat_order)
+
+    for name, role, units, axis in (
+        ("lon", "longitude", "degrees_east", "X"),
+        ("lat", "latitude", "degrees_north", "Y"),
+    ):
+        if name in out.coords:
+            out[name].attrs.setdefault("units", units)
+            out[name].attrs.setdefault("standard_name", role)
+            out[name].attrs.setdefault("long_name", role)
+            out[name].attrs.setdefault("axis", axis)
 
     if "time" in out.coords:
         out["time"].attrs.update({
-            "long_name": "time",
-            "description": "Timestamp of each runoff input timestep",
+            "standard_name": "time",
+            "long_name": "start time of runoff accumulation interval",
+            "axis": "T",
+            "bounds": "time_bounds",
+            "description": "UTC start time of each runoff input interval",
         })
 
     out.attrs.update({
         "title": "ERA5-Land runoff forcing for CaMa-Flood",
         "source_dataset": "reanalysis-era5-land",
-        "processing": "Converted accumulated ERA5-Land runoff to timestep runoff in millimetres.",
+        "processing": "Differenced source accumulations by ERA5-Land forecast valid time, then shifted labels to CaMa-Flood interval starts.",
+        "source_time_semantics": "ERA5-Land accumulation valid time is the interval end.",
+        "output_time_semantics": "CaMa-Flood time coordinate is the interval start; bounds are half-open [start, end).",
         "period_start": start.isoformat(),
         "period_end": end.isoformat(),
         "input_file_unit": args.input_file_unit,
@@ -333,6 +371,7 @@ def save_output(ds: xr.Dataset, path: Path, varname: str, fill_value: float, ove
     # Daily differencing may move time last in xarray; keep the CaMa-Flood file layout explicit.
     ds[varname] = ds[varname].transpose("time", "lat", "lon").astype("float32")
     ds[varname].attrs["missing_value"] = fill
+    ds["time_bounds"] = ds["time_bounds"].transpose("time", "bounds")
 
     encoding = {
         varname: {
@@ -341,7 +380,15 @@ def save_output(ds: xr.Dataset, path: Path, varname: str, fill_value: float, ove
             "complevel": 3,
             "shuffle": True,
             "_FillValue": fill,
-        }
+        },
+        "time": {
+            "units": "hours since 1970-01-01 00:00:00",
+            "calendar": "proleptic_gregorian",
+        },
+        "time_bounds": {
+            "units": "hours since 1970-01-01 00:00:00",
+            "calendar": "proleptic_gregorian",
+        },
     }
 
     ds.to_netcdf(path, encoding=encoding)
@@ -363,13 +410,13 @@ def main() -> int:
         if args.input_pattern is None:
             args.input_pattern = default_pattern(args.input_file_unit)
 
-        input_start = start - timedelta(days=1) if args.timestep_hours < 24 else start
-        files = input_files(args.indir, args.input_pattern, args.input_file_unit, input_start, end)
+        input_start = start + timedelta(days=1) if args.timestep_hours == 24 else start
+        input_end = end + timedelta(days=1)
+        files = input_files(args.indir, args.input_pattern, args.input_file_unit, input_start, input_end)
 
         print("[INFO] convert_CMF_nc.py")
         print(f"[INFO] Period          : {start} to {end}")
-        if input_start != start:
-            print(f"[INFO] Boundary input  : {input_start} to {end} (one prior day for subdaily differencing)")
+        print(f"[INFO] Source valid time: {input_start} to {input_end} inclusive; converted labels cover the requested interval starts.")
         print(f"[INFO] Input directory : {args.indir}")
         print(f"[INFO] Input file unit : {args.input_file_unit}")
         print(f"[INFO] Input pattern   : {args.input_pattern}")

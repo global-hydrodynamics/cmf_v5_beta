@@ -82,6 +82,8 @@ with Dataset(ANALYSIS_FILE, "w", format="NETCDF4") as analysis:
     time_var.units = "days since 2001-01-01 00:00:00"
     time_var.calendar = "proleptic_gregorian"
     time_var.long_name = "reference calendar day; 2000 leap day omitted"
+    time_var.standard_name = "time"
+    time_var.axis = "T"
     flow_var = analysis.createVariable(
         "outflw", "f4", ("year", "station", "time"), fill_value=-9999.0
     )

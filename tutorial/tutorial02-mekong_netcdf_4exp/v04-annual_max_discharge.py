@@ -215,8 +215,14 @@ def write_analysis_data(lon, lat, annual_grids, main_segments, main_source_cells
         analysis.createDimension("lon", len(lon))
         analysis.createDimension("lat", len(lat))
 
-        analysis.createVariable("lon", "f8", ("lon",))[:] = lon
-        analysis.createVariable("lat", "f8", ("lat",))[:] = lat
+        lon_var = analysis.createVariable("lon", "f8", ("lon",))
+        lon_var[:] = lon
+        lon_var.setncatts({"units": "degrees_east", "standard_name": "longitude",
+                           "long_name": "longitude", "axis": "X"})
+        lat_var = analysis.createVariable("lat", "f8", ("lat",))
+        lat_var[:] = lat
+        lat_var.setncatts({"units": "degrees_north", "standard_name": "latitude",
+                           "long_name": "latitude", "axis": "Y"})
         experiment_var = analysis.createVariable("experiment", str, ("experiment",))
         for index, name in enumerate(experiments):
             experiment_var[index] = name
@@ -262,6 +268,10 @@ def write_analysis_data(lon, lat, annual_grids, main_segments, main_source_cells
         )
         main_lon.units = "degrees_east"
         main_lat.units = "degrees_north"
+        main_lon.standard_name = "longitude"
+        main_lon.long_name = "main-link endpoint longitude"
+        main_lat.standard_name = "latitude"
+        main_lat.long_name = "main-link endpoint latitude"
         main_lon[:] = main_segments[:, :, 0]
         main_lat[:] = main_segments[:, :, 1]
         main_flow = analysis.createVariable(
@@ -296,6 +306,10 @@ def write_analysis_data(lon, lat, annual_grids, main_segments, main_source_cells
         )
         bif_lon.units = "degrees_east"
         bif_lat.units = "degrees_north"
+        bif_lon.standard_name = "longitude"
+        bif_lon.long_name = "bifurcation endpoint longitude"
+        bif_lat.standard_name = "latitude"
+        bif_lat.long_name = "bifurcation endpoint latitude"
         bif_lon[:] = bif_segments[:, :, 0]
         bif_lat[:] = bif_segments[:, :, 1]
         bif_flow = analysis.createVariable(

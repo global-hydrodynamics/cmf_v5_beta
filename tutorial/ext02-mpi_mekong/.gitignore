@@ -1,0 +1,4 @@
+# Tutorial-owned copies and generated MPI region/diagnostic maps.
+/map_work/
+# Generated simulation outputs, per-rank logs, and NetCDF Restart.
+/out/

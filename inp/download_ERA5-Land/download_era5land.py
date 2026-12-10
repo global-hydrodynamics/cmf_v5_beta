@@ -331,9 +331,9 @@ def make_request(args: argparse.Namespace, file_unit: str) -> dict:
         "year": yyyy,
         "month": mm,
         "day": make_days(args, file_unit),
-        # These are CDS valid times, beginning at 00:00 UTC each day.
-        # Preserve the source labels; the converter interprets forecast-cycle
-        # accumulation intervals without shifting CaMa-Flood timestamps.
+        # These are ERA5-Land accumulation valid times. The converter first
+        # differences values on this source timeline, then labels the converted
+        # interval by its start time for CaMa-Flood.
         "time": make_times(args.time_step),
         "area": make_cds_area(args),
         "data_format": "netcdf",

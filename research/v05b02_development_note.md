@@ -129,7 +129,7 @@ PythonのDesign/Style、TutorialのShell設定規約、開発ルール索引も�
 - [Package Builder README](../package/README.md)・[Package Additional Data Catalog](../package/package_data.csv)
 - [Development and Distribution Design](../docs/development_and_distribution_design.md)
 - [Tutorial01 Design](../tutorial/tutorial01-get_started/tutorial_design.md)、[Tutorial02 Design](../tutorial/tutorial02-mekong_netcdf_4exp/tutorial_design.md)、[Guide01 Design](../tutorial/guide01_workflow_example/tutorial_design.md)
-- [Tutorial11 scientific results case study](../tutorial/tutorial11-event_evaluation/AI_survey_report/00_scientific_results.md)
+- [Tutorial11 scientific results case study](../tutorial/workflow01-event_based/AI_survey_report/00_scientific_results.md)
 - [Visualization development guide](../visualization/repository_development_guide.md)・[Map Explorer README](../visualization/map_explorer/README.md)
 
 ### AI協働開発と研究記録

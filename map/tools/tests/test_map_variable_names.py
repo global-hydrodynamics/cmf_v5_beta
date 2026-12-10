@@ -174,6 +174,11 @@ class MapVariableNamesTests(unittest.TestCase):
                 self.assertEqual(dataset.getncattr("Conventions"), "CF-1.8")
                 self.assertEqual(dataset.variables["lon"].getncattr("standard_name"), "longitude")
                 self.assertEqual(dataset.variables["lon"].getncattr("axis"), "X")
+                self.assertEqual(dataset.variables["lon"].getncattr("units"), "degrees_east")
+                self.assertEqual(dataset.variables["lon"].getncattr("long_name"), "longitude")
+                self.assertEqual(dataset.variables["lat"].getncattr("standard_name"), "latitude")
+                self.assertEqual(dataset.variables["lat"].getncattr("axis"), "Y")
+                self.assertEqual(dataset.variables["lat"].getncattr("units"), "degrees_north")
                 for index, name in enumerate(("nextx", "nexty", "upst_mask")):
                     variable = dataset.variables[name]
                     self.assertEqual(variable.dtype, np.dtype("int32"))

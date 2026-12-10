@@ -83,7 +83,7 @@ def main():
     p.add_argument(
         '--mode', choices=['standard', 'small_basins', 'normal', 'MaxMPI'],
         default='standard',
-        help='Basin aggregation threshold mode: standard (6%) or small_basins (3%); '
+        help='Basin aggregation threshold mode: standard (6%%) or small_basins (3%%); '
              'normal and MaxMPI remain compatible aliases.',
     )
     p.add_argument('--check-map', action='store_true',

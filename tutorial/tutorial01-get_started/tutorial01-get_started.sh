@@ -40,10 +40,8 @@ END_HOUR=0                    # End hour (00:00).
 MAPDIR="${CMF_V50_ROOT}/map/mekong_15min"
 
 # River network connectivity.
-# nextxy.nc:        Includes rivers draining outside the regional domain.
-# nextxy_noedge.nc: Excludes river networks affected by regional boundaries (default).
-#NEXTXY="${MAPDIR}/nextxy.nc"
-NEXTXY="${MAPDIR}/nextxy_noedge.nc"
+# Use the standard river network shared with MPI map generation.
+NEXTXY="${MAPDIR}/nextxy.nc"
 
 # River channel width.
 # rivwth_merit.nc: Satellite-derived river width (default).

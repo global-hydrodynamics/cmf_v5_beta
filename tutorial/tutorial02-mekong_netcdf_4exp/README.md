@@ -25,6 +25,12 @@ The network-map figures read the current `params.nml`, high-resolution
 `catmyy` in the `catmxy` file. The comparison figures read NetCDF simulation
 outputs. No Binary high-resolution products are required.
 
+Outlet coordinates retain locations defined on the original river network,
+whereas `catmxy` stores catchment assignments on its own raster grid. When
+these products have different spatial resolutions, the pixel containing an
+outlet need not carry the same unit-catchment assignment; this alone does not
+indicate a map-data error.
+
 Tutorial 02 compares the four Mekong model configurations described in
 [`tutorial_design.md`](tutorial_design.md). Figure 4 uses the bundled
 `cmf_colormap` package for its annual-maximum discharge comparison. The repository

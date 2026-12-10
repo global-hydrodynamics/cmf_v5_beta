@@ -12,7 +12,7 @@ module cmf_ctrl_sedout_mod
 ! See the License for the specific language governing permissions and limitations under the License.
 !==========================================================
   use PARKIND1,                only: JPIM, JPRB, JPRM
-  use YOS_CMF_INPUT,           only: LOGNAM, NX, NY
+  use YOS_CMF_INPUT,           only: LOGNAM, NX, NY, LLEAPYR
   use YOS_CMF_MAP,             only: REGIONTHIS
   use CMF_CTRL_OUTPUT_MOD,     only: COUTDIR, IRECOUT, LOUTCDF, LOUTVEC, TVAROUT
   use yos_cmf_sed,             only: nsed
@@ -160,15 +160,26 @@ contains
     call NCERROR( nf90_def_var(varout(jf)%ncid, 'lat', nf90_float, (/latid/), varid) )
     call NCERROR( nf90_put_att(varout(jf)%ncid, varid, 'long_name','latitude') )
     call NCERROR( nf90_put_att(varout(jf)%ncid, varid, 'units','degrees_north') )
+    call NCERROR( nf90_put_att(varout(jf)%ncid, varid, 'standard_name','latitude') )
+    call NCERROR( nf90_put_att(varout(jf)%ncid, varid, 'axis','Y') )
     
     call NCERROR( nf90_def_var(varout(jf)%ncid, 'lon', nf90_float, (/lonid/), varid) )
     call NCERROR( nf90_put_att(varout(jf)%ncid, varid, 'long_name','longitude') )
     call NCERROR( nf90_put_att(varout(jf)%ncid, varid, 'units','degrees_east') )
+    call NCERROR( nf90_put_att(varout(jf)%ncid, varid, 'standard_name','longitude') )
+    call NCERROR( nf90_put_att(varout(jf)%ncid, varid, 'axis','X') )
    
     write(ctime,'(a14,i4.4,a1,i2.2,a1,i2.2,a1,i2.2,a1,i2.2)') 'seconds since ',ISYYYY,'-',ISMM,'-',ISDD,' ',ISHOUR,":",ISMIN
     call NCERROR( nf90_def_var(varout(jf)%ncid, 'time', nf90_double, (/timeid/), varout(jf)%timid) )
     call NCERROR( nf90_put_att(varout(jf)%ncid, varout(jf)%timid, 'long_name','time') )
     call NCERROR( nf90_put_att(varout(jf)%ncid, varout(jf)%timid, 'units',ctime) )
+    call NCERROR( nf90_put_att(varout(jf)%ncid, varout(jf)%timid, 'standard_name','time') )
+    call NCERROR( nf90_put_att(varout(jf)%ncid, varout(jf)%timid, 'axis','T') )
+    if (LLEAPYR) then
+        call NCERROR( nf90_put_att(varout(jf)%ncid, varout(jf)%timid, 'calendar','gregorian') )
+    else
+        call NCERROR( nf90_put_att(varout(jf)%ncid, varout(jf)%timid, 'calendar','365_day') )
+    endif
     
     !===
     call NCERROR( nf90_def_var(varout(jf)%ncid, varout(jf)%cvname, nf90_float, &

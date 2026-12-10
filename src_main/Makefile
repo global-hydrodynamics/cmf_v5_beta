@@ -11,9 +11,12 @@
 #  distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. 
 # See the License for the specific language governing permissions and limitations under the License.
 #==========================================================
-TOP := $(abspath ..)
+SRC_DIR ?= $(abspath .)
+TOP ?= $(abspath $(SRC_DIR)/..)
+vpath %.F90 $(SRC_DIR)
+vpath %.f90 $(SRC_DIR)
 
-CONFIG_FILE := $(TOP)/config/Mkinclude
+CONFIG_FILE ?= $(TOP)/config/Mkinclude
 ifeq ($(wildcard $(CONFIG_FILE)),)
 $(error CaMa-Flood v5 configuration missing: $(CONFIG_FILE). Review config/Mkinclude_gfortran or run ./s01-setup_fortran.sh, then copy ./Mkinclude to config/Mkinclude)
 endif
@@ -84,7 +87,7 @@ SUBLIBS := $(foreach d,$(EXT_LIBS),$(abspath $(d))/lib$(notdir $(d)).a)
 
 # Compile the shared CF-time source directly. This keeps the standard
 # executable independent of the optional libcommon archive.
-cmf_cf_time_mod.o: common/cmf_cf_time_mod.F90 parkind1.o
+cmf_cf_time_mod.o: $(SRC_DIR)/common/cmf_cf_time_mod.F90 parkind1.o
 	$(FCMP) $(FFLAGS) -c $(INCDIRS) $(MODS) $(CFLAGS) $< -o $@
 
 # The NetCDF input-matrix reader reuses the Map variable registry resolver.
@@ -119,11 +122,12 @@ src: drv
 
 #*** for main program
 SRC_SUBLIBS := $(wildcard $(SRC_ROOT)/*/lib*.a)
-TARGET = MAIN_cmf
+TARGET ?= MAIN_cmf
 $(TARGET): src $(TARGET).o
 	$(FCMP) $(LFLAGS) $@.o $(OBJECTS) $(SUBLIBS) -o $@ $(LIBS)
 	@install_name_tool -delete_rpath $(NETCDFDIR)/lib $@ 2>/dev/null || true
-$(TARGET).o: drv
+$(TARGET).o: $(SRC_DIR)/MAIN_cmf.F90 drv
+	$(FCMP) $(FFLAGS) -c $(INCDIRS) $(MODS) $(CFLAGS) $< -o $@
 # bug in MacOSX libcama.a does not work
 #	$(FCMP) $(FFLAGS) $(LFLAGS) $@.o libcama.a -o $@ $(LIB)
 
@@ -131,7 +135,7 @@ $(TARGET).o: drv
 #*** general rule
 all: $(TARGET)
 test_cf_time: parkind1.o cmf_cf_time_mod.o
-	$(FCMP) $(FFLAGS) $(CFLAGS) $(INCDIRS) common/test/test_cf_time.F90 parkind1.o cmf_cf_time_mod.o -o $@ $(LIBS)
+	$(FCMP) $(FFLAGS) $(CFLAGS) $(INCDIRS) $(SRC_DIR)/common/test/test_cf_time.F90 parkind1.o cmf_cf_time_mod.o -o $@ $(LIBS)
 	@if [ -n "$(NETCDFDIR)" ]; then install_name_tool -delete_rpath $(NETCDFDIR)/lib $@ 2>/dev/null || true; fi
 	./$@
 clean:

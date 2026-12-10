@@ -96,6 +96,8 @@ def main():
                 var[:] = origin+np.float32(sign)*(np.arange(count, dtype='f4')+np.float32(.5))*grid.size
                 var.long_name = 'Longitude' if name == 'lon' else 'Latitude'
                 var.units = units
+                var.standard_name = 'longitude' if name == 'lon' else 'latitude'
+                var.axis = 'X' if name == 'lon' else 'Y'
             for name in ['rivhgt', 'rivwth']:
                 var = dataset.createVariable(name, 'f4', ('lat', 'lon'))
                 var.long_name = 'river bank height' if name == 'rivhgt' else 'river channel width'

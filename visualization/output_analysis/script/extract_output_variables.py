@@ -160,6 +160,12 @@ def extract_output_variable(
 
             output_time = sample.createVariable("time", time_var.dtype, ("time",))
             _copy_attributes(time_var, output_time)
+            if not getattr(output_time, "standard_name", ""):
+                output_time.standard_name = "time"
+            if not getattr(output_time, "long_name", ""):
+                output_time.long_name = "time"
+            if not getattr(output_time, "axis", ""):
+                output_time.axis = "T"
             output_time[:] = selected_time_value
 
             create_options = {"zlib": True, "complevel": 4, "shuffle": True}

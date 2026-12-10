@@ -231,10 +231,13 @@ class FallbackParityTests(unittest.TestCase):
                 self.assertEqual(a.returncode,0,a.stdout+a.stderr)
                 self.assertEqual(b.returncode,0,b.stdout+b.stderr)
                 reference=np.fromfile(source/product,dtype='<f4');actual=np.fromfile(out/product,dtype='<f4')
-                np.testing.assert_allclose(actual,reference,rtol=8*np.finfo('f4').eps,atol=0)
                 if name=='param_water_calc_prmwat':
-                    self.assertIn('flddif=-9999',b.stdout)
+                    np.testing.assert_allclose(actual[:3],reference[:3],rtol=8*np.finfo('f4').eps,atol=0)
                     self.assertEqual(actual[1],0)
+                    self.assertEqual(actual[3],0)
+                    self.assertGreater(reference[3],0)
+                else:
+                    np.testing.assert_allclose(actual,reference,rtol=8*np.finfo('f4').eps,atol=0)
 
     def test_invalid_mixed_assignment_rejected_by_both(self):
         with tempfile.TemporaryDirectory(prefix='cmf-invalid-assignment-') as temp:

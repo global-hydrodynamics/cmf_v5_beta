@@ -59,6 +59,11 @@ applying unrelated component conventions by analogy.
   validation from the development stage and scientific risk.
 - **`cama-visualization`** governs visualization-specific implementation,
   visual/scientific review, and the separate Gallery-publication approval.
+- **[`earth-science-interoperability`](../earth-science-interoperability/SKILL.md)**
+  is an optional, evidence-based review of external scientific tools and data
+  interfaces when explicitly requested or materially useful; it does not add a
+  mandatory validation gate to ordinary development. Its CaMa-Flood profile
+  links the [review checklist](../../../package/validation/compatibility_checklist.md).
 
 Use `large-model-refactoring` for scientific-model implementation or planning
 when its stage/risk judgment is useful. Use `cama-visualization` for figures,
@@ -79,7 +84,12 @@ Codex; do not turn a bounded task into an exhaustive audit.
 ### Codex direct implementation
 
 Confirm the current branch/worktree and applicable approval scope as required
-by root `AGENTS.md`. Inspect the target and immediate dependencies, follow the
+by root `AGENTS.md`. For survey or planning work, identify relevant existing
+code, data, tools, scientific contracts, decisions, workflows, and validation
+evidence in proportion to the task. Note what can be reused, what must remain
+unchanged, and what genuinely needs new implementation; a complete inventory
+table is not required. Reuse prior evidence only while its tested contract
+remains applicable. Inspect the target and immediate dependencies, follow the
 component guidance, make the requested bounded change, then compare the result
 with the actual relevant requirements. Run proportionate checks and report
 their results and limits. Preserve pre-existing changes. Do not commit, push,

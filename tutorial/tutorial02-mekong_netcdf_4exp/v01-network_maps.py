@@ -250,6 +250,8 @@ def validate_outlets_and_bifurcations(stations, geometry, catmx, catmy, valid,
         row = int((hires_north - y) / hires_resolution)
         if not (0 <= col < nxhi and 0 <= row < nyhi and valid[row, col]):
             raise ValueError(f"{station['name']}: outlet has no valid high-resolution catchment pixel")
+        # This is a focused consistency check for the configured tutorial points,
+        # not a general outlet-to-catmxy contract across spatial resolutions.
         if (int(catmx[row, col]), int(catmy[row, col])) != (ix, iy):
             raise ValueError(f"{station['name']}: outlet pixel maps to a different coarse cell")
         station["outlet"] = (x, y)

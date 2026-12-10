@@ -6,7 +6,12 @@ Historical v4 sources and templates are tracked under [`legacy/`](../legacy/); t
 
 ## Recommended GNU Fortran setup
 
-The recommended workstation setup uses GNU Fortran with OpenMP, NetCDF-Fortran, and single precision. MPI and Heatlink are disabled by default. On macOS or Linux, install a compatible GNU Fortran toolchain and NetCDF-Fortran so `gfortran` and `nf-config` are available, then run the root setup script:
+The non-MPI GNU Fortran + OpenMP build remains available on all supported
+setups. Where a GNU-backed MPI wrapper and compatible launcher are available,
+the recommended parallel environment is MPI/OpenMP Hybrid with NetCDF-Fortran
+and single precision. On macOS or Linux, install a compatible GNU Fortran
+toolchain and NetCDF-Fortran so `gfortran` and `nf-config` are available, then
+run the root setup script:
 
 ```sh
 ./s01-setup_fortran.sh
@@ -22,7 +27,26 @@ else
 fi
 ```
 
-The setup script never copies the file automatically and never changes `config/Mkinclude` or the legacy configuration. It requires a successful NetCDF-Fortran compile, link, and read/write check before offering to generate the v5 configuration. OpenMP is enabled when its compiler check succeeds. Without an interactive terminal, `s01-setup_fortran.sh` runs diagnostics only; unattended checks must initialize their own disposable configuration.
+The setup script discovers system resources for reference, then checks GNU
+Fortran, OpenMP, NetCDF-Fortran read/write, MPI-wrapper backend, and launcher
+availability. When at least four CPUs are available, it runs a short 2-rank ×
+2-thread Hybrid smoke test that exercises `MPI_Allreduce` and serial
+NetCDF-Fortran I/O. A passing detected launcher can be saved, after
+confirmation, to the ignored machine-local `config/Launcher`. The tracked
+[`Launcher.example`](Launcher.example) shows its Bash-array format, while
+[`tools/cmf_mpi_launcher.sh`](../tools/cmf_mpi_launcher.sh) provides the shared
+`cmf_launch RANKS THREADS EXECUTABLE` interface used by setup checks and MPI
+workflows. The machine-specific launcher, MPI build configuration, and each
+experiment's rank/thread counts are kept separate. Resource values are
+informational; setup does not choose execution sizes automatically.
+
+The script never copies a build file automatically and never changes an
+existing `config/Mkinclude`, `config/Mkinclude_mpi`, or the legacy
+configuration without confirmation. The ordinary GNU/OpenMP `Mkinclude`
+remains independent from the optional MPI/OpenMP `Mkinclude_mpi`. Without an
+interactive terminal, `s01-setup_fortran.sh` runs diagnostics only and leaves
+local configurations unchanged. If MPI is missing or its smoke test fails,
+the non-MPI GNU Fortran/OpenMP setup remains usable.
 
 ## Choosing a template manually
 
@@ -49,7 +73,17 @@ make -C src_main all
 make -C map/tools/code all
 ```
 
-The active `config/Mkinclude` is local and machine-specific. It is ignored by Git; the three templates and this guide are tracked. Keep compiler outputs and local configuration out of commits. Optional MPI, Heatlink, ICI, and sediment configurations require additional setup and are not implied to be validated by the standard templates.
+For the optional MPI model build, run `./s01-setup_fortran.sh` in an
+interactive terminal. Once the combined MPI, OpenMP, and NetCDF check passes,
+the setup can save the tested `config/Launcher` and separately create a
+`Mkinclude_mpi` candidate. Activation of that candidate as the ignored
+`config/Mkinclude_mpi` requires confirmation; the ordinary `config/Mkinclude`
+remains independent. Build the MPI executable with
+`make -C src_main/mpi clean all`; objects, modules, library, and
+`MAIN_cmf_mpi` stay under `src_main/mpi/`. `config/Mkinclude_gfortran_mpi` is
+the tracked GNU template. MPI libraries are not installed automatically.
+
+The active `config/Mkinclude` and `config/Mkinclude_mpi` are local and machine-specific. They are ignored by Git; the templates and this guide are tracked. Keep compiler outputs and local configuration out of commits. Optional MPI, Heatlink, ICI, and sediment configurations require additional setup and are not implied to be validated by the standard templates.
 
 ## Manual validation while CI is disabled
 

@@ -24,7 +24,7 @@ or execution workflow.
 | `storage_to_floodstage/` | Postprocessing: diagnoses river and floodplain depths, flooded area, and related fields from saved total water storage and map parameters, with a levee option. | [Conversion script](storage_to_floodstage/s01-conv_storge2fldstg.sh) |
 | `traser_v422_test/` | Tracer-extension example and Japanese notes for v4.22. Review this version-specific configuration before adapting it to another model version. | [Run script](traser_v422_test/trace.sh); [notes (Word)](traser_v422_test/CaMaトレーサーv422メモ.docx) |
 | `legacy_migrated/upstream_inflow/` | Archived v4 inflow preprocessing and simulation examples. The v5 runtime, data tools, and Extension Tutorial are maintained separately. | [Archive note](legacy_migrated/README.md#upstream-inflow); [v5 design](../docs/upstream_inflow_scheme_design.md); [Extension Tutorial](../tutorial/ext01_inflow_scheme/tutorial_design.md) |
-| `legacy_migrated/validation/` | Archived v4 discharge, WSE, and flood-extent comparison scripts. v5 examples are event-specific workflows, not a general-purpose replacement package. | [Archive note](legacy_migrated/README.md#observation-based-validation); [Tutorial 11](../tutorial/tutorial11-event_evaluation/README.md) |
+| `legacy_migrated/validation/` | Archived v4 discharge, WSE, and flood-extent comparison scripts. v5 examples are event-specific workflows, not a general-purpose replacement package. | [Archive note](legacy_migrated/README.md#observation-based-validation); [Workflow 01](../tutorial/workflow01-event_based/README.md) |
 
 The links identify existing guides or representative entry points. Read the
 selected component's files before choosing which steps to run.

@@ -1,15 +1,17 @@
 # ERA5-Land global two-day repository sample
 
 This is the **converted CaMa-Flood input product**, renamed from
-`ERA5land-glb_2day` to `repo-ERA5land-glb_2day`. The existing NetCDF was retained
-without conversion or content changes. Run the
+`ERA5land-glb_2day` to `repo-ERA5land-glb_2day`. It was regenerated from the
+ERA5-Land source accumulation values using the interval-start convention below.
+Run the
 [Product Shell](../download_ERA5-Land/sample-global_2day.sh) to download and
 convert; use its `--dry-run` to inspect plans without contacting CDS.
 
 | Item | Observed converted file / standard settings |
 | --- | --- |
-| File | `runoff_200001.nc`, 8,154,888 bytes (about 7.78 MiB) |
-| Period | 2000-01-01 and 2000-01-02, labels at 00 UTC |
+| File | `runoff_200001.nc` |
+| Model input interval | 2000-01-01 00 UTC through 2000-01-03 00 UTC (end exclusive) |
+| Time labels and bounds | 00 UTC interval starts; two explicit 24-hour bounds |
 | Variable | float32 `runoff(time,lat,lon)`, units `mm` per 24-hour timestep |
 | Grid | 3600 × 1801; longitude centers -180..179.9, latitude 90..-90; 0.1 degree |
 | Grid edges | west -180.05, east 179.95, north 90.05, south -90.05 |
@@ -25,19 +27,21 @@ Normally the model reads this converted file, not
 
 ## Evidence and limits
 
-This task inspected the existing file's header, coordinates and time axis;
-it did not generate data, compare runoff values, or test model ingestion.
-[KG-0019](../../research/records/knowledge_gaps/KG-0019.md) records the resolved
-ERA5-Land accumulation-cycle conversion. The retained `TSTEP=24` sample is not
-changed by the subdaily fix: each 00 UTC value remains the preceding 24-hour
-amount. This header inspection still does not validate the sample values or
-model ingestion.
+The product was regenerated from source valid-time records for 2000-01-02 and
+2000-01-03 00 UTC. Each source 24-hour accumulation is retained as its interval
+amount, while the output labels are shifted to 2000-01-01 and 2000-01-02 00 UTC.
+The output bounds are `[2000-01-01, 2000-01-02)` and
+`[2000-01-02, 2000-01-03)`. All output values matched the source 24-hour
+amounts converted from metres to millimetres; bounds and coordinates were
+checked. CaMa-Flood simulation ingestion was not tested because this sample's
+0.1-degree grid has no matching local Input Matrix.
 
 Source: ECMWF / Copernicus Climate Change Service (C3S),
 [ERA5-Land hourly data, DOI:10.24381/cds.e2161bac](https://doi.org/10.24381/cds.e2161bac).
-Conversion differences accumulated metres into timestep millimetres and
-reorganizes dimensions/metadata; for subdaily conversion it follows the
-ERA5-Land cycle reset at 00 UTC. This retained daily sample was not regenerated.
+Conversion converts accumulated metres to timestep millimetres and records
+CF time bounds. For subdaily conversion it differences source accumulations on
+their original valid times before shifting the output labels to interval
+starts.
 The [Japan sample's source-terms record](../repo-ERA5land-jpn_hourly/README.md#source-redistribution-and-git-policy)
 records the catalogue's CC-BY-4.0 designation. Before publishing these particular
 files, review applicable download-time terms/notices and retain attribution,

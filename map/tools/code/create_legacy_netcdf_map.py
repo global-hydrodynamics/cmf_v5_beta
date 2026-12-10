@@ -196,7 +196,18 @@ def write_file(lib: ctypes.CDLL, path: Path, variables: list[dict], title: str) 
             check(lib, lib.nc_def_var_deflate(ncid.value, varid.value, 1, 1, 3),
                   f"set lossless compression for {variable['name']}")
             varids[variable["name"]] = varid.value
-            for attr in variable["attrs"]:
+            attributes = list(variable["attrs"])
+            coordinate_defaults = {
+                "lon": {"units": "degrees_east", "standard_name": "longitude",
+                        "long_name": "longitude", "axis": "X"},
+                "lat": {"units": "degrees_north", "standard_name": "latitude",
+                        "long_name": "latitude", "axis": "Y"},
+            }.get(variable["name"], {})
+            existing = {attr[0] for attr in attributes}
+            for name, value in coordinate_defaults.items():
+                if name not in existing:
+                    attributes.append((name, NC_CHAR, value))
+            for attr in attributes:
                 put_attribute(lib, ncid.value, varid.value, attr)
         check(lib, lib.nc_put_att_text(ncid.value, NC_GLOBAL, b"Conventions", 7, b"CF-1.10"), "write conventions")
         encoded_title = title.encode("utf-8")

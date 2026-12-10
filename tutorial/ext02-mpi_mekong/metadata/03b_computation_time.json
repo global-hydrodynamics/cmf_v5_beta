@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "phase": "ext02-phase3b-computation-time-analysis-and-visualization",
+  "status": "complete",
+  "period": {
+    "start_inclusive": "2000-01-01T00:00:00",
+    "end_exclusive": "2000-03-01T00:00:00",
+    "duration_days": 60
+  },
+  "experiment_order": [
+    "OMP1",
+    "OMP4",
+    "MPI2-OMP2",
+    "MPI4-OMP1"
+  ],
+  "inputs": [
+    "out/omp1/run_time.log",
+    "out/omp4/run_time.log",
+    "out/mpi2-omp2/run_time.log",
+    "out/mpi4-omp1/run_time.log"
+  ],
+  "analysis_output": "out/analysis/computation_time.csv",
+  "figure_outputs": [
+    "figure/f06a-computation_time-elapsed.png",
+    "figure/f06b-computation_time-speedup.png",
+    "figure/f06-computation_time.png"
+  ],
+  "speedup_definition": "OMP1 elapsed_seconds / experiment elapsed_seconds",
+  "total_worker_definition": "mpi_ranks * omp_threads when MPI is enabled; one process * omp_threads otherwise",
+  "timing_scope": "Model command start through exit; includes MPI launcher/startup, model initialization, calculation, I/O, and shutdown.",
+  "interpretation_limit": "One sequential run per layout on one macOS workstation for a small Mekong 15-minute domain; descriptive only, not a general performance or scalability benchmark.",
+  "gallery_publication": false
+}
