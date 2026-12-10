@@ -97,8 +97,8 @@ comparison or hydrologic evaluation was requested.
 
 The [Phase 3a Survey](survey_report_phase3a.md), [Work Report](work_report_phase3a.md),
 experiment metadata (`metadata/03a_parallel_experiments.json`), and DT-0286 /
-VR-0332 record the setup, timings, checks, and limits. Figure 02 and learner
-User Guide work remain outside this phase.
+VR-0332 record the setup, timings, checks, and limits. Hydrologic output
+comparison remains separate from the timing analysis in Phase 3b.
 
 ### Phase 3a follow-up — full leap-year experiments
 
@@ -133,12 +133,33 @@ configuration, or timing method changed.
 
 The final sequential run times were 3.512 s (OMP1), 6.345 s (OMP4), 4.560 s
 (MPI2-OMP2), and 1.476 s (MPI4-OMP1), corresponding to speedups of 1.000×,
-0.553×, 0.770×, and 2.379×. Each output contains 60 daily `outflw` records
+0.554×, 0.770×, and 2.379×. Each output contains 60 daily `outflw` records
 and a readable end Restart at 2000-03-01 00:00. The original 40-day and
 366-day evidence and timings remain in their prior Work Reports, validation
 records, and the history sections of `metadata/03a_parallel_experiments.json`.
 See the [final 60-day Work Report](work_report_phase3a_final_60day.md), DT-0288,
 and VR-0334.
+
+## Phase 3b — Computation-time analysis and visualization
+
+The final 60-day `run_time.log` files are summarized by
+`s06-computation_time.sh` into the ordered table
+`out/analysis/computation_time.csv`. The analyzer reads recorded elapsed time,
+MPI rank state, OpenMP threads per process, and exit status; failed or invalid
+runs are rejected. MPI-disabled runs have blank `mpi_ranks` and count as one
+process for `total_workers`. Speedup is OMP1 elapsed time divided by each
+experiment's elapsed time.
+
+`f06-computation_time.sh` reads only the summary CSV and creates the elapsed,
+speedup, and combined Figure 06 PNGs. The small generated CSV is retained as a
+Tutorial artifact; simulation logs and large outputs remain ignored. The
+one-shot macOS result is descriptive only and includes launcher/startup,
+initialization, calculation, I/O, and shutdown. It does not identify the cause
+of performance differences or establish a general advantage for either
+parallelization method. The [Phase 3b Survey](survey_report_phase3b.md),
+[Work Report](work_report_phase3b.md), prompt, metadata, and DT/VR records hold
+the implementation and validation evidence. Cross-configuration hydrologic
+output comparison remains a distinct future activity.
 
 ## Out of Phase 1
 

@@ -6,7 +6,7 @@ Working-tree updates remain proposals until published. V4 maintenance is separat
 
 ## Current v5 work
 
-### ext02 MPI Mekong — Phase 3a final 60-day runs complete (DT-0280–DT-0288; branch-local proposal)
+### ext02 MPI Mekong — Phase 3b timing analysis complete (DT-0280–DT-0290; branch-local proposal)
 
 On `feature/package-builder`, the MPI setup probe, isolated MPI build,
 two-region Tutorial map, dropped-bifurcation diagnostic, and 40-day MPI2-OMP1
@@ -37,9 +37,10 @@ period was selected for Tutorial lightness. Final times were 3.512, 6.345,
 4.560, and 1.476 seconds, with 60 daily `outflw` records and an end Restart
 for each. Forty-day and one-year timings remain historical in prior reports
 and metadata. These single-run macOS timings are descriptive, not a general
-parallel-efficiency claim. Phase 3b
-output visualization, learner documentation, and Linux/WSL/HPC work remain
-future work. The branch-local status proposal is pending publication to
+parallel-efficiency claim. Phase 3b added a reproducible CSV summary from the
+four structured logs and elapsed-time/speedup figures. The results remain
+single-run observations; output equivalence, performance causes, learner
+documentation, and Linux/WSL/HPC work remain future work. The branch-local status proposal is pending publication to
 `origin/main`. See
 [DT-0280](../research/records/DT-0280.md),
 [DT-0281](../research/records/DT-0281.md),
@@ -52,7 +53,9 @@ future work. The branch-local status proposal is pending publication to
 [VR-0331](../research/records/validation_runs/VR-0331.md),
 [VR-0332](../research/records/validation_runs/VR-0332.md),
 [VR-0333](../research/records/validation_runs/VR-0333.md),
-[VR-0334](../research/records/validation_runs/VR-0334.md), and the
+[VR-0334](../research/records/validation_runs/VR-0334.md),
+[DT-0290](../research/records/DT-0290.md),
+[VR-0336](../research/records/validation_runs/VR-0336.md), and the
 [Phase 3a Work Report](../tutorial/ext02-mpi_mekong/design/work_report_phase3a.md) and
 [one-year follow-up report](../tutorial/ext02-mpi_mekong/design/work_report_phase3a_followup.md) and
 [final 60-day report](../tutorial/ext02-mpi_mekong/design/work_report_phase3a_final_60day.md).
