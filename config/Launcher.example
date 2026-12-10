@@ -1,0 +1,6 @@
+# Example Bash configuration for a workstation using Open MPI or MPICH.
+# Copy to config/Launcher, or run s01-setup_fortran.sh to create a tested local file.
+# Keep machine-specific scheduler flags in MPI_LAUNCHER_OPTS.
+MPI_LAUNCHER=(mpiexec)
+MPI_NP_FLAG=(-n)
+MPI_LAUNCHER_OPTS=()

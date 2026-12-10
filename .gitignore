@@ -7,6 +7,8 @@
 /Mkinclude
 /Mkinclude_mpi
 /config/Mkinclude_mpi
+/config/Launcher
+/config/Launcher.bak.*
 /config/Mkinclude
 /config/Mkinclude.bak.*
 .DS_Store

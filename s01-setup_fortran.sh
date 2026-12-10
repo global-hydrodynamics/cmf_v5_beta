@@ -1,5 +1,5 @@
-#!/bin/sh
-# Diagnose v5 build requirements and optionally write a recommended Mkinclude.
+#!/usr/bin/env bash
+# Diagnose v5 build and runtime requirements and optionally write local configurations.
 set -eu
 
 SCRIPT_DIR=$(CDPATH= cd "$(dirname "$0")" && pwd -P)
@@ -11,6 +11,30 @@ TMP_DIR=$(mktemp -d "$TMP_ROOT/cmf-fortran-setup.XXXXXX") || {
 STAGED_CONFIG=""
 ACTIVE_STAGED_CONFIG=""
 ACTIVE_UPDATED=no
+LAUNCHER_STAGED_CONFIG=""
+SETUP_SUMMARY_READY=no
+SUMMARY_PRINTED=no
+
+print_final_summary() {
+    [ "$SUMMARY_PRINTED" = yes ] && return
+    SUMMARY_PRINTED=yes
+    printf '\n=== CaMa-Flood v5 System Summary ===\n\n'
+    printf 'System Information\n  OS: %s\n  Architecture: %s\n  Physical CPU cores: %s\n  Logical CPUs: %s\n  Available CPUs: %s\n  Total memory: %s\n  Available disk space: %s\n' \
+        "$SYSTEM_NAME" "$CPU_ARCH" "$PHYSICAL_CORES" "$LOGICAL_CPUS" "$AVAILABLE_CPUS" "$TOTAL_MEMORY" "$AVAILABLE_DISK"
+    printf '\nCompiler and Libraries\n  GNU Fortran: %s\n  OpenMP: %s\n  NetCDF-Fortran: %s\n  MPI Fortran: %s\n' \
+        "${GFORTRAN_READY:-no}" "${OPENMP_READY:-no}" "${NETCDF_READY:-no}" "${MPI_READY:-no}"
+    printf '\nExecution Environment\n  MPI Launcher: %s\n  Hybrid smoke test: %s (%s)\n' \
+        "${MPI_LAUNCHER_INFO:-unavailable}" "${MPI_COMBINED_READY:-no}" "${MPI_COMBINED_INFO:-not run}"
+    if [ "${MPI_COMBINED_READY:-no}" = yes ]; then
+        printf '\nRecommended Build\n  GNU Fortran + MPI/OpenMP Hybrid (2 ranks x 2 threads verified locally)\n  Non-MPI GNU Fortran/OpenMP remains available when MPI is absent.\n'
+    else
+        printf '\nRecommended Build\n  GNU Fortran + OpenMP; MPI/OpenMP Hybrid unavailable or not verified locally.\n'
+    fi
+    printf '\nConfiguration Files\n  config/Mkinclude: %s\n  config/Mkinclude_mpi: %s\n  config/Launcher: %s\n' \
+        "$( [ -f "$SCRIPT_DIR/config/Mkinclude" ] && printf 'present (preserved)' || printf 'not generated/active' )" \
+        "$( [ -f "$SCRIPT_DIR/config/Mkinclude_mpi" ] && printf 'present (preserved)' || printf 'not generated/active' )" \
+        "$( [ -f "$SCRIPT_DIR/config/Launcher" ] && printf 'present (machine-local)' || printf 'not saved' )"
+}
 
 cleanup() {
     if [ -n "$STAGED_CONFIG" ]; then
@@ -19,9 +43,15 @@ cleanup() {
     if [ -n "$ACTIVE_STAGED_CONFIG" ]; then
         rm -f "$ACTIVE_STAGED_CONFIG"
     fi
+    if [ -n "$LAUNCHER_STAGED_CONFIG" ]; then
+        rm -f "$LAUNCHER_STAGED_CONFIG"
+    fi
     rm -rf "$TMP_DIR"
     if [ "$ACTIVE_UPDATED" = no ]; then
-        printf '[INFO] Active configuration unchanged\n'
+        printf '[INFO] Active build configuration unchanged\n'
+    fi
+    if [ "$SETUP_SUMMARY_READY" = yes ]; then
+        print_final_summary
     fi
 }
 
@@ -54,6 +84,60 @@ case "$OS_NAME" in
         NATIVE_WINDOWS=yes
         ;;
 esac
+
+# Resource information is advisory; unknown values never stop setup.
+PHYSICAL_CORES="Unknown"
+LOGICAL_CPUS="Unknown"
+AVAILABLE_CPUS="Unknown"
+AVAILABLE_CPU_COUNT=""
+TOTAL_MEMORY="Unknown"
+AVAILABLE_DISK="Unknown"
+
+if [ "$OS_NAME" = Darwin ]; then
+    PHYSICAL_CORES=$(sysctl -n hw.physicalcpu 2>/dev/null || printf 'Unknown')
+    LOGICAL_CPUS=$(sysctl -n hw.logicalcpu 2>/dev/null || printf 'Unknown')
+    MEMORY_BYTES=$(sysctl -n hw.memsize 2>/dev/null || printf '')
+    if [[ "$MEMORY_BYTES" =~ ^[0-9]+$ ]]; then
+        TOTAL_MEMORY=$(awk -v b="$MEMORY_BYTES" 'BEGIN {printf "%.1f GiB", b/1073741824}')
+    fi
+    if ! [[ "$LOGICAL_CPUS" =~ ^[0-9]+$ ]] && command -v getconf >/dev/null 2>&1; then
+        LOGICAL_CPUS=$(getconf _NPROCESSORS_ONLN 2>/dev/null || printf 'Unknown')
+    fi
+    if [[ ${SLURM_CPUS_ON_NODE:-} =~ ^[0-9]+$ ]]; then
+        AVAILABLE_CPU_COUNT=$SLURM_CPUS_ON_NODE
+        AVAILABLE_CPUS="$AVAILABLE_CPU_COUNT (Slurm allocation)"
+    elif [[ "$LOGICAL_CPUS" =~ ^[0-9]+$ ]]; then
+        AVAILABLE_CPU_COUNT=$LOGICAL_CPUS
+        AVAILABLE_CPUS="$AVAILABLE_CPU_COUNT (online CPUs; no scheduler limit detected)"
+    fi
+elif [ "$OS_NAME" = Linux ]; then
+    if command -v lscpu >/dev/null 2>&1; then
+        PHYSICAL_CORES=$(lscpu -p=CORE,SOCKET 2>/dev/null | awk -F, '!/^#/ {key=$1 "," $2; if (!seen[key]++) count++} END {print count+0}')
+        LOGICAL_CPUS=$(lscpu 2>/dev/null | awk -F: '/^CPU\(s\):/ {gsub(/[[:space:]]/,"",$2); print $2; exit}')
+    fi
+    if [ -r /proc/meminfo ]; then
+        TOTAL_MEMORY=$(awk '/^MemTotal:/ {printf "%.1f GiB", $2/1048576; exit}' /proc/meminfo)
+    fi
+    if [[ ${SLURM_CPUS_ON_NODE:-} =~ ^[0-9]+$ ]]; then
+        AVAILABLE_CPU_COUNT=$SLURM_CPUS_ON_NODE
+        AVAILABLE_CPUS="$AVAILABLE_CPU_COUNT (Slurm allocation)"
+    elif command -v nproc >/dev/null 2>&1; then
+        AVAILABLE_CPU_COUNT=$(nproc 2>/dev/null || printf '')
+        [[ "$AVAILABLE_CPU_COUNT" =~ ^[0-9]+$ ]] && AVAILABLE_CPUS="$AVAILABLE_CPU_COUNT (process-available CPUs)"
+    fi
+fi
+if [ -z "$AVAILABLE_CPU_COUNT" ] && [[ ${SLURM_CPUS_PER_TASK:-} =~ ^[0-9]+$ ]]; then
+    AVAILABLE_CPU_COUNT=$SLURM_CPUS_PER_TASK
+    AVAILABLE_CPUS="$AVAILABLE_CPU_COUNT (Slurm CPUs per task; conservative)"
+fi
+if [ -z "$AVAILABLE_CPU_COUNT" ] && [[ "$LOGICAL_CPUS" =~ ^[0-9]+$ ]]; then
+    AVAILABLE_CPU_COUNT=$LOGICAL_CPUS
+    AVAILABLE_CPUS="$AVAILABLE_CPU_COUNT (online logical CPUs)"
+fi
+if command -v df >/dev/null 2>&1; then
+    AVAILABLE_DISK=$(df -Pk "$SCRIPT_DIR" 2>/dev/null | awk 'END {if (NF >= 4) printf "%.1f GiB", $(NF-2)/1048576}')
+    [ -n "$AVAILABLE_DISK" ] || AVAILABLE_DISK="Unknown"
+fi
 
 PACKAGE_MANAGER="Not detected"
 if command -v brew >/dev/null 2>&1; then
@@ -258,6 +342,18 @@ fi
 MPI_READY=no
 MPI_INFO="MPI Fortran wrapper not found"
 MPI_WRAPPER=""
+MPI_BACKEND=""
+MPI_BACKEND_INFO="not identified"
+MPI_LAUNCHER_PATH=""
+MPI_LAUNCHER_NAME=""
+MPI_NP_FLAG="-n"
+MPI_LAUNCHER_INFO="not found"
+MPI_COMBINED_READY=no
+MPI_COMBINED_INFO="requires GNU-backed MPI, OpenMP, NetCDF-Fortran, 4 available CPUs, and a compatible launcher"
+MPI_SUCCESS_CONFIG=""
+MPI_DETECTED_CONFIG="$TMP_DIR/Launcher.detected"
+MPI_ACTIVE_LAUNCHER_CONFIG="$SCRIPT_DIR/config/Launcher"
+
 if [ "$GFORTRAN_READY" = yes ]; then
     cat > "$TMP_DIR/mpi.f90" <<'EOF'
 program mpi_check
@@ -268,64 +364,168 @@ program mpi_check
   call MPI_Finalize(ierr)
 end program mpi_check
 EOF
-    for candidate in mpifort mpif90 mpiifx mpiifort; do
-        if command -v "$candidate" >/dev/null 2>&1; then
-            if "$candidate" "$TMP_DIR/mpi.f90" -o "$TMP_DIR/mpi_check" \
-                >"$TMP_DIR/mpi.log" 2>&1; then
-                MPI_READY=yes
-                MPI_WRAPPER=$(command -v "$candidate")
-                MPI_INFO="$candidate compile/link test passed"
-                break
-            fi
-            MPI_INFO="$candidate found but MPI compile/link test failed"
+    for candidate in mpifort mpif90; do
+        if ! command -v "$candidate" >/dev/null 2>&1; then
+            continue
         fi
+        MPI_WRAPPER_PATH=$(command -v "$candidate")
+        MPI_BACKEND_LINE=$("$MPI_WRAPPER_PATH" --showme:command 2>/dev/null || :)
+        if [ -z "$MPI_BACKEND_LINE" ]; then
+            MPI_BACKEND_LINE=$("$MPI_WRAPPER_PATH" -show 2>/dev/null || :)
+        fi
+        MPI_BACKEND=${MPI_BACKEND_LINE%% *}
+        MPI_BACKEND_VERSION=""
+        if [ -n "$MPI_BACKEND" ] && [ -x "$MPI_BACKEND" ]; then
+            MPI_BACKEND_VERSION=$("$MPI_BACKEND" --version 2>/dev/null | sed -n '1p' || :)
+        elif command -v "$MPI_BACKEND" >/dev/null 2>&1; then
+            MPI_BACKEND_VERSION=$("$MPI_BACKEND" --version 2>/dev/null | sed -n '1p' || :)
+        fi
+        case "$MPI_BACKEND_VERSION" in
+            *"GNU Fortran"*) ;;
+            *)
+                MPI_INFO="$candidate backend is not verified as GNU Fortran${MPI_BACKEND_VERSION:+ ($MPI_BACKEND_VERSION)}"
+                continue
+                ;;
+        esac
+        if "$MPI_WRAPPER_PATH" "$TMP_DIR/mpi.f90" -o "$TMP_DIR/mpi_check" \
+            >"$TMP_DIR/mpi.log" 2>&1; then
+            MPI_READY=yes
+            MPI_WRAPPER=$MPI_WRAPPER_PATH
+            MPI_BACKEND_INFO="$MPI_BACKEND_VERSION"
+            MPI_INFO="$candidate uses $MPI_BACKEND_INFO; MPI compile/link passed"
+            break
+        fi
+        MPI_INFO="$candidate uses GNU Fortran but MPI compile/link failed"
     done
 fi
 
-MPI_LAUNCHER=""
-MPI_LAUNCHER_INFO="not found"
-for candidate in mpiexec mpirun; do
-    if command -v "$candidate" >/dev/null 2>&1; then
-        MPI_LAUNCHER=$(command -v "$candidate")
-        MPI_LAUNCHER_INFO="$candidate available"
-        break
+# Prefer a scheduler launcher only from inside its allocation; otherwise use
+# the first workstation launcher found. The smoke test verifies the pairing.
+if [ -n "${SLURM_JOB_ID:-}" ] && command -v srun >/dev/null 2>&1; then
+    MPI_LAUNCHER_PATH=$(command -v srun)
+    MPI_LAUNCHER_NAME=srun
+    MPI_NP_FLAG=-n
+else
+    for candidate in mpiexec mpirun; do
+        if command -v "$candidate" >/dev/null 2>&1; then
+            MPI_LAUNCHER_PATH=$(command -v "$candidate")
+            MPI_LAUNCHER_NAME=$candidate
+            case "$candidate" in mpirun) MPI_NP_FLAG=-np ;; *) MPI_NP_FLAG=-n ;; esac
+            break
+        fi
+    done
+fi
+if [ -n "$MPI_LAUNCHER_PATH" ]; then
+    MPI_LAUNCHER_INFO="$MPI_LAUNCHER_NAME ($MPI_LAUNCHER_PATH), rank flag $MPI_NP_FLAG"
+    if [ -e "$MPI_ACTIVE_LAUNCHER_CONFIG" ]; then
+        MPI_LAUNCHER_INFO="$MPI_LAUNCHER_INFO; local config exists"
     fi
-done
+    {
+        printf '# Tested local MPI Launcher configuration generated by s01-setup_fortran.sh.\n'
+        printf 'MPI_LAUNCHER=(%q)\n' "$MPI_LAUNCHER_PATH"
+        printf 'MPI_NP_FLAG=(%q)\n' "$MPI_NP_FLAG"
+        printf 'MPI_LAUNCHER_OPTS=()\n'
+    } > "$MPI_DETECTED_CONFIG"
+fi
 
-MPI_COMBINED_READY=no
-MPI_COMBINED_INFO="requires MPI, OpenMP, NetCDF-Fortran, and a launcher"
 if [ "$MPI_READY" = yes ] && [ "$OPENMP_READY" = yes ] && \
-   [ "$NETCDF_READY" = yes ] && [ -n "$MPI_LAUNCHER" ]; then
-    cat > "$TMP_DIR/mpi_combined.f90" <<'EOF'
+   [ "$NETCDF_READY" = yes ] && [ -n "$MPI_LAUNCHER_PATH" ]; then
+    cat > "$TMP_DIR/mpi_hybrid.f90" <<'EOF'
 program mpi_openmp_netcdf_check
   use mpi
   use omp_lib
   use netcdf
   implicit none
-  integer :: ierr, rank, nproc, ncid, status
-  call MPI_Init(ierr)
+  integer :: ierr, provided, rank, nproc, local_threads, all_threads
+  integer :: rank_sum, rank_value, ncid, dimid, varid, status
+  real(kind=8) :: written(1), read_back(1)
+
+  call MPI_Init_thread(MPI_THREAD_FUNNELED, provided, ierr)
+  if (provided < MPI_THREAD_FUNNELED) call MPI_Abort(MPI_COMM_WORLD, 1, ierr)
   call MPI_Comm_rank(MPI_COMM_WORLD, rank, ierr)
   call MPI_Comm_size(MPI_COMM_WORLD, nproc, ierr)
-  if (nproc /= 2 .or. omp_get_max_threads() < 1) call MPI_Abort(MPI_COMM_WORLD, 1, ierr)
+  if (nproc /= 2) call MPI_Abort(MPI_COMM_WORLD, 2, ierr)
+
+  call omp_set_dynamic(.false.)
+  local_threads = 0
+  !$omp parallel num_threads(2) reduction(+:local_threads)
+  local_threads = local_threads + 1
+  !$omp end parallel
+  if (local_threads /= 2) call MPI_Abort(MPI_COMM_WORLD, 3, ierr)
+  call MPI_Allreduce(local_threads, all_threads, 1, MPI_INTEGER, MPI_SUM, MPI_COMM_WORLD, ierr)
+  rank_value = rank + 1
+  call MPI_Allreduce(rank_value, rank_sum, 1, MPI_INTEGER, MPI_SUM, MPI_COMM_WORLD, ierr)
+  if (all_threads /= 4 .or. rank_sum /= 3) call MPI_Abort(MPI_COMM_WORLD, 4, ierr)
+
   if (rank == 0) then
-    status = nf90_create("mpi_combined_check.nc", NF90_CLOBBER, ncid)
-    if (status /= NF90_NOERR) call MPI_Abort(MPI_COMM_WORLD, 2, ierr)
+    written(1) = 123.25_8
+    status = nf90_create("mpi_hybrid_check.nc", NF90_CLOBBER, ncid)
+    if (status /= NF90_NOERR) call MPI_Abort(MPI_COMM_WORLD, 5, ierr)
+    status = nf90_def_dim(ncid, "sample", 1, dimid)
+    if (status /= NF90_NOERR) call MPI_Abort(MPI_COMM_WORLD, 6, ierr)
+    status = nf90_def_var(ncid, "value", NF90_DOUBLE, (/dimid/), varid)
+    if (status /= NF90_NOERR) call MPI_Abort(MPI_COMM_WORLD, 7, ierr)
+    status = nf90_enddef(ncid)
+    if (status /= NF90_NOERR) call MPI_Abort(MPI_COMM_WORLD, 8, ierr)
+    status = nf90_put_var(ncid, varid, written)
+    if (status /= NF90_NOERR) call MPI_Abort(MPI_COMM_WORLD, 9, ierr)
+    status = nf90_get_var(ncid, varid, read_back)
+    if (status /= NF90_NOERR) call MPI_Abort(MPI_COMM_WORLD, 10, ierr)
     status = nf90_close(ncid)
-    if (status /= NF90_NOERR) call MPI_Abort(MPI_COMM_WORLD, 3, ierr)
+    if (status /= NF90_NOERR) call MPI_Abort(MPI_COMM_WORLD, 11, ierr)
+    if (read_back(1) /= written(1)) call MPI_Abort(MPI_COMM_WORLD, 12, ierr)
   endif
   call MPI_Barrier(MPI_COMM_WORLD, ierr)
+  print *, "Hybrid smoke passed: rank", rank, " OpenMP threads", local_threads, " total threads", all_threads
   call MPI_Finalize(ierr)
 end program mpi_openmp_netcdf_check
 EOF
-    if (cd "$TMP_DIR" && "$MPI_WRAPPER" -fopenmp $NETCDF_FFLAGS mpi_combined.f90 \
-        $NETCDF_FLIBS $NETCDF_CLIBS $NETCDF_RPATHS -o mpi_combined_check \
-        >mpi_combined.log 2>&1 && \
-        OMP_NUM_THREADS=1 "$MPI_LAUNCHER" -n 2 ./mpi_combined_check \
-        >>mpi_combined.log 2>&1); then
-        MPI_COMBINED_READY=yes
-        MPI_COMBINED_INFO="MPI + OpenMP + NetCDF compile/link and 2-rank launcher test passed"
+    if [ -n "$AVAILABLE_CPU_COUNT" ] && [ "$AVAILABLE_CPU_COUNT" -ge 4 ]; then
+        if (cd "$TMP_DIR" && "$MPI_WRAPPER" -fopenmp $NETCDF_FFLAGS mpi_hybrid.f90 \
+            $NETCDF_FLIBS $NETCDF_CLIBS $NETCDF_RPATHS -o mpi_hybrid_check \
+            >mpi_hybrid_compile.log 2>&1); then
+            MPI_COMPILE_READY=yes
+        else
+            MPI_COMPILE_READY=no
+        fi
+        if [ "$MPI_COMPILE_READY" = yes ]; then
+            if [ -r "$MPI_ACTIVE_LAUNCHER_CONFIG" ]; then
+                if (cd "$TMP_DIR" && CMF_V50_ROOT="$SCRIPT_DIR" \
+                    CMF_MPI_LAUNCHER_CONFIG="$MPI_ACTIVE_LAUNCHER_CONFIG" \
+                    source "$SCRIPT_DIR/tools/cmf_mpi_launcher.sh" && \
+                    cmf_launch 2 2 ./mpi_hybrid_check >mpi_hybrid.log 2>&1); then
+                    MPI_COMBINED_READY=yes
+                    MPI_COMBINED_INFO="2 ranks x 2 OpenMP threads, MPI_Allreduce, and NetCDF read/write passed with config/Launcher"
+                    MPI_SUCCESS_CONFIG=$MPI_ACTIVE_LAUNCHER_CONFIG
+                else
+                    MPI_EXISTING_LAUNCHER_FAILED=yes
+                    MPI_COMBINED_INFO="existing config/Launcher failed the hybrid smoke test"
+                    if [ -s "$TMP_DIR/mpi_hybrid.log" ]; then
+                        MPI_COMBINED_INFO="$(sed -n '1p' "$TMP_DIR/mpi_hybrid.log")"
+                    fi
+                fi
+            fi
+            if (cd "$TMP_DIR" && CMF_V50_ROOT="$SCRIPT_DIR" \
+                CMF_MPI_LAUNCHER_CONFIG="$MPI_DETECTED_CONFIG" \
+                source "$SCRIPT_DIR/tools/cmf_mpi_launcher.sh" && \
+                cmf_launch 2 2 ./mpi_hybrid_check >mpi_hybrid_detected.log 2>&1); then
+                MPI_DETECTED_READY=yes
+                if [ -z "$MPI_SUCCESS_CONFIG" ]; then
+                    MPI_COMBINED_READY=yes
+                    MPI_COMBINED_INFO="2 ranks x 2 OpenMP threads, MPI_Allreduce, and NetCDF read/write passed with detected launcher"
+                    MPI_SUCCESS_CONFIG=$MPI_DETECTED_CONFIG
+                fi
+            elif [ -s "$TMP_DIR/mpi_hybrid_detected.log" ]; then
+                MPI_COMBINED_INFO="$(sed -n '1p' "$TMP_DIR/mpi_hybrid_detected.log")"
+            fi
+        else
+            MPI_COMBINED_INFO="MPI/OpenMP/NetCDF compile-link test failed"
+            if [ -s "$TMP_DIR/mpi_hybrid_compile.log" ]; then
+                MPI_COMBINED_INFO="$(sed -n '1p' "$TMP_DIR/mpi_hybrid_compile.log")"
+            fi
+        fi
     else
-        MPI_COMBINED_INFO="combined MPI/OpenMP/NetCDF compile, link, or launcher test failed"
+        MPI_COMBINED_INFO="hybrid smoke test skipped: 4 available CPUs required; found ${AVAILABLE_CPUS}"
     fi
 fi
 
@@ -357,6 +557,11 @@ printf 'CaMa-Flood Fortran Setup\n'
 printf '==================================================\n\n'
 printf 'System: %s (%s)\n' "$SYSTEM_NAME" "$CPU_ARCH"
 printf 'Package manager: %s\n\n' "$PACKAGE_MANAGER"
+printf 'System resources (reference only):\n'
+printf '  Physical CPU cores: %s\n  Logical CPUs: %s\n  Available CPUs: %s\n' \
+    "$PHYSICAL_CORES" "$LOGICAL_CPUS" "$AVAILABLE_CPUS"
+printf '  Total memory: %s\n  Available disk space at repository: %s\n\n' \
+    "$TOTAL_MEMORY" "$AVAILABLE_DISK"
 printf 'Installed components:\n'
 print_component "GNU Make" "$MAKE_READY" "$MAKE_INFO"
 print_component "GNU Fortran" "$GFORTRAN_READY" "$GFORTRAN_INFO"
@@ -371,9 +576,8 @@ if [ "$PATH_NC_CONFIG" != "$NC_CONFIG_PATH" ] && [ -n "$PATH_NC_CONFIG" ]; then
     printf '    PATH nc-config (not selected): %s\n' "$PATH_NC_CONFIG"
 fi
 print_component "MPI Fortran" "$MPI_READY" "$MPI_INFO"
-print_component "MPI launcher" "$( [ -n "$MPI_LAUNCHER" ] && printf yes || printf no )" "$MPI_LAUNCHER_INFO"
-print_component "MPI + OpenMP + NetCDF" "$MPI_COMBINED_READY" \
-    "${MPI_COMBINED_INFO#MPI + OpenMP + NetCDF }"
+print_component "MPI launcher" "$( [ -n "$MPI_LAUNCHER_PATH" ] && printf yes || printf no )" "$MPI_LAUNCHER_INFO"
+print_component "MPI/OpenMP Hybrid" "$MPI_COMBINED_READY" "$MPI_COMBINED_INFO"
 if [ -n "$GFORTRAN_PATH" ]; then
     printf '    gfortran path: %s\n' "$GFORTRAN_PATH"
 fi
@@ -410,15 +614,15 @@ else
     printf '  [--]    mek02 - Requires working GNU Fortran, GNU Make, and NetCDF-Fortran.\n'
 fi
 if [ "$MPI_COMBINED_READY" = yes ]; then
-    printf '  [READY] MPI build - MPI, OpenMP, NetCDF, and two-rank launcher check passed.\n'
+    printf '  [READY] MPI/OpenMP Hybrid - 2 ranks x 2 threads passed.\n'
 else
-    printf '  [--]    MPI build - Combined MPI/OpenMP/NetCDF check is unavailable or failed.\n'
+    printf '  [--]    MPI/OpenMP Hybrid - %s\n' "$MPI_COMBINED_INFO"
 fi
 printf '  These labels describe compiler/library readiness only.\n'
 
 MEK01_DATA=yes
 for file in \
-    map/mekong_15min/params.nml map/mekong_15min/nextxy_noedge.nc \
+    map/mekong_15min/params.nml map/mekong_15min/nextxy.nc \
     map/mekong_15min/ctmare.nc map/mekong_15min/elevtn.nc \
     map/mekong_15min/nxtdst.nc map/mekong_15min/rivlen.nc \
     map/mekong_15min/fldhgt.nc map/mekong_15min/rivwth_merit.nc \
@@ -548,8 +752,69 @@ if [ "$NETCDF_READY" = yes ]; then
 else
     printf '  NetCDF: Required for the standard v5 configuration; check failed\n'
 fi
-printf '  MPI: Disabled by default\n'
+if [ "$MPI_COMBINED_READY" = yes ]; then
+    printf '  MPI/OpenMP Hybrid: Recommended where MPI is available (2 ranks x 2 threads smoke-tested)\n'
+else
+    printf '  MPI/OpenMP Hybrid: Not verified; non-MPI GNU Fortran/OpenMP remains available\n'
+fi
 printf '  Precision: SinglePrec_CMF, matching standard GNU templates\n'
+
+if [ ! -t 0 ] || [ ! -t 1 ]; then
+    SETUP_SUMMARY_READY=yes
+    printf '\nNo interactive terminal detected; diagnostics only. Local configuration files were not changed.\n'
+    exit 0
+fi
+SETUP_SUMMARY_READY=yes
+
+# Save only a launcher configuration that passed the shared 2 x 2 smoke test.
+MPI_SAVE_LAUNCHER=no
+if [ -n "$MPI_SUCCESS_CONFIG" ]; then
+    if [ "$MPI_SUCCESS_CONFIG" = "$MPI_ACTIVE_LAUNCHER_CONFIG" ]; then
+        if [ "${MPI_DETECTED_READY:-no}" = yes ]; then
+            printf '\nExisting and detected Launcher configurations both passed.\n'
+            printf 'Keep the existing file [Y] or update from the detected configuration [u]? '
+            IFS= read -r answer || answer=""
+            case "$answer" in
+                U|u) MPI_SUCCESS_CONFIG=$MPI_DETECTED_CONFIG; MPI_SAVE_LAUNCHER=yes ;;
+                *) printf 'Existing Launcher configuration was preserved.\n' ;;
+            esac
+        else
+            printf '\n[SUCCESS] Existing config/Launcher passed the shared Hybrid smoke test; it was preserved.\n'
+        fi
+    else
+        if [ -e "$MPI_ACTIVE_LAUNCHER_CONFIG" ]; then
+            printf '\nThe detected Launcher candidate passed; the existing config/Launcher did not.\n'
+            printf 'Replace the existing Launcher configuration with the tested candidate? [y/N]: '
+        else
+            printf '\nSave the tested MPI Launcher configuration to config/Launcher? [y/N]: '
+        fi
+        IFS= read -r answer || answer=""
+        case "$answer" in Y|y|YES|yes|Yes) MPI_SAVE_LAUNCHER=yes ;; esac
+    fi
+fi
+
+if [ "$MPI_SAVE_LAUNCHER" = yes ]; then
+    if [ -e "$MPI_ACTIVE_LAUNCHER_CONFIG" ]; then
+        LAUNCHER_BACKUP=$(mktemp "$MPI_ACTIVE_LAUNCHER_CONFIG.bak.XXXXXX") || {
+            printf '[ERROR] Could not back up the existing Launcher configuration.\n' >&2; exit 1;
+        }
+        cp -p "$MPI_ACTIVE_LAUNCHER_CONFIG" "$LAUNCHER_BACKUP" || {
+            rm -f "$LAUNCHER_BACKUP"; printf '[ERROR] Launcher backup failed.\n' >&2; exit 1;
+        }
+        printf '[INFO] Previous Launcher configuration backed up: %s\n' "$LAUNCHER_BACKUP"
+    fi
+    LAUNCHER_STAGED_CONFIG=$(mktemp "$SCRIPT_DIR/config/.Launcher.XXXXXX") || {
+        printf '[ERROR] Could not stage config/Launcher.\n' >&2; exit 1;
+    }
+    if cp "$MPI_SUCCESS_CONFIG" "$LAUNCHER_STAGED_CONFIG" && \
+       chmod 644 "$LAUNCHER_STAGED_CONFIG" && \
+       mv -f "$LAUNCHER_STAGED_CONFIG" "$MPI_ACTIVE_LAUNCHER_CONFIG"; then
+        LAUNCHER_STAGED_CONFIG=""
+        printf '[SUCCESS] Tested Launcher configuration saved: %s\n' "$MPI_ACTIVE_LAUNCHER_CONFIG"
+    else
+        printf '[ERROR] Could not save config/Launcher.\n' >&2; exit 1
+    fi
+fi
 
 TARGET_CONFIG="$SCRIPT_DIR/Mkinclude"
 ACTIVE_CONFIG="$SCRIPT_DIR/config/Mkinclude"
@@ -637,11 +902,6 @@ EOF
     esac
 else
     printf '\n[INFO] MPI configuration generation skipped: %s.\n' "$MPI_COMBINED_INFO"
-fi
-
-if [ ! -t 0 ] || [ ! -t 1 ]; then
-    printf '\nNo interactive terminal detected; diagnosis only. Run again in a terminal to generate ./Mkinclude.\n'
-    exit 0
 fi
 
 printf '\nGenerate candidate ./Mkinclude? [y/N]: '

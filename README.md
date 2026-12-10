@@ -42,7 +42,7 @@ git clone https://github.com/global-hydrodynamics/cmf_v5_beta.git
 cd cmf_v5_beta
 ```
 
-Use Bash, GNU Make, GNU Fortran, NetCDF-Fortran (`nf-config`) and Python 3.10 or newer. The recommended GNU configuration enables OpenMP, NetCDF and single precision; MPI is disabled. See the [build guide](config/README.md) for toolchain installation and alternatives.
+Use Bash, GNU Make, GNU Fortran, NetCDF-Fortran (`nf-config`) and Python 3.10 or newer. The ordinary GNU build enables OpenMP, NetCDF and single precision without MPI; where a GNU-backed MPI wrapper and compatible launcher are available, MPI/OpenMP Hybrid is the recommended parallel environment. Run the setup script to check the combined runtime and optionally save a tested local Launcher. See the [build guide](config/README.md) for details. The MPI recommendation does not make MPI mandatory.
 
 Run the interactive Fortran diagnostic/setup helper:
 

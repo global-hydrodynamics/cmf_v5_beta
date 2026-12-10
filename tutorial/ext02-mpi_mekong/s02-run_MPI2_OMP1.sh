@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Run the Tutorial01 40-day Mekong case with the existing basin-based MPI
 # runtime. This experiment isolates its Namelist, logs, NetCDF outputs, and
 # Restart under out/mpi2-omp1; only the river network and MPI region map differ
@@ -7,9 +7,9 @@ set -eu
 
 : "${CMF_V50_ROOT:?CMF_V50_ROOT is not set. Run s00-configure_cama_root.sh first.}"
 . "$CMF_V50_ROOT/tools/cmf_shell_functions.sh"
+. "$CMF_V50_ROOT/tools/cmf_mpi_launcher.sh"
 
 SCRIPT_DIR=$(CDPATH= cd "$(dirname "$0")" && pwd -P)
-MPIEXEC=${MPIEXEC:-mpiexec}
 MPI_NPROCS=2
 OMP_NUM_THREADS=1
 MAPDIR="$CMF_V50_ROOT/map/mekong_15min"
@@ -142,7 +142,7 @@ IFRQ_OUT = ${IFRQ_OUT}
 EOF_NAM
 
 START_TIME=$(date +%s)
-if OMP_NUM_THREADS="$OMP_NUM_THREADS" "$MPIEXEC" -n "$MPI_NPROCS" \
+if cmf_launch "$MPI_NPROCS" "$OMP_NUM_THREADS" \
     ./MAIN_cmf_mpi > run.stdout.log 2>&1; then
     RUN_STATUS=0
 else
@@ -163,4 +163,5 @@ done
 cmf_check_success
 printf 'Run directory: %s\n' "$RUNDIR"
 printf 'MPI executable: %s\n' "$EXEC_CMF"
-printf 'Launcher: %s -n %s; OMP_NUM_THREADS=%s\n' "$MPIEXEC" "$MPI_NPROCS" "$OMP_NUM_THREADS"
+printf 'Launcher configuration: %s\n' "$CMF_MPI_LAUNCHER_CONFIG"
+printf 'MPI ranks: %s; OpenMP threads per rank: %s\n' "$MPI_NPROCS" "$OMP_NUM_THREADS"

@@ -11,7 +11,7 @@ ext02 is a proposed, intermediate-level Extension Tutorial for users familiar wi
 Learners should be able to:
 
 - explain how MPI region IDs relate to MPI ranks and how the existing map tools form regions from aggregated basins;
-- configure and identify a compatible MPI-enabled build and launcher;
+- configure and identify a compatible MPI-enabled build and launcher, while understanding that the ordinary non-MPI build remains supported;
 - run independent OpenMP, MPI, and hybrid configurations with isolated outputs;
 - inspect region maps, process logs, NetCDF outputs, Restart products, and the dropped-bifurcation diagnostic;
 - distinguish execution compatibility and numerical differences from claims about scientific accuracy or scaling.
@@ -20,7 +20,17 @@ Learners should be able to:
 
 The Tutorial preserves the current v5 MPI implementation. It uses the standard `standard` basin-merge mode, the maintained basin aggregation and region assignment tools, rank-to-region ordering, the existing collective operations, and current model I/O. It introduces no inter-process river-exchange algorithm or per-process map/runoff I/O. MPI region maps and the process count must agree. Bifurcation pathways whose two endpoints are not both active in a process-local vector are omitted from that process's active pathway lists; the existing dropped-pathway diagnostic is used to expose this partition effect. This is not a dedicated MPI bifurcation parameter product.
 
-Forcing, map science, physical parameters, initial conditions, period, and output cadence follow Tutorial01. Tutorial01 currently covers 2000-01-01 00:00 through 2000-02-10 00:00 exclusive (40 days), uses the Mekong 15-minute map, monthly daily Binary runoff in mm day-1, a 3600-second base timestep with adaptive stepping, bifurcation routing, and daily NetCDF outputs plus an end-of-run NetCDF Restart. Its current script uses one OpenMP thread and the non-MPI executable.
+Forcing, map science, physical parameters, initial conditions, period, and output cadence follow Tutorial01. Tutorial01 covers 2000-01-01 00:00 through 2000-02-10 00:00 exclusive (40 days), uses the standard `nextxy.nc` network on the Mekong 15-minute map, monthly daily Binary runoff in mm day-1, a 3600-second base timestep with adaptive stepping, bifurcation routing, and daily NetCDF outputs plus an end-of-run NetCDF Restart. Its current script uses one OpenMP thread and the non-MPI executable; the tutorial's standard connectivity also matches ext02's MPI map preparation.
+
+Run `s01-setup_fortran.sh` before the MPI example. The setup reports
+machine-resource information for user reference and checks a 2-rank ×
+2-thread MPI/OpenMP/NetCDF smoke case when the local launcher and at least four
+available CPUs permit it. A successful launcher may be saved to the ignored
+`config/Launcher` after confirmation. The shared `cmf_launch` helper reads that
+machine configuration; `MPI_NPROCS` and `OMP_NUM_THREADS` remain experiment
+settings in `s02-run_MPI2_OMP1.sh`. Resource counts are not used to tune the
+experiment automatically. If MPI is unavailable, the ordinary GNU Fortran +
+OpenMP build remains usable, while this MPI-specific sample cannot run.
 
 ## Proposed experiment matrix
 
@@ -45,6 +55,6 @@ All three use the same scientific inputs and run period, separate project output
 Phase 1's acceptance evidence and limits are summarized in the [implementation plan](design/implementation_plan.md) and [Work Report](design/work_report_phase1.md). The Phase 1 vertical-slice MPI2-OMP1 run is functional evidence; it does not validate hydrologic accuracy, speedup, partition quality, or portability beyond the tested platform.
 ## Tutorial-owned files and reuse
 
-Tutorial-generated maps, run configurations, logs, outputs, Restart files, analysis tables, and figures should be owned by `tutorial/ext02-mpi_mekong/`. Reuse the shared Mekong base map, runoff, and Tutorial01 settings read-only. MPI map preparation must not overwrite shared map products. `s01-mpi_map_setup.sh` copies only `params.nml`, `basin.nc`, `bifprm.csv`, and `nextxy.nc` into the ignored Tutorial-local `map_work/` and invokes the maintained Python generators there for two regions. `s02-run_MPI2_OMP1.sh` uses that generated map and the full `nextxy.nc` network, with outputs under ignored `out/mpi2-omp1/`.
+Tutorial-generated maps, run configurations, logs, outputs, Restart files, analysis tables, and figures should be owned by `tutorial/ext02-mpi_mekong/`. Reuse the shared Mekong base map, runoff, and Tutorial01 settings read-only. MPI map preparation must not overwrite shared map products. `s01-mpi_map_setup.sh` copies only `params.nml`, `basin.nc`, `bifprm.csv`, and `nextxy.nc` into the ignored Tutorial-local `map_work/` and invokes the maintained Python generators there for two regions. `s02-run_MPI2_OMP1.sh` uses that generated map and the full `nextxy.nc` network, with outputs under ignored `out/mpi2-omp1/`. Its machine-specific launcher comes from `config/Launcher`, while MPI rank/thread counts remain in the experiment script.
 
 Future learner materials should describe the current MPI feature and its limits. They should not present the 2024 HPC note's old filenames, Binary-only workflow, or compiler instructions as current v5 procedure.

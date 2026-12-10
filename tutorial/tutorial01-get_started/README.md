@@ -82,7 +82,7 @@ The `/` suffix distinguishes directories such as `src_main/` and `tutorial/`; th
 
 ## 2. Prepare the local environment
 
-Run the Fortran and Python setup scripts from the repository root. `s01-setup_fortran.sh` checks the Fortran build environment and offers to generate a suggested configuration. `s02-python_setup.sh` checks Python and offers a repository-local virtual environment for optional Python packages. Python is not required to run Tutorial01's Fortran simulation.
+Run the Fortran and Python setup scripts from the repository root. `s01-setup_fortran.sh` checks compiler/library support, the MPI/OpenMP Hybrid runtime when available, and system resources before offering local build and Launcher configuration. `s02-python_setup.sh` checks Python and offers a repository-local virtual environment for optional Python packages. Python is not required to run Tutorial01's Fortran simulation.
 
 ```bash
 cd "${CMF_V50_ROOT}"
@@ -94,36 +94,73 @@ bash s01-setup_fortran.sh
 
 The script checks tools and capabilities needed for the selected build, including GNU Make, a Fortran compiler, OpenMP, NetCDF-Fortran, MPI, and sample inputs. A successful check is marked `[OK]`. If a required check is unavailable, the script prints guidance for installing or loading that dependency; address the missing requirement and run the diagnostic again.
 
-After the diagnostic, an interactive terminal displays a prompt like this:
+The setup first prints system resources for reference. If a GNU-backed MPI
+wrapper and launcher are available and at least four CPUs are available to the
+process, it compiles and runs a short two-rank, two-thread Hybrid smoke test.
+The test checks actual OpenMP parallel-region participation, an MPI collective,
+and NetCDF-Fortran read/write. It is an environment check, not a model
+simulation or performance test. A representative successful result is:
 
 ```text
+System: macOS / Apple Silicon (arm64)
+
+System resources (reference only):
+  Physical CPU cores: 8
+  Logical CPUs: 8
+  Available CPUs: 8 (online CPUs; no scheduler limit detected)
+  Total memory: 16.0 GiB
+  Available disk space at repository: 208.3 GiB
+
 Installed components:
   [OK] GNU Make           GNU Make 3.81
-  [OK] GNU Fortran        GNU Fortran (Homebrew GCC 14.2.0_1) 14.2.0
+  [OK] GNU Fortran        GNU Fortran (Homebrew GCC 16.2.0) 16.2.0
   [OK] OpenMP             -fopenmp compile, link, and run passed
-  [OK] NetCDF-Fortran     4.6.2
-  [OK] MPI Fortran        mpifort compile/link test passed
+  [OK] NetCDF-Fortran     4.6.4
+  [OK] MPI Fortran        mpifort uses GNU Fortran (Homebrew GCC 16.2.0) 16.2.0; MPI compile/link passed
+  [OK] MPI launcher       mpiexec (/opt/homebrew/bin/mpiexec), rank flag -n
+  [OK] MPI/OpenMP Hybrid  2 ranks x 2 OpenMP threads, MPI_Allreduce, and NetCDF read/write passed
 ...
 Recommended configuration:
   Compiler: GNU Fortran (OpenMP enabled)
   NetCDF: Enabled (NF90_DOUBLE read/write test passed)
-  MPI: Disabled by default
+  MPI/OpenMP Hybrid: Recommended where MPI is available (2 ranks x 2 threads smoke-tested)
   Precision: SinglePrec_CMF, matching standard GNU templates
 ...
-Generate ./Mkinclude? [Y/n]: y
-[SUCCESS] Generated ./Mkinclude
-To activate this configuration:
-Existing config/Mkinclude was not changed. Back it up before choosing to replace it.
-Legacy v4 builds continue to use adm/Mkinclude.
+Save the tested MPI Launcher configuration to config/Launcher? [y/N]: y
+[SUCCESS] Tested Launcher configuration saved: .../config/Launcher
+Generate candidate ./Mkinclude_mpi? [y/N]: n
+Generate candidate ./Mkinclude? [y/N]: n
+No configuration file was written.
+Active build configuration unchanged
 ```
 
-The example shows a user choosing `y`. The suggested file is created at the repository root; the setup script does not overwrite the active `config/Mkinclude`. Review the generated configuration before activating it. Since `config/Mkinclude` already exists, back it up before replacing it, and copy the suggested file only if you intend to change the active v5 configuration:
+This excerpt shows a successful macOS workstation check; versions and
+available-resource values vary. If MPI or a safe 2 × 2 allocation is
+unavailable, the setup reports the Hybrid check as unavailable or skipped and
+keeps the non-MPI GNU Fortran/OpenMP path usable. System resource counts are
+informational and do not automatically choose ranks or threads.
+
+`config/Launcher` contains machine-specific launcher settings and is ignored by
+Git. Save it only after the combined smoke test passes. The tracked
+[`Launcher.example`](../../config/Launcher.example) shows the configuration
+format. Tutorial and MPI workflows use the common launcher helper at
+`tools/cmf_mpi_launcher.sh`; the rank and thread counts remain experiment
+settings. For more detail, see [`config/README.md`](../../config/README.md).
+
+The setup offers separate build candidates for `Mkinclude_mpi` and ordinary
+`Mkinclude`. It does not automatically update either active file. Review a
+candidate, then activate only the build configuration you intend to use. For
+the ordinary build, the explicit copy is:
 
 ```bash
 cp Mkinclude config/Mkinclude
 ```
 
-The copy replaces an existing `config/Mkinclude`. If you want to keep the current compiler configuration, do not run the copy command; use the configuration already prepared for your environment.
+This copy replaces an existing `config/Mkinclude`; back it up first if you
+intend to replace it. If you want to keep the current compiler configuration,
+do not run the copy command. MPI build configuration and Launcher setup are
+independent: use `config/Mkinclude_mpi` for an MPI-enabled executable, and
+`config/Launcher` for launching it.
 
 The Python setup is also run from the repository root. If you choose to create the optional local environment, register its `cmfpy` activation alias afterward:
 
@@ -205,7 +242,7 @@ If available, you can inspect without saving using `nano tutorial01-get_started.
 | Category | Tutorial01 setting |
 |---|---|
 | Project | `PROJ="tutorial01-get_started"` |
-| River map | `map/mekong_15min/` |
+| River map | `map/mekong_15min/`; standard `nextxy.nc` connectivity (also used by the MPI partition workflow) |
 | Runoff | Monthly Binary files `inp/repo-mek_1deg_bin/runoff/Roff____200001.one` and `Roff____200002.one`, daily values in `mm day-1` |
 | Runoff grid and records | 20 × 30 grid; little-endian float32, longitude-fastest, north-to-south; January and February 2000 files contain 31 and 29 daily records |
 | Runoff-to-map mapping | `diminfo_repo-mek_1deg.nml` and NetCDF `inpmat_repo-mek_1deg.nc` in the map directory |
@@ -264,7 +301,7 @@ A river map describes the model grid, river connectivity, and physical propertie
 cd "${CMF_V50_ROOT}"
 cd map/mekong_15min
 pwd
-ls -lhF params.nml nextxy_noedge.nc ctmare.nc elevtn.nc rivwth_merit.nc bifprm.csv
+ls -lhF params.nml nextxy.nc ctmare.nc elevtn.nc rivwth_merit.nc bifprm.csv
 ```
 
 ### Expected output
@@ -275,7 +312,7 @@ The tutorial script selects connectivity and channel width with these settings:
 
 ```sh
 MAPDIR="${CMF_V50_ROOT}/map/mekong_15min"
-NEXTXY="${MAPDIR}/nextxy_noedge.nc"
+NEXTXY="${MAPDIR}/nextxy.nc"
 RIVWTH="${MAPDIR}/rivwth_merit.nc"
 ```
 

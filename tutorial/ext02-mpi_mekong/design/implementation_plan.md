@@ -1,12 +1,14 @@
 # ext02 MPI Mekong — Phase 1 Implementation Plan
 
-**Status:** Phase 1 implementation and L1 operational validation complete on `feature/package-builder`. Branch-local dashboard updates remain proposals until published to `origin/main`.
+**Status:** Phase 1 implementation and L1 operational validation, including the Tutorial01/Hybrid setup follow-up, complete on `feature/package-builder`. Branch-local dashboard updates remain proposals until published to `origin/main`.
 
 ## Approved Phase 1 scope and record
 
 The maintainer approved the Phase 1 scope in the archived Workflow Prompt
-`design/development_prompts/p01-mpi_mekong_phase1.md`. The work covers the
-combined MPI/OpenMP/NetCDF setup check, isolated MPI build, Tutorial-owned
+`design/development_prompts/p01-mpi_mekong_phase1.md`; the follow-up scope is
+archived in [`p01b-tutorial01_and_system_setup.md`](development_prompts/p01b-tutorial01_and_system_setup.md)
+and adds Tutorial01's standard connectivity and the shared, tested Launcher
+workflow. The work covers the combined MPI/OpenMP/NetCDF setup check, isolated MPI build, Tutorial-owned
 `mpireg-2.nc`, dropped-bifurcation diagnostic, and a 40-day MPI2-OMP1 Mekong
 run. It does not authorize Phase 2 visualization or subsequent comparison
 experiments. This approval is recorded branch-locally in `docs/dev_status.md`
@@ -81,7 +83,32 @@ because NumPy was absent; rerunning with the repository `.venv` passed. The
 Tutorial wrapper keeps `PYTHON_CMD` overridable. Full commands and file-level
 checks are in the [Phase 1 Work Report](work_report_phase1.md).
 
-Phase 1 did not change MPI algorithms, scientific settings, the shared Mekong
-map, or the ordinary executable. Linux/WSL and HPC remain untested. Phases 2–4
+Phase 1 did not change MPI algorithms, Tutorial01's forcing or scientific
+settings, the shared Mekong map, or the ordinary executable. Linux/WSL and HPC
+remain untested. The follow-up executed Tutorial01 and the ext02 MPI sample from
+temporary run directories, preserving their existing outputs. Phases 2–4
 remain unimplemented; MPI speedup, cross-configuration numerical comparison,
 scientific validation, and learner-guide completion are not claimed.
+
+## Tutorial01 and setup follow-up
+
+Tutorial01 and the maintained `gosh_test/mek01` reference now select the
+standard `map/mekong_15min/nextxy.nc` network used by ext02 MPI map generation.
+The special `nextxy_noedge` products and experiments that require them remain
+unchanged. Tutorial01 retains its Binary runoff, NetCDF outputs/Restart,
+40-day period, and one-thread non-MPI execution.
+
+The root setup reports OS/architecture, available CPU and memory information,
+and disk capacity when the platform exposes them. It recommends MPI/OpenMP
+Hybrid where available but keeps the non-MPI build. A 2-rank × 2-thread test
+checks an actual OpenMP region, `MPI_Allreduce`, and NetCDF-Fortran read/write.
+The tested machine-specific Launcher is independent of build settings and
+experiment rank/thread counts; it is saved only after confirmation and reused
+through `tools/cmf_mpi_launcher.sh`.
+
+Local macOS validation completed the Tutorial01 40-day sample using
+`nextxy.nc` and reran the ext02 MPI2-OMP1 sample through the common Launcher.
+Both were run from temporary copies/directories so previous Tutorial output
+was not overwritten. See the [Phase 1 follow-up Work Report](work_report_phase1_followup.md)
+and [VR-0327](../../../research/records/validation_runs/VR-0327.md) for
+commands, observed results, and platform limits.
