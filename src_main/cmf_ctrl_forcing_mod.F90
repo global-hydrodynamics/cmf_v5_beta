@@ -317,26 +317,18 @@ END SUBROUTINE CMF_FORCING_GET
 SUBROUTINE CMF_FORCING_COM(PBUFF)
 ! Map catchment-grid flood fraction to the runoff grid using inverse input-matrix weights.
 ! -- Called from CMF_DRV_ADVANCE or the standalone Coupler
-USE CMF_UTILS_MOD,           ONLY: vecD2mapD
-#ifdef UseMPI_CMF
-USE CMF_CTRL_MPI_MOD,        ONLY: CMF_MPI_ALLREDUCE_MAP
-#endif
+USE CMF_UTILS_MOD,           ONLY: VEC2MAP
 USE YOS_CMF_DIAG,            ONLY: D2FLDFRC
-USE YOS_CMF_INPUT,           ONLY: NX,NY
-
 IMPLICIT NONE
 ! Declaration of arguments
-REAL(KIND=JPRB)                  :: D2MAPTMP(NX,NY)
+REAL(KIND=JPRB),ALLOCATABLE      :: D2MAPTMP(:,:)
 REAL(KIND=JPRB), INTENT(OUT)     :: PBUFF(:,:,:)
 !================================================
 WRITE(LOGNAM,*) ''
 WRITE(LOGNAM,*) '!---------------------!'
 WRITE(LOGNAM,*) "CMF::FORCING_COM: START"
 !*** 1. Gather catchment-grid flood fraction across MPI regions
-CALL vecD2mapD(D2FLDFRC,D2MAPTMP)             !! MPI node data is gathered by vecP2mapR
-#ifdef UseMPI_CMF
-  CALL CMF_MPI_ALLREDUCE_MAP(D2MAPTMP)
-#endif
+CALL VEC2MAP(D2FLDFRC(:,1),D2MAPTMP)
 
 !*** 2. Interpolate the gathered field to the runoff grid
 CALL FORCING_UTIL_INTERPI(D2MAPTMP,PBUFF(:,:,1))        !! Inverse interpolation (CaMa grid -> input runoff grid)

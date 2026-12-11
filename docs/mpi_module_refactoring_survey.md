@@ -89,3 +89,23 @@ The approved current design is documented in
 implemented under [DT-0294](../research/records/DT-0294.md), with focused evidence
 in [VR-0340](../research/records/validation_runs/VR-0340.md). This note preserves
 the earlier survey and implementation history.
+
+## MPI-transparent Vector–Map follow-up — 2026-12-12
+
+The focused follow-up survey found that current local converters already cover
+the four real32/real64 vector-to-map precision pairs, while Output/Restart
+combine those converters with either `CMF_MPI_RESTORE_MAP` or an explicit
+`CMF_MPI_ALLREDUCE_MAP`. Forcing requires a complete map on every rank; Output,
+Restart, Tracer and Sediment map files are written by Region 1. Existing local
+converters remain needed for local transformations elsewhere.
+
+`CMF_CTRL_MPI_MOD` had an IFS-only dependency back to `CMF_UTILS_MOD` for local
+conversion inside its MPL map-restore procedures. That edge prevented the
+utility from safely depending on MPI. The dependency was removed by retaining
+the same local coordinate assignment directly in the MPI module. The new
+`VEC2MAP` owns scope selection: existing map AllReduce for `ALL`, existing
+Gatherv/direct coordinate restoration for standalone `ROOT`, local conversion
+for `LOCAL`, and non-MPI conversion for every scope. IFS/MPL `ROOT` keeps the
+existing all-rank MPL compatibility path because no gather API was verified.
+The public `MAP2VEC` alias reuses existing local extraction specifics; no
+scatter operation or integer MPI map path was needed. See DT-0295 / VR-0341.

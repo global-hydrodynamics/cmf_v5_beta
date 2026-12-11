@@ -112,15 +112,13 @@ subroutine sediment_restart_write
   use YOS_CMF_TIME,            only: KSTEP, NSTEPS, JDD, JHHMM, JHOUR, JMIN, JYYYYMMDD
   use YOS_CMF_INPUT,           only: CSUFBIN, RMIS
   use CMF_CTRL_RESTART_MOD,    only: CRESTDIR
-  use CMF_UTILS_MOD,           only: vecD2mapR
-#ifdef UseMPI_CMF
-  use CMF_CTRL_MPI_MOD,        only: CMF_MPI_ALLREDUCE_MAP
-#endif
+  use CMF_UTILS_MOD,           only: VEC2MAP
   
   implicit none
   save
   integer(kind=JPIM)              :: irec, irest, ised, tmpnam
-  real(kind=JPRM)                 :: r3final(NX,NY,nsed), r2temp(NX,NY)
+  real(kind=JPRM)                 :: r3final(NX,NY,nsed)
+  real(kind=JPRM),allocatable     :: r2temp(:,:)
   character(len=256)              :: cdate, cfile
 
   irest = 0
@@ -160,14 +158,11 @@ subroutine sediment_restart_write
      do ised = 1, nsed
        select case(irec)
          case (1)
-           call vecD2mapR(d2layer(:,ised),r2temp)
+           call VEC2MAP(d2layer(:,ised),r2temp,SCOPE='ROOT')
          case (2)
-           call vecD2mapR(d2sedcon(:,ised),r2temp)
+           call VEC2MAP(d2sedcon(:,ised),r2temp,SCOPE='ROOT')
        end select
-#ifdef UseMPI_CMF
-       call CMF_MPI_ALLREDUCE_MAP(r2temp)
-#endif
-       r3final(:,:,ised) = r2temp(:,:)
+       if ( REGIONTHIS==1 ) r3final(:,:,ised) = r2temp(:,:)
      enddo
      if ( REGIONTHIS == 1 ) write(tmpnam,rec=irec) r3final
     enddo
@@ -175,11 +170,8 @@ subroutine sediment_restart_write
     do irec = 1, totlyrnum
       r3final(:,:,:) = RMIS
       do ised = 1, nsed
-        call vecD2mapR(d2seddep(:,irec,ised),r2temp)
-#ifdef UseMPI_CMF
-        call CMF_MPI_ALLREDUCE_MAP(r2temp)
-#endif
-        r3final(:,:,ised) = r2temp
+        call VEC2MAP(d2seddep(:,irec,ised),r2temp,SCOPE='ROOT')
+        if ( REGIONTHIS==1 ) r3final(:,:,ised) = r2temp
       enddo
       if ( REGIONTHIS == 1 ) write(tmpnam,rec=irec+2) r3final
     enddo

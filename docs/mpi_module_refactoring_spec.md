@@ -94,3 +94,55 @@ NetCDF Restart mask invalid endpoints to Missing Value. The Forcing JPRB Map
 reduction uses the existing kind-based Map generic; the redundant Fraction
 interface is removed. Standalone and MPL implementations use the same
 AllReduce semantics. See [DT-0294](../research/records/DT-0294.md) and [VR-0340](../research/records/validation_runs/VR-0340.md).
+
+## MPI-transparent Vector–Map utility
+
+The approved `VEC2MAP(VEC,MAP[,SCOPE])` interface makes Vector-to-Map
+conversion independent of the caller's MPI build. `SCOPE` is case-sensitive
+and accepts `ALL` (default), `ROOT`, or `LOCAL`; any other value is an error.
+`MAP` is an allocatable rank-2 output. A correctly sized map is reused when
+possible. For standalone MPI `ROOT`, only Region 1 receives an allocated full
+map; non-root callers must not inspect it. IFS/MPL currently retains the
+existing all-rank map allocation/reduction compatibility path for `ROOT`.
+
+- `ALL` performs the existing local conversion and the existing whole-map
+  `CMF_MPI_ALLREDUCE_MAP`, so every rank receives a complete map.
+- `ROOT` calls the existing `CMF_MPI_RESTORE_MAP`: standalone MPI gathers
+  converted vector values and coordinates and assigns them directly on the
+  root; IFS/MPL uses its verified `MPL_ALLREDUCE` compatibility path.
+- `LOCAL` performs the existing local conversion without communication.
+- Non-MPI builds treat all three scopes as local conversion.
+
+MPI `ALL` and `ROOT` are collective: all ranks must call the same scope in the
+same order with matching type signatures. The caller remains responsible for
+file I/O, typically after checking `REGIONTHIS==1`. Four real32/real64 vector
+and map-kind combinations are supported; conversion occurs before reduction
+or gathering at the destination-map precision. `MAP2VEC` is the concise alias
+for the existing local `map2vec_catm` procedures; the old name remains
+available. This follow-up removes the utility-to-MPI dependency cycle by
+replacing the MPI module's IFS-only call back to `CMF_UTILS_MOD` with the same
+local coordinate assignment it previously invoked through `vec2map_catm`.
+
+Typical usage is:
+
+```fortran
+! Full map required by subsequent work on every rank.
+CALL VEC2MAP(VEC,MAP)
+
+! Output only on Region 1; every rank still enters the collective.
+CALL VEC2MAP(VEC,MAP,SCOPE='ROOT')
+IF (REGIONTHIS==1) CALL WRITE_MAP(MAP)
+
+! Local diagnostics that do not require a global map.
+CALL VEC2MAP(VEC,MAP,SCOPE='LOCAL')
+```
+
+The default is **safe by default, explicit optimization when necessary**:
+callers that need a global map do not need to know rank ownership, while
+root-only output can explicitly avoid full-map allocation on non-root ranks in
+standalone MPI. Candidate C (local conversion plus existing Map AllReduce) is
+used for `ALL` because it reuses the established reduction; `ROOT` reuses the
+existing standalone Gatherv restoration. This is an interface refactor, not a
+new communication algorithm or performance claim. Focused implementation and
+validation evidence is in [DT-0295](../research/records/DT-0295.md) and
+[VR-0341](../research/records/validation_runs/VR-0341.md).

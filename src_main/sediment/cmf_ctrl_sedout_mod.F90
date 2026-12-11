@@ -231,22 +231,20 @@ end subroutine sediment_output_init
 !+
 !==========================================================
 subroutine cmf_sed_output
-  use CMF_UTILS_MOD,           only: vecD2mapR
+  use CMF_UTILS_MOD,           only: VEC2MAP
   use YOS_CMF_INPUT,           only: IFRQ_OUT, RMIS
   use YOS_CMF_MAP,             only: NSEQMAX
   use YOS_CMF_TIME,            only: JHOUR, JMIN
   use yos_cmf_sed,             only: d2layer, d2sedcon, d2seddep, d2bedout_avg, d2netflw_avg, &
                                      d2sedout_avg, d2sedinp_avg, d2sedv_avg, sadd_out
   use cmf_ctrl_sedrest_mod,    only: sediment_restart_write
-#ifdef UseMPI_CMF
-  use CMF_CTRL_MPI_MOD,        only: CMF_MPI_ALLREDUCE_MAP
-#endif
   
   implicit none
   save
   integer(kind=JPIM)              :: ilyr, ised
   integer(kind=JPIM)              :: jf
   real(kind=JPRB),pointer         :: d2vec(:,:) ! point data location to output
+  real(kind=JPRM),allocatable     :: r2map(:,:)
   !*** local
   real(kind=JPRM)                 :: r3out(NX,NY,nsed)
   !================================================
@@ -290,10 +288,8 @@ subroutine cmf_sed_output
       
       if ( .not. LOUTVEC ) then
         do ised = 1, nsed
-          call vecD2mapR(d2vec(:,ised),r3out(:,:,ised))             !! mpi node data is gathered by vec2map
-#ifdef UseMPI_CMF
-          call CMF_MPI_ALLREDUCE_MAP(r3out(:,:,ised))
-#endif
+          call VEC2MAP(d2vec(:,ised),r2map,SCOPE='ROOT')
+          if ( REGIONTHIS==1 ) r3out(:,:,ised) = r2map
         enddo
         
         if ( REGIONTHIS==1 ) then

@@ -57,6 +57,18 @@ Use existing `ext02-mpi_mekong` inputs and the same MPI region map and scientifi
 
 Performance evidence may include exact buffer and communication-volume accounting, and descriptive existing ext02 timings if requested. Do not claim measured speedup or global scalability without appropriate runs.
 
+## Vector–Map interface follow-up — MPI-transparent utility (L1)
+
+The maintainer-approved follow-up introduces `VEC2MAP(VEC,MAP[,SCOPE])` in
+`CMF_UTILS_MOD`: `ALL` is the safe default, `ROOT` explicitly selects root-only
+restoration, and `LOCAL` performs no communication. It supports all four
+real32/real64 vector-to-map precision combinations and keeps `MAP2VEC` as a
+concise alias for the existing local `map2vec_catm` generic. The IFS/MPL root
+path intentionally keeps its existing all-rank map fallback because no
+verified gather API is available. Implementation and focused evidence are
+recorded in DT-0295 / VR-0341; this follow-up does not expand Phase 4 into a
+full Map/backend audit.
+
 ## Explicit exclusions
 
 No hydrodynamic or adaptive timestep algorithm changes, MPI partition science changes, bifurcation drop-rule changes, Path distribution/local IDs, inter-region water exchange, parallel NetCDF, high-resolution global-scaling features, broad communication-backend abstraction, or unapproved IFS contract change.

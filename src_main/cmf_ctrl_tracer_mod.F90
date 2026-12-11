@@ -342,18 +342,15 @@ END SUBROUTINE CMF_TRACER_RESTART_INIT
 SUBROUTINE CMF_TRACER_RESTART_WRITE
 ! write restart files
 USE YOS_CMF_TIME,       ONLY: KSTEP,  NSTEPS, JYYYYMMDD, JHHMM, JDD, JHOUR, JMIN
-USE CMF_UTILS_MOD,      ONLY: INQUIRE_FID, vecP2mapP, vecP2mapR
+USE CMF_UTILS_MOD,      ONLY: INQUIRE_FID, VEC2MAP
 USE YOS_CMF_MAP,        ONLY: REGIONTHIS
-#ifdef UseMPI_CMF
-USE CMF_CTRL_MPI_MOD,   ONLY: CMF_MPI_ALLREDUCE_MAP
-#endif
 IMPLICIT NONE
 !* local variable
 INTEGER(KIND=JPIM)         :: IREST
 CHARACTER(LEN=256)         :: CFILE,CDATE
 REAL(KIND=JPRD)            :: P2VAR(NSEQMAX,1)  !! use Real*8 for code simplicity
-REAL(KIND=JPRM)            :: R2TEMP(NX,NY)
-REAL(KIND=JPRD)            :: P2TEMP(NX,NY)
+REAL(KIND=JPRM),ALLOCATABLE :: R2TEMP(:,:)
+REAL(KIND=JPRD),ALLOCATABLE :: P2TEMP(:,:)
 !================================================
 IREST=0
 
@@ -397,18 +394,12 @@ IF( IREST==1 )THEN
     !! Double Precision Restart
     P2VAR(:,1)=P2TRCSTO(:,ITRACE)
     IF( LRESTDBL )THEN
-      CALL vecP2mapP(P2VAR,P2TEMP)  
-#ifdef UseMPI_CMF
-      CALL CMF_MPI_ALLREDUCE_MAP(P2TEMP)
-#endif
+      CALL VEC2MAP(P2VAR(:,1),P2TEMP,SCOPE='ROOT')
       IF ( REGIONTHIS==1 ) WRITE(TMPNAM,REC=ITRACE) P2TEMP
 
     !! Single Precision Restart
     ELSE
-      CALL vecP2mapR(P2VAR,R2TEMP)  
-#ifdef UseMPI_CMF
-      CALL CMF_MPI_ALLREDUCE_MAP(R2TEMP)
-#endif
+      CALL VEC2MAP(P2VAR(:,1),R2TEMP,SCOPE='ROOT')
       IF ( REGIONTHIS==1 ) WRITE(TMPNAM,REC=ITRACE) R2TEMP
     ENDIF
 
@@ -789,19 +780,16 @@ END SUBROUTINE CMF_TRACER_OUTPUT_INIT
 !####################################################################
 SUBROUTINE CMF_TRACER_OUTPUT_WRITE
 !======
-USE CMF_UTILS_MOD,      ONLY: vecD2mapR
+USE CMF_UTILS_MOD,      ONLY: VEC2MAP
 ! save results to output files
 ! -- Called either from "MAIN/Coupler" or CMF_DRV_ADVANCE
 USE YOS_CMF_MAP,        ONLY: REGIONTHIS
 USE YOS_CMF_TIME,       ONLY: JYYYYMMDD, JHHMM, JHOUR, JMIN
-#ifdef UseMPI_CMF
-USE CMF_CTRL_MPI_MOD,   ONLY: CMF_MPI_ALLREDUCE_MAP
-#endif
 
 IMPLICIT NONE
 INTEGER(KIND=JPIM)          :: JF
 !*** LOCAL
-REAL(KIND=JPRM)             :: R2OUT(NX,NY)
+REAL(KIND=JPRM),ALLOCATABLE :: R2OUT(:,:)
 REAL(KIND=JPRM)             :: R2COPY(NSEQMAX,1)
 REAL(KIND=JPRB)             :: D2COPY(NSEQMAX,1)        !! Dammy Array for Float64/32 switch
 !================================================
@@ -826,10 +814,7 @@ IF ( MOD(JHOUR,IFRQ_OUT)==0 .and. JMIN==0 ) THEN             ! JHOUR: end of tim
       WRITE(VAROUT(JF)%BINID,REC=IRECOUT) R2COPY         !! 1D vector (optional)
     ELSE
       !! convert 1Dvector to 2Dmap
-      CALL vecD2mapR(D2COPY,R2OUT)             !! MPI node data is gathered by vecP2mapR
-#ifdef UseMPI_CMF
-      CALL CMF_MPI_ALLREDUCE_MAP(R2OUT)
-#endif
+      CALL VEC2MAP(D2COPY(:,1),R2OUT,SCOPE='ROOT')
       IF ( REGIONTHIS==1 ) WRITE(VAROUT(JF)%BINID,REC=IRECOUT) R2OUT         !! 2D map
     ENDIF
 
@@ -840,10 +825,7 @@ IF ( MOD(JHOUR,IFRQ_OUT)==0 .and. JMIN==0 ) THEN             ! JHOUR: end of tim
       WRITE(VAROUT(JF)%BINID,REC=IRECOUT) R2COPY         !! 1D vector (optional)
     ELSE
       !! convert 1Dvector to 2Dmap
-      CALL vecD2mapR(D2TRCOUT_oAVG(:,ITRACE),R2OUT)             !! MPI node data is gathered by vecP2mapR
-#ifdef UseMPI_CMF
-      CALL CMF_MPI_ALLREDUCE_MAP(R2OUT)
-#endif
+      CALL VEC2MAP(D2TRCOUT_oAVG(:,ITRACE),R2OUT,SCOPE='ROOT')
       IF ( REGIONTHIS==1 ) WRITE(VAROUT(JF)%BINID,REC=IRECOUT) R2OUT         !! 2D map
     ENDIF
 
@@ -854,10 +836,7 @@ IF ( MOD(JHOUR,IFRQ_OUT)==0 .and. JMIN==0 ) THEN             ! JHOUR: end of tim
       WRITE(VAROUT(JF)%BINID,REC=IRECOUT) R2COPY         !! 1D vector (optional)
     ELSE
       !! convert 1Dvector to 2Dmap
-      CALL vecD2mapR(D2TRCDNS_oAVG(:,ITRACE),R2OUT)             !! MPI node data is gathered by vecP2mapR
-#ifdef UseMPI_CMF
-      CALL CMF_MPI_ALLREDUCE_MAP(R2OUT)
-#endif
+      CALL VEC2MAP(D2TRCDNS_oAVG(:,ITRACE),R2OUT,SCOPE='ROOT')
       IF ( REGIONTHIS==1 ) WRITE(VAROUT(JF)%BINID,REC=IRECOUT) R2OUT         !! 2D map
     ENDIF
 
@@ -869,10 +848,7 @@ IF ( MOD(JHOUR,IFRQ_OUT)==0 .and. JMIN==0 ) THEN             ! JHOUR: end of tim
         WRITE(VAROUT(JF)%BINID,REC=IRECOUT) R2COPY         !! 1D vector (optional)
       ELSE
         !! convert 1Dvector to 2Dmap
-        CALL vecD2mapR(D2TRCPOUT_oAVG(:,ITRACE),R2OUT)             !! MPI node data is gathered by vecP2mapR
-#ifdef UseMPI_CMF
-        CALL CMF_MPI_ALLREDUCE_MAP(R2OUT)
-#endif
+        CALL VEC2MAP(D2TRCPOUT_oAVG(:,ITRACE),R2OUT,SCOPE='ROOT')
         IF ( REGIONTHIS==1 ) WRITE(VAROUT(JF)%BINID,REC=IRECOUT) R2OUT         !! 2D map
       ENDIF
     ENDIF

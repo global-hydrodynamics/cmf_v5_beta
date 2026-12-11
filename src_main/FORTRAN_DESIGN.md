@@ -137,6 +137,8 @@ The maintainer-approved MPI refactoring contract separates river-map restoration
 
 These project-specific contracts are grounded in the [MPI module refactoring specification](../docs/mpi_module_refactoring_spec.md). They apply when implementing that refactor and do not authorize unrelated changes to MPI behavior.
 
+`VEC2MAP(VEC,MAP[,SCOPE])` is the MPI-transparent Vector-to-Map interface. Its safe default, `ALL`, returns a complete map on every rank; use `ROOT` only when every rank enters the collective call and only Region 1 consumes the result; use `LOCAL` when no communication is required. Preserve `vec2map_catm` as the legacy local generic. `MAP2VEC` is the concise preferred generic name for local extraction, while `map2vec_catm` remains a compatibility alias. See the MPI specification for precision combinations, allocation behavior, and the IFS/MPL limitation.
+
 ## 8. Runtime logging and error behavior
 
 Logging is part of runtime behavior. Apply these conventions to modules using `LOGNAM`:
