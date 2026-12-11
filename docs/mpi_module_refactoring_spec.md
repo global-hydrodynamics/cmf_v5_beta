@@ -146,3 +146,33 @@ existing standalone Gatherv restoration. This is an interface refactor, not a
 new communication algorithm or performance claim. Focused implementation and
 validation evidence is in [DT-0295](../research/records/DT-0295.md) and
 [VR-0341](../research/records/validation_runs/VR-0341.md).
+
+## Vector–Map utility final cleanup
+
+`VEC2MAP` now maps the one-dimensional vector directly to destination map
+coordinates. It does not create the former `(NSEQMAX,1)` temporary vector for
+local conversion. The four real32/real64 source/destination combinations and
+their existing destination-kind conversion order are preserved. The legacy
+rank-2 local utilities and `vec2map_catm` remain available for compatibility.
+
+The optional `MISSING_VALUE` argument overrides the normal destination-map
+sentinel consistently for `ALL`, `ROOT`, and `LOCAL`, in MPI and non-MPI builds.
+When omitted, real32 maps use `RMIS` and real64 maps use `DMIS`. Both defaults
+are numerically `1.E20`, but the `NPARAM` namelist exposes them independently;
+the model does not enforce equality. `MPI_MIN` map merging requires the
+sentinel to compare greater than valid map values, as with the established
+positive defaults. The legacy Forcing conversion filled unassigned cells with
+`DMIS`; the migrated call therefore passes `MISSING_VALUE=DMIS`, including in
+SinglePrec_CMF where the storage kind otherwise selects the RMIS-specific
+converter. `FORCING_UTIL_INTERPI` uses inverse input-matrix weights without
+testing a sentinel; this change preserves that existing mapping contract and
+does not redesign the interpolation.
+
+An invalid `SCOPE` is an error. Non-MPI execution keeps `STOP 9`. Standalone
+MPI checks whether MPI is initialized and active, then calls `MPI_Abort` on
+`MPI_COMM_CAMA` so ranks already entering a collective do not remain blocked.
+IFS/MPL retains the existing `STOP 9` failure behavior because no external
+coupler abort API was confirmed; this task does not alter its communicator or
+lifecycle. Valid `LOCAL` calls still perform no communication.
+
+The focused cleanup and validation limits are recorded in [DT-0296](../research/records/DT-0296.md) and [VR-0342](../research/records/validation_runs/VR-0342.md). Sediment's full-domain three-dimensional arrays remain a deferred memory-optimization item; their scientific data structures were not changed.

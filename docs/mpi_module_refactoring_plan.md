@@ -69,6 +69,18 @@ verified gather API is available. Implementation and focused evidence are
 recorded in DT-0295 / VR-0341; this follow-up does not expand Phase 4 into a
 full Map/backend audit.
 
+### Final cleanup follow-up (L1)
+
+Before changing sentinel behavior, confirm the independent `RMIS` and `DMIS`
+namelist contracts. Keep `VEC2MAP`'s direct rank-1 conversion, preserve the
+existing Forcing `DMIS` fill by passing its optional destination-kind
+`MISSING_VALUE`, and route standalone invalid-scope failures through
+`MPI_Abort` after checking MPI lifecycle state. Retain the existing IFS/MPL
+termination path unless its owner provides a confirmed abort API. Validation
+is limited to distinct-sentinel scope harnesses, the four precision/build
+combinations, and a one-rank-invalid MPI scope case. Sediment memory layout is
+explicitly deferred. See DT-0296 / VR-0342.
+
 ## Explicit exclusions
 
 No hydrodynamic or adaptive timestep algorithm changes, MPI partition science changes, bifurcation drop-rule changes, Path distribution/local IDs, inter-region water exchange, parallel NetCDF, high-resolution global-scaling features, broad communication-backend abstraction, or unapproved IFS contract change.

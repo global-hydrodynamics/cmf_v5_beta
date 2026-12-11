@@ -319,6 +319,7 @@ SUBROUTINE CMF_FORCING_COM(PBUFF)
 ! -- Called from CMF_DRV_ADVANCE or the standalone Coupler
 USE CMF_UTILS_MOD,           ONLY: VEC2MAP
 USE YOS_CMF_DIAG,            ONLY: D2FLDFRC
+USE YOS_CMF_INPUT,           ONLY: DMIS
 IMPLICIT NONE
 ! Declaration of arguments
 REAL(KIND=JPRB),ALLOCATABLE      :: D2MAPTMP(:,:)
@@ -328,7 +329,7 @@ WRITE(LOGNAM,*) ''
 WRITE(LOGNAM,*) '!---------------------!'
 WRITE(LOGNAM,*) "CMF::FORCING_COM: START"
 !*** 1. Gather catchment-grid flood fraction across MPI regions
-CALL VEC2MAP(D2FLDFRC(:,1),D2MAPTMP)
+CALL VEC2MAP(D2FLDFRC(:,1),D2MAPTMP,MISSING_VALUE=DMIS)
 
 !*** 2. Interpolate the gathered field to the runoff grid
 CALL FORCING_UTIL_INTERPI(D2MAPTMP,PBUFF(:,:,1))        !! Inverse interpolation (CaMa grid -> input runoff grid)

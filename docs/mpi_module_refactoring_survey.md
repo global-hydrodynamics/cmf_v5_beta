@@ -109,3 +109,22 @@ for `LOCAL`, and non-MPI conversion for every scope. IFS/MPL `ROOT` keeps the
 existing all-rank MPL compatibility path because no gather API was verified.
 The public `MAP2VEC` alias reuses existing local extraction specifics; no
 scatter operation or integer MPI map path was needed. See DT-0295 / VR-0341.
+
+## Final cleanup survey — 2026-12-12
+
+`RMIS` is `REAL(JPRM)` and `DMIS` is `REAL(JPRB)`; both default to `1.E20`,
+but both are independent `NPARAM` entries and no equality check enforces the
+same configured value. Forcing previously used `vecD2mapD`, which fills
+unassigned map cells with `DMIS`. In SinglePrec_CMF, `JPRB` becomes `JPRM`,
+so the new generic selected the RMIS-default branch unless told otherwise.
+`FORCING_UTIL_INTERPI` applies inverse-matrix weights without a missing-value
+comparison, so the established Forcing fill is retained explicitly. This
+follow-up adds an optional destination-kind sentinel to VEC2MAP and forwards
+it through ROOT restoration as well as local/ALL paths.
+
+Local VEC2MAP wrappers no longer pass through a rank-2 vector temporary; they
+assign each vector element directly at its `I1SEQX/I1SEQY` coordinates under
+the existing OpenMP loop pattern. Standalone MPI can abort its model
+communicator for a bad scope; the IFS/MPL source contains no confirmed
+coupler-owned abort API, so its prior `STOP 9` path remains unchanged. See
+DT-0296 / VR-0342.
