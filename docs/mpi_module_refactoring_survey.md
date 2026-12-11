@@ -74,3 +74,18 @@ The preceding findings reflect the source-only review at Phase 1 and must be rea
 - The maintainer approved this v5 model-source project on `feature/package-builder`; the independent project entry is still absent from `origin/main`. The approved instruction explicitly gates Fortran work on publication of the registry entry. No implementation was started before this gate.
 
 The approved interpretation and its evidence boundary are formalized in [ADR-0016](../research/records/decisions/ADR-0016-mpi-vector-restoration-contract.md) and [KG-0044](../research/records/knowledge_gaps/KG-0044.md). These clarifications supersede the preliminary proposals in this survey only where explicitly stated above; they do not retroactively alter the observations recorded in the original Phase 1 survey.
+
+## Later final cleanup decision — 2026-12-12
+
+After the Root-only Path `MPI_Reduce` implementation, the maintainer approved a
+final simplification: use Path `MPI_Allreduce`, remove root/non-root branches
+and receive-only DUMMY arrays, and expose one `CMF_MPI_ALLREDUCE_PTH` generic.
+Keep prior endpoint-mask behavior explicit through `MASK_INVALID`; this is a
+later interface/maintainability decision, not a new scientific or performance
+claim. The JPRB Forcing Map reduction uses the existing
+`CMF_MPI_ALLREDUCE_MAP` generic, replacing the duplicate Fraction interface.
+The approved current design is documented in
+[`mpi_module_refactoring_spec.md`](mpi_module_refactoring_spec.md) and
+implemented under [DT-0294](../research/records/DT-0294.md), with focused evidence
+in [VR-0340](../research/records/validation_runs/VR-0340.md). This note preserves
+the earlier survey and implementation history.

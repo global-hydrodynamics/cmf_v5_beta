@@ -1,6 +1,6 @@
 # MPI Module Refactoring — Implementation Plan
 
-**Status:** Phases 2a–4 implementation and focused standalone validation are complete on `feature/package-builder`; IFS/MPL runtime validation remains unperformed.
+**Status:** Phases 2a–4 implementation and focused standalone validation are complete on `feature/package-builder`. The maintainer-approved final cleanup simplifies Path collectives and public interfaces; its evidence is recorded separately. IFS/MPL runtime validation remains unperformed.
 
 The plan preserves established scientific and I/O behavior. Phase 1 survey findings remain historical evidence; later maintainer clarifications are recorded separately in the approved specification and decision records.
 
@@ -35,12 +35,13 @@ The maintainer has authorized implementation on the existing `feature/package-bu
 ## Phase 3 — Path communication and MPI cleanup (L1)
 
 - Keep global Path IDs, `NPTHOUT`/`NPTHLEV` layout, and replicated all-rank Path arrays.
-- Introduce Path generics while preserving existing missing values and operation-specific endpoint masks. Resolve why `D1PTH`/`P1PTH` mask endpoints and `R1PTH` does not; split generics by operation when needed.
-- Use root-only `MPI_Reduce` for Output/Restart only when root is the sole consumer; preserve all-rank reductions for other consumers.
+- Use one `CMF_MPI_ALLREDUCE_PTH` generic with real32/real64 specifics and an explicit optional `MASK_INVALID` argument. Preserve the existing call-specific endpoint masking for Output and each Restart representation; do not infer that this history is caused by precision.
+- Use in-place `MPI_Allreduce` for standalone Paths and `MPL_ALLREDUCE` for IFS/MPL. Path arrays are already replicated and Output/Restart collectives are infrequent; prioritize a simple shared interface over the small Root-only Reduce saving and its DUMMY receive buffer. Do not claim measured performance improvement.
+- Use `CMF_MPI_ALLREDUCE_MAP` for the JPRB Forcing map reduction; remove the duplicate Fraction interface after confirming JPRB aliases an existing generic kind in both precision modes.
 - Remove obsolete precision-specific routines, buffers, debug code and historical comments only after direct-use and compiler evidence confirms they are obsolete.
 - Reuse MPL operations available in source. Keep an `MPL_ALLREDUCE` compatibility path when MPL gather/reduce APIs or lifecycle cannot be verified; do not claim IFS runtime validation without the actual environment.
 
-**Focused L1 evidence:** Path IDs/layers, valid/invalid paths, output/restart kinds, root-only versus all-rank consumption, standalone and supported builds.
+**Focused L1 evidence:** Path IDs/layers, valid/invalid paths, output/restart kinds and mask behavior; compare Path Output/Restart values against the prior Reduce implementation for the same Map and fields; compile MPI default/single precision and non-MPI configurations. Report IFS/MPL as unvalidated if its runtime is unavailable.
 
 ## Phase 4 — Focused integration validation (L2)
 
@@ -63,3 +64,8 @@ No hydrodynamic or adaptive timestep algorithm changes, MPI partition science ch
 ## Completion evidence
 
 The standalone implementation passed MPI and non-MPI NetCDF builds in default and `SinglePrec_CMF` precision. On the ext02 Mekong four-region Map, runtime extent/ownership checks passed; a 60-day four-rank run reproduced the maintained `outflw` and Restart state variables exactly; a one-day Restart continuation succeeded; and a four-rank/two-region mismatch was rejected promptly. See [DT-0292](../research/records/DT-0292.md) and [VR-0338](../research/records/validation_runs/VR-0338.md). IFS/MPL runtime behavior and other MPI Maps were not validated.
+
+The later final cleanup supersedes the Root-only Path `MPI_Reduce` choice:
+Path `MPI_Allreduce` is used with explicit missing-endpoint policy, and JPRB
+Forcing maps use `CMF_MPI_ALLREDUCE_MAP`. Focused final-cleanup evidence is
+recorded in [DT-0294](../research/records/DT-0294.md) and [VR-0340](../research/records/validation_runs/VR-0340.md).

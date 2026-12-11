@@ -1,6 +1,6 @@
 # CaMa-Flood v5 MPI Module Refactoring — Approved Specification
 
-**Status:** Maintainer-approved design; Phases 2a–4 standalone implementation and focused validation are complete on `feature/package-builder`. IFS/MPL runtime validation remains unperformed. See the [implementation plan](mpi_module_refactoring_plan.md) and [VR-0338](../research/records/validation_runs/VR-0338.md).
+**Status:** Phases 2a–4 standalone implementation and focused validation are complete on `feature/package-builder`. The maintainer-approved final cleanup restores Path `MPI_Allreduce` and unifies the public Map/Path interfaces; it is recorded separately from the earlier Root-only Reduce implementation. IFS/MPL runtime validation remains unperformed. See the [implementation plan](mpi_module_refactoring_plan.md), [VR-0338](../research/records/validation_runs/VR-0338.md), and the final-cleanup task record.
 
 ## Objective
 
@@ -8,11 +8,34 @@ Keep MPI datatype, precision aliases, MPI versus non-MPI choices, and collective
 
 This refactor does not change hydrodynamic calculations, timestep choice, region-generation science, bifurcation routing rules, I/O precision, Output/Restart formats, or coupling interfaces.
 
+## Final public interfaces
+
+The MPI module exposes the following operations; precision-specific specifics
+remain private:
+
+```text
+CMF_MPI_INIT
+CMF_MPI_END
+CMF_MPI_RESTORE_MAP
+CMF_MPI_ALLREDUCE_MAP
+CMF_MPI_ALLREDUCE_PTH
+CMF_MPI_ADPSTP
+CMF_MPI_VALIDATE_REGION_MAP
+CMF_MPI_VALIDATE_VECTOR
+```
+
+`CMF_MPI_ALLREDUCE_PTH(PATH, MASK_INVALID=...)` accepts real32/real64 Path
+arrays. The optional flag preserves the existing Path Output/Restart
+representation-specific handling of invalid endpoints. There are no public
+Reduce-specific or Fraction-specific aliases after the final cleanup.
+
 ## Approved contracts
 
 ### Public call interface
 
 - Provide generic operations for real32/real64 map reduction, path reduction, and full-map restoration from a local vector. Separate map and path generics because both may have rank-2 actual arrays but represent different layouts and merge rules.
+- Use `CMF_MPI_ALLREDUCE_MAP` for same-semantics distributed Map reductions, including the JPRB runoff-grid diagnostic; JPRB aliases one of the generic's supported real kinds.
+- Use `CMF_MPI_ALLREDUCE_PTH` for replicated Path arrays. Its optional `MASK_INVALID` argument preserves the established Output/Restart missing-endpoint behavior; omit it for Path Output and 4-byte Binary Restart, and set it for 8-byte Binary and NetCDF Restart.
 - Generic specifics are selected by actual argument kind/rank, not by JPRM/JPRB/JPRD names. JPRB aliases JPRM or JPRD at compile time; do not register an ambiguous JPRB-specific overload.
 - Keep the existing `JPRB`/`JPRD` conversion order and file precision unchanged.
 - Remove existing precision-specific procedures when replaced by generics; retain a legacy specific procedure only when an actual external Coupler dependency is confirmed. Repository search alone cannot rule out external consumers.
@@ -33,7 +56,7 @@ This refactor does not change hydrodynamic calculations, timestep choice, region
 ### Reductions that remain distinct
 
 - Adaptive timestep: retain the current all-rank minimum reduction, current precision/conversion order, and synchronization point.
-- Bifurcation paths: retain the current all-rank global Path arrays, global IDs, layers, endpoint validity and output/restart layouts. Keep the current missing-value/MIN aggregation. Use root-only `MPI_Reduce` for Output/Restart call sites when only root consumes the merged result; keep all-rank reduction for any other all-rank consumer. Confirm the differing endpoint masks in `D1PTH`/`P1PTH` versus `R1PTH`; separate interfaces by operation if needed rather than unifying by precision alone. Do not add Local Path IDs or distribute Path arrays.
+- Bifurcation paths: retain the current all-rank global Path arrays, global IDs, layers, endpoint validity and output/restart layouts. Keep the current missing-value/MIN aggregation with `MPI_Allreduce`/`MPL_ALLREDUCE`, so each rank receives the merged values. Preserve call-specific endpoint masking through the explicit `MASK_INVALID` argument; do not change which Output or Restart representation masks invalid endpoints. Do not add Local Path IDs or distribute Path arrays.
 - Other map reductions not routed through root-only standalone Output/Restart must retain their current all-rank semantics until each consumer is classified.
 
 ### Initialization, thread level, and region consistency
@@ -56,3 +79,18 @@ The new standalone map restoration must match the current output and restart beh
 Phase 1 did not test or prove these contracts. Implementation acceptance and test detail are in the proposed [implementation plan](mpi_module_refactoring_plan.md).
 
 Maintainer decisions and remaining implementation boundaries are summarized in [open questions and decisions](mpi_module_refactoring_open_questions.md).
+
+## Final cleanup decision — Path collectives and public interfaces
+
+The maintainer's final cleanup decision supersedes the earlier implementation
+choice to use root-only Path `MPI_Reduce`. Because Path arrays are already
+replicated and these collectives occur for Output/Restart, use in-place
+`MPI_Allreduce` to remove root/non-root branches and receive-only buffers; no
+communication-performance improvement is claimed. The public interfaces are
+`CMF_MPI_ALLREDUCE_MAP` and `CMF_MPI_ALLREDUCE_PTH`. The latter's optional
+`MASK_INVALID` argument preserves the existing representation-specific policy:
+Path Output and 4-byte Binary Restart remain unmasked, while 8-byte Binary and
+NetCDF Restart mask invalid endpoints to Missing Value. The Forcing JPRB Map
+reduction uses the existing kind-based Map generic; the redundant Fraction
+interface is removed. Standalone and MPL implementations use the same
+AllReduce semantics. See [DT-0294](../research/records/DT-0294.md) and [VR-0340](../research/records/validation_runs/VR-0340.md).

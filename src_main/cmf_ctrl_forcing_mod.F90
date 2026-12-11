@@ -319,7 +319,7 @@ SUBROUTINE CMF_FORCING_COM(PBUFF)
 ! -- Called from CMF_DRV_ADVANCE or the standalone Coupler
 USE CMF_UTILS_MOD,           ONLY: vecD2mapD
 #ifdef UseMPI_CMF
-USE CMF_CTRL_MPI_MOD,        ONLY: CMF_MPI_ALLREDUCE_FRACTION
+USE CMF_CTRL_MPI_MOD,        ONLY: CMF_MPI_ALLREDUCE_MAP
 #endif
 USE YOS_CMF_DIAG,            ONLY: D2FLDFRC
 USE YOS_CMF_INPUT,           ONLY: NX,NY
@@ -335,7 +335,7 @@ WRITE(LOGNAM,*) "CMF::FORCING_COM: START"
 !*** 1. Gather catchment-grid flood fraction across MPI regions
 CALL vecD2mapD(D2FLDFRC,D2MAPTMP)             !! MPI node data is gathered by vecP2mapR
 #ifdef UseMPI_CMF
-  CALL CMF_MPI_ALLREDUCE_FRACTION(D2MAPTMP)
+  CALL CMF_MPI_ALLREDUCE_MAP(D2MAPTMP)
 #endif
 
 !*** 2. Interpolate the gathered field to the runoff grid
