@@ -345,7 +345,7 @@ USE YOS_CMF_TIME,       ONLY: KSTEP,  NSTEPS, JYYYYMMDD, JHHMM, JDD, JHOUR, JMIN
 USE CMF_UTILS_MOD,      ONLY: INQUIRE_FID, vecP2mapP, vecP2mapR
 USE YOS_CMF_MAP,        ONLY: REGIONTHIS
 #ifdef UseMPI_CMF
-USE CMF_CTRL_MPI_MOD,   ONLY: CMF_MPI_AllReduce_P2MAP, CMF_MPI_AllReduce_R2MAP
+USE CMF_CTRL_MPI_MOD,   ONLY: CMF_MPI_ALLREDUCE_MAP
 #endif
 IMPLICIT NONE
 !* local variable
@@ -399,7 +399,7 @@ IF( IREST==1 )THEN
     IF( LRESTDBL )THEN
       CALL vecP2mapP(P2VAR,P2TEMP)  
 #ifdef UseMPI_CMF
-      CALL CMF_MPI_AllReduce_P2MAP(P2TEMP)
+      CALL CMF_MPI_ALLREDUCE_MAP(P2TEMP)
 #endif
       IF ( REGIONTHIS==1 ) WRITE(TMPNAM,REC=ITRACE) P2TEMP
 
@@ -407,7 +407,7 @@ IF( IREST==1 )THEN
     ELSE
       CALL vecP2mapR(P2VAR,R2TEMP)  
 #ifdef UseMPI_CMF
-      CALL CMF_MPI_AllReduce_R2MAP(R2TEMP)
+      CALL CMF_MPI_ALLREDUCE_MAP(R2TEMP)
 #endif
       IF ( REGIONTHIS==1 ) WRITE(TMPNAM,REC=ITRACE) R2TEMP
     ENDIF
@@ -795,7 +795,7 @@ USE CMF_UTILS_MOD,      ONLY: vecD2mapR
 USE YOS_CMF_MAP,        ONLY: REGIONTHIS
 USE YOS_CMF_TIME,       ONLY: JYYYYMMDD, JHHMM, JHOUR, JMIN
 #ifdef UseMPI_CMF
-USE CMF_CTRL_MPI_MOD,   ONLY: CMF_MPI_AllReduce_P2MAP, CMF_MPI_AllReduce_R2MAP
+USE CMF_CTRL_MPI_MOD,   ONLY: CMF_MPI_ALLREDUCE_MAP
 #endif
 
 IMPLICIT NONE
@@ -828,7 +828,7 @@ IF ( MOD(JHOUR,IFRQ_OUT)==0 .and. JMIN==0 ) THEN             ! JHOUR: end of tim
       !! convert 1Dvector to 2Dmap
       CALL vecD2mapR(D2COPY,R2OUT)             !! MPI node data is gathered by vecP2mapR
 #ifdef UseMPI_CMF
-      CALL CMF_MPI_AllReduce_R2MAP(R2OUT)
+      CALL CMF_MPI_ALLREDUCE_MAP(R2OUT)
 #endif
       IF ( REGIONTHIS==1 ) WRITE(VAROUT(JF)%BINID,REC=IRECOUT) R2OUT         !! 2D map
     ENDIF
@@ -842,7 +842,7 @@ IF ( MOD(JHOUR,IFRQ_OUT)==0 .and. JMIN==0 ) THEN             ! JHOUR: end of tim
       !! convert 1Dvector to 2Dmap
       CALL vecD2mapR(D2TRCOUT_oAVG(:,ITRACE),R2OUT)             !! MPI node data is gathered by vecP2mapR
 #ifdef UseMPI_CMF
-      CALL CMF_MPI_AllReduce_R2MAP(R2OUT)
+      CALL CMF_MPI_ALLREDUCE_MAP(R2OUT)
 #endif
       IF ( REGIONTHIS==1 ) WRITE(VAROUT(JF)%BINID,REC=IRECOUT) R2OUT         !! 2D map
     ENDIF
@@ -856,7 +856,7 @@ IF ( MOD(JHOUR,IFRQ_OUT)==0 .and. JMIN==0 ) THEN             ! JHOUR: end of tim
       !! convert 1Dvector to 2Dmap
       CALL vecD2mapR(D2TRCDNS_oAVG(:,ITRACE),R2OUT)             !! MPI node data is gathered by vecP2mapR
 #ifdef UseMPI_CMF
-      CALL CMF_MPI_AllReduce_R2MAP(R2OUT)
+      CALL CMF_MPI_ALLREDUCE_MAP(R2OUT)
 #endif
       IF ( REGIONTHIS==1 ) WRITE(VAROUT(JF)%BINID,REC=IRECOUT) R2OUT         !! 2D map
     ENDIF
@@ -871,7 +871,7 @@ IF ( MOD(JHOUR,IFRQ_OUT)==0 .and. JMIN==0 ) THEN             ! JHOUR: end of tim
         !! convert 1Dvector to 2Dmap
         CALL vecD2mapR(D2TRCPOUT_oAVG(:,ITRACE),R2OUT)             !! MPI node data is gathered by vecP2mapR
 #ifdef UseMPI_CMF
-        CALL CMF_MPI_AllReduce_R2MAP(R2OUT)
+        CALL CMF_MPI_ALLREDUCE_MAP(R2OUT)
 #endif
         IF ( REGIONTHIS==1 ) WRITE(VAROUT(JF)%BINID,REC=IRECOUT) R2OUT         !! 2D map
       ENDIF

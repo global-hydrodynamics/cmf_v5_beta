@@ -18,6 +18,12 @@ The authoritative additional-data explanation is [package/PACKAGE_DATA_README.md
 
 Before implementation, a maintainer must approve the project, its persistent working branch, and its scope. Record that approval and its boundaries in the linked GitHub Issue/PR when one is used, or in the project plan and `docs/dev_status.md` when it is not. The record should identify the intended outcome, owner, main files/modules, and acceptance checks. An approved scope can contain many tasks and commits.
 
+### Maintainer-led v5 refactoring period
+
+Until the maintainer declares this focused refactoring period complete, maintainer-directed v5 development uses the existing `feature/package-builder` branch as its approved shared branch. A direct maintainer task authorizes its stated scope; do not create a topic branch or require a separate project registration or publication of a status row to `origin/main` before implementation. Maintain status and research records on the project branch. This exception changes only project-registration and branch prerequisites; all other approval, preservation, validation, coordination, and publication rules remain in force. Never push directly to `main` or rewrite shared history.
+
+This period-wide exception supersedes the ordinary registration and branch prerequisites below only for maintainer-directed tasks on `feature/package-builder`. When the maintainer declares the period ended, ordinary project-registration and branch rules apply again.
+
 Once approved, agents may inspect files and dependencies, implement changes, run appropriate tests, fix issues found within scope, make logically organized commits, push to the designated project branch, and update development status. Do not ask again for each routine step. A task-specific restriction, such as “documentation only” or “do not commit or push,” still applies.
 
 Obtain explicit maintainer approval before:
@@ -43,10 +49,10 @@ Before making changes:
 
 1. Inspect the repository root, current branch, worktree changes, and remotes.
 2. Read the current authoritative registry from `origin/main:docs/dev_status.md`, the linked project issue if one exists, and the relevant source files. For substantial development, check existing GitHub Issues and open Pull Requests for overlapping work. Fetch `origin` when available to refresh remote-tracking refs; fetching must not switch branches or alter working files.
-3. Confirm the current branch exactly matches the project's registered working branch and that the assignment is within approved scope.
+3. Confirm the current branch exactly matches the project's registered working branch and that the assignment is within approved scope. During the [Maintainer-led v5 refactoring period](#maintainer-led-v5-refactoring-period), a direct maintainer task on `feature/package-builder` is the approval and branch authority; separate project registration and publication of a row to `origin/main` are not prerequisites.
 4. Check overlapping file/module ownership and current work claims in the project issue if one exists, or in the project status record and maintainer coordination.
 
-If the branch does not match, registration/approval is missing, or records disagree, ask for clarification before edits. Do not automatically create or switch branches, even when the expected branch already exists. If the remote cannot be checked, disclose the limitation and resolve coordination uncertainty before edits to shared or overlapping work.
+Outside the maintainer-led exception, if the branch does not match, registration/approval is missing, or records disagree, ask for clarification before edits. Do not automatically create or switch branches, even when the expected branch already exists. If the remote cannot be checked, disclose the limitation and resolve coordination uncertainty before edits to shared or overlapping work.
 
 A maintainer may explicitly authorize a bounded documentation/bootstrap task on the current branch before registration. Treat that as an exception for that task only; it does not approve a persistent project branch or future implementation. The initial creation of these two policy documents is such a documentation task and carries no authorization to commit or push.
 

@@ -114,7 +114,7 @@ subroutine sediment_restart_write
   use CMF_CTRL_RESTART_MOD,    only: CRESTDIR
   use CMF_UTILS_MOD,           only: vecD2mapR
 #ifdef UseMPI_CMF
-  use CMF_CTRL_MPI_MOD,        only: CMF_MPI_AllReduce_R2MAP
+  use CMF_CTRL_MPI_MOD,        only: CMF_MPI_ALLREDUCE_MAP
 #endif
   
   implicit none
@@ -165,7 +165,7 @@ subroutine sediment_restart_write
            call vecD2mapR(d2sedcon(:,ised),r2temp)
        end select
 #ifdef UseMPI_CMF
-       call CMF_MPI_AllReduce_R2MAP(r2temp)
+       call CMF_MPI_ALLREDUCE_MAP(r2temp)
 #endif
        r3final(:,:,ised) = r2temp(:,:)
      enddo
@@ -177,7 +177,7 @@ subroutine sediment_restart_write
       do ised = 1, nsed
         call vecD2mapR(d2seddep(:,irec,ised),r2temp)
 #ifdef UseMPI_CMF
-        call CMF_MPI_AllReduce_R2MAP(r2temp)
+        call CMF_MPI_ALLREDUCE_MAP(r2temp)
 #endif
         r3final(:,:,ised) = r2temp
       enddo

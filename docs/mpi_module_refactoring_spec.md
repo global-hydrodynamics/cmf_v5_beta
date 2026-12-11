@@ -1,6 +1,6 @@
 # CaMa-Flood v5 MPI Module Refactoring — Approved Specification
 
-**Status:** Maintainer-approved design. Implementation is gated on publication of the project registration to `origin/main`.
+**Status:** Maintainer-approved design; Phases 2a–4 standalone implementation and focused validation are complete on `feature/package-builder`. IFS/MPL runtime validation remains unperformed. See the [implementation plan](mpi_module_refactoring_plan.md) and [VR-0338](../research/records/validation_runs/VR-0338.md).
 
 ## Objective
 

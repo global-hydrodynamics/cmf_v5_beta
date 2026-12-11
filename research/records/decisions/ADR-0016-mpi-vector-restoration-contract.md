@@ -34,7 +34,7 @@ IFS/MPL gather, rank numbering, and lifecycle are not confirmed by this record. 
 
 - Phase 1 source survey: [survey report](../../../docs/mpi_module_refactoring_survey.md)
 - Maintainer-approved implementation contract: [specification](../../../docs/mpi_module_refactoring_spec.md)
-- Implementation and validation remain pending publication of the project entry to `origin/main`.
+- Implementation and focused standalone validation are recorded in [VR-0338](../validation_runs/VR-0338.md). The maintainer-led branch policy in root `AGENTS.md` supersedes the earlier registration prerequisite for this refactoring period.
 
 ## Supersedes / superseded by
 

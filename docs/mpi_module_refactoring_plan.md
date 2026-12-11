@@ -1,14 +1,14 @@
 # MPI Module Refactoring — Implementation Plan
 
-**Status:** Phase 1 reviewed and design approved by the maintainer. Fortran implementation remains gated on publication of the project registration to `origin/main`.
+**Status:** Phases 2a–4 implementation and focused standalone validation are complete on `feature/package-builder`; IFS/MPL runtime validation remains unperformed.
 
 The plan preserves established scientific and I/O behavior. Phase 1 survey findings remain historical evidence; later maintainer clarifications are recorded separately in the approved specification and decision records.
 
 See the [survey](mpi_module_refactoring_survey.md), [approved specification](mpi_module_refactoring_spec.md), and [open questions](mpi_module_refactoring_open_questions.md).
 
-## Project gate
+## Authorization and branch
 
-The latest `origin/main:docs/dev_status.md` contains no MPI Module Refactoring entry, and no open matching Issue or PR was found. The branch-local registration proposal is in `docs/dev_status.md`. The maintainer must publish the approved registration to `main` (for example, through a maintainer-authored documentation-only update or approved integration of this status proposal). Codex must not modify `main`. After publication, refresh `origin/main` and confirm the registered branch and scope before continuing on `feature/package-builder`.
+The maintainer has authorized implementation on the existing `feature/package-builder` branch under the maintainer-led v5 refactoring policy now recorded in root `AGENTS.md`. The branch-local status and task records manage progress; publication of a project row to `origin/main` is not a prerequisite. Continue to avoid direct pushes or merges to `main`.
 
 ## Phase 2a — Generic interfaces and runtime contracts (L1)
 
@@ -59,3 +59,7 @@ Performance evidence may include exact buffer and communication-volume accountin
 ## Explicit exclusions
 
 No hydrodynamic or adaptive timestep algorithm changes, MPI partition science changes, bifurcation drop-rule changes, Path distribution/local IDs, inter-region water exchange, parallel NetCDF, high-resolution global-scaling features, broad communication-backend abstraction, or unapproved IFS contract change.
+
+## Completion evidence
+
+The standalone implementation passed MPI and non-MPI NetCDF builds in default and `SinglePrec_CMF` precision. On the ext02 Mekong four-region Map, runtime extent/ownership checks passed; a 60-day four-rank run reproduced the maintained `outflw` and Restart state variables exactly; a one-day Restart continuation succeeded; and a four-rank/two-region mismatch was rejected promptly. See [DT-0292](../research/records/DT-0292.md) and [VR-0338](../research/records/validation_runs/VR-0338.md). IFS/MPL runtime behavior and other MPI Maps were not validated.

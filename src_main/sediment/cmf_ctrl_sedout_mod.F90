@@ -239,7 +239,7 @@ subroutine cmf_sed_output
                                      d2sedout_avg, d2sedinp_avg, d2sedv_avg, sadd_out
   use cmf_ctrl_sedrest_mod,    only: sediment_restart_write
 #ifdef UseMPI_CMF
-  use CMF_CTRL_MPI_MOD,        only: CMF_MPI_AllReduce_R2MAP
+  use CMF_CTRL_MPI_MOD,        only: CMF_MPI_ALLREDUCE_MAP
 #endif
   
   implicit none
@@ -292,7 +292,7 @@ subroutine cmf_sed_output
         do ised = 1, nsed
           call vecD2mapR(d2vec(:,ised),r3out(:,:,ised))             !! mpi node data is gathered by vec2map
 #ifdef UseMPI_CMF
-          call CMF_MPI_AllReduce_R2MAP(r3out(:,:,ised))
+          call CMF_MPI_ALLREDUCE_MAP(r3out(:,:,ised))
 #endif
         enddo
         
