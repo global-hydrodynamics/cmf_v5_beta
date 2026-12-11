@@ -1,6 +1,6 @@
-# CaMa-Flood v5 MPI Module Refactoring — Proposed Specification
+# CaMa-Flood v5 MPI Module Refactoring — Approved Specification
 
-**Status:** Proposed after Phase 1 survey; maintainer review required before implementation.
+**Status:** Maintainer-approved design. Implementation is gated on publication of the project registration to `origin/main`.
 
 ## Objective
 
@@ -8,23 +8,24 @@ Keep MPI datatype, precision aliases, MPI versus non-MPI choices, and collective
 
 This refactor does not change hydrodynamic calculations, timestep choice, region-generation science, bifurcation routing rules, I/O precision, Output/Restart formats, or coupling interfaces.
 
-## Proposed contracts
+## Approved contracts
 
 ### Public call interface
 
 - Provide generic operations for real32/real64 map reduction, path reduction, and full-map restoration from a local vector. Separate map and path generics because both may have rank-2 actual arrays but represent different layouts and merge rules.
 - Generic specifics are selected by actual argument kind/rank, not by JPRM/JPRB/JPRD names. JPRB aliases JPRM or JPRD at compile time; do not register an ambiguous JPRB-specific overload.
 - Keep the existing `JPRB`/`JPRD` conversion order and file precision unchanged.
-- Preserve existing concrete procedure names as compatibility wrappers during the initial refactor unless the maintainer confirms they are internal-only. Repository search cannot rule out external consumers.
+- Remove existing precision-specific procedures when replaced by generics; retain a legacy specific procedure only when an actual external Coupler dependency is confirmed. Repository search alone cannot rule out external consumers.
 - Prefer one visible restoration call from Output/Restart. Its name must distinguish communication and full-domain restoration from the existing local `vec2map_*` transformation. Never hide an unexpected collective inside a general-purpose serial utility.
 - Consider a matching non-MPI implementation so callers can use one call form in both builds, but avoid introducing a circular dependency or another abstraction layer. `CMF_UTILS_MOD` is built before the MPI control module and is a possible owner only if its dependency direction remains acyclic.
 
 ### Standalone full-map restoration
 
 - Keep each rank's model data in its current local vector representation.
-- Determine the valid local vector length from the actual data contract; do not assume `NSEQMAX` and `NSEQALL` are interchangeable.
+- Preserve the distinct meanings of `NSEQRIV` (downstream-connected river cells), `NSEQALL` (registered river and mouth cells), and `NSEQMAX` (vector allocation capacity for future cell types). The current model contract is `NSEQRIV <= NSEQALL` and `NSEQALL == NSEQMAX`; use the active current vector extent and verify that equality as part of initialization/functional checks. Do not merge or remove these variables or implement future Lake support preemptively.
 - Gather per-rank counts/displacements and local vector values plus their map coordinates to region 1. Reuse static coordinates across fields when their lifetime and map identity permit it.
-- Reconstruct only the root output map. Initialize with the existing `RMIS`/`DMIS` sentinel and merge duplicate coordinates using the existing `MPI_MIN` semantics after the same precision conversions as today.
+- Confirm that current Map generation and local vector construction give each river/mouth coordinate exactly one owning MPI rank. Reconstruct only the root output map by direct assignment from gathered values and coordinates; do not use `MPI_MIN` in this new restoration path. If ownership/coordinate checks fail, report the cause instead of inventing a duplicate-merge algorithm.
+- Preserve the existing `RMIS`/`DMIS` values for cells without a vector entry, the existing output precision, and the current conversion order. Confirm that the current undefined sentinel behavior and valid-value range are compatible with replacing the old sentinel-plus-MIN extraction technique.
 - Preserve the current root-only map write and retain direct rank-local Binary vector output paths.
 - Use a checked coordinate representation and checked MPI counts/displacements. Support for large counts must be explicitly bounded or implemented; do not imply unverified high-resolution scalability.
 - Do not retain a Global Vector as model state. Any receive buffer is communication-only and is held only on the output rank, allocated/reused for the required lifetime.
@@ -32,7 +33,7 @@ This refactor does not change hydrodynamic calculations, timestep choice, region
 ### Reductions that remain distinct
 
 - Adaptive timestep: retain the current all-rank minimum reduction, current precision/conversion order, and synchronization point.
-- Bifurcation paths: retain ID/layer shape, sentinel behavior, endpoint validity behavior, and output/restart precision. Confirm why `D1PTH`/`P1PTH` mask invalid endpoints while `R1PTH` does not before changing it. Consider root-only reduction only for call sites that demonstrably need the result on root alone.
+- Bifurcation paths: retain the current all-rank global Path arrays, global IDs, layers, endpoint validity and output/restart layouts. Keep the current missing-value/MIN aggregation. Use root-only `MPI_Reduce` for Output/Restart call sites when only root consumes the merged result; keep all-rank reduction for any other all-rank consumer. Confirm the differing endpoint masks in `D1PTH`/`P1PTH` versus `R1PTH`; separate interfaces by operation if needed rather than unifying by precision alone. Do not add Local Path IDs or distribute Path arrays.
 - Other map reductions not routed through root-only standalone Output/Restart must retain their current all-rank semantics until each consumer is classified.
 
 ### Initialization, thread level, and region consistency
@@ -54,4 +55,4 @@ The new standalone map restoration must match the current output and restart beh
 
 Phase 1 did not test or prove these contracts. Implementation acceptance and test detail are in the proposed [implementation plan](mpi_module_refactoring_plan.md).
 
-Maintainer decisions and unresolved contracts are itemized separately in [open questions and decisions](mpi_module_refactoring_open_questions.md).
+Maintainer decisions and remaining implementation boundaries are summarized in [open questions and decisions](mpi_module_refactoring_open_questions.md).

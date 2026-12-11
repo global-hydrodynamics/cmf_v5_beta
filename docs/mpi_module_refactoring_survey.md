@@ -61,3 +61,16 @@ The generic-interface objective is technically sound when overloads are defined 
 No Fortran edit, compilation, simulation, or performance measurement was performed in Phase 1.
 
 See also the proposed [specification and maintainer decisions](mpi_module_refactoring_spec.md) and [implementation plan](mpi_module_refactoring_plan.md).
+
+## Maintainer clarification after the Phase 1 survey
+
+The preceding findings reflect the source-only review at Phase 1 and must be read as historical observations, not as the final contract. The maintainer subsequently confirmed the intended data model and accepted refactoring direction:
+
+- `NSEQRIV` counts river cells with downstream connections; `NSEQALL` counts registered river and mouth cells; `NSEQMAX` is the vector allocation capacity retained for future cell types. In the current model, `NSEQRIV <= NSEQALL` and `NSEQALL == NSEQMAX`. The three variables remain distinct. Implementation must verify the current equality on supported Maps; no future Lake support is included.
+- The current MPI design assigns each river/mouth coordinate to one region/rank. The source-level downstream sequence extension is not a reason to introduce duplicate merging. The implementation must check coordinate range, ownership, vector-size and region correspondence and report a violation.
+- Existing whole-map `MPI_MIN` is a sentinel-based technical extraction method, not a scientific merge rule. Root restoration from the gathered Global Vector will use direct assignment after unique ownership is verified. Path MIN and adaptive-timestep MIN remain separate contracts.
+- Path arrays remain global and replicated on all ranks, retaining IDs, layers and validity decisions. Root-only `MPI_Reduce` applies only where Output/Restart is consumed by root.
+- Generic interfaces, runtime checks, standalone local-vector gather, and focused integration validation proceed in the revised phase order. IFS/MPL unification is encouraged where APIs are verified; otherwise retain the existing MPL allreduce route. IFS environment absence does not block standalone work and must be reported as unvalidated.
+- The maintainer approved this v5 model-source project on `feature/package-builder`; the independent project entry is still absent from `origin/main`. The approved instruction explicitly gates Fortran work on publication of the registry entry. No implementation was started before this gate.
+
+The approved interpretation and its evidence boundary are formalized in [ADR-0016](../research/records/decisions/ADR-0016-mpi-vector-restoration-contract.md) and [KG-0044](../research/records/knowledge_gaps/KG-0044.md). These clarifications supersede the preliminary proposals in this survey only where explicitly stated above; they do not retroactively alter the observations recorded in the original Phase 1 survey.

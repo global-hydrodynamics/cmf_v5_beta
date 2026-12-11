@@ -1,50 +1,61 @@
-# MPI Module Refactoring — Proposed Implementation Plan
+# MPI Module Refactoring — Implementation Plan
 
-**Status:** Proposed following Phase 1; no implementation phase is authorized by this document alone.
+**Status:** Phase 1 reviewed and design approved by the maintainer. Fortran implementation remains gated on publication of the project registration to `origin/main`.
 
-The plan is deliberately staged around correctness contracts before optimization. It may be reordered after maintainer review, but must not broaden into routing or numerical changes.
+The plan preserves established scientific and I/O behavior. Phase 1 survey findings remain historical evidence; later maintainer clarifications are recorded separately in the approved specification and decision records.
 
-See the [survey](mpi_module_refactoring_survey.md), [proposed specification](mpi_module_refactoring_spec.md), and [open questions](mpi_module_refactoring_open_questions.md).
+See the [survey](mpi_module_refactoring_survey.md), [approved specification](mpi_module_refactoring_spec.md), and [open questions](mpi_module_refactoring_open_questions.md).
 
-## Phase 2 — Public interfaces and runtime contracts (L1)
+## Project gate
 
-**Prerequisite decisions:** project/branch registration; legacy API compatibility; Standalone-versus-IFS boundary; local-vector extent contract.
+The latest `origin/main:docs/dev_status.md` contains no MPI Module Refactoring entry, and no open matching Issue or PR was found. The branch-local registration proposal is in `docs/dev_status.md`. The maintainer must publish the approved registration to `main` (for example, through a maintainer-authored documentation-only update or approved integration of this status proposal). Codex must not modify `main`. After publication, refresh `origin/main` and confirm the registered branch and scope before continuing on `feature/package-builder`.
 
-1. Introduce kind-based generic interfaces for map and path operations, plus a clearly named full-map restoration interface. Keep separate concepts separate.
-2. Convert internal callers from precision-specific imports/calls to generics. Retain compatibility wrappers if approved.
-3. Add non-MPI behavior for the shared call shape only if it can be done without a dependency cycle or broad utility redesign.
-4. Separate communicator process count from the loaded map region count and add a collective-safe mismatch check before region-specific work.
-5. Request and verify `MPI_THREAD_FUNNELED` only after confirming all model MPI calls are outside OpenMP parallel regions. Keep existing IFS lifecycle untouched until its contract is confirmed.
-6. Simplify the remaining scalar/path reductions only where actual consumers establish the required collective scope. Preserve adaptive timestep behavior and all path masks/sentinels.
+## Phase 2a — Generic interfaces and runtime contracts (L1)
 
-**Focused checks:** build supported non-MPI and MPI configurations; exercise generic resolution in both `SinglePrec_CMF` modes; verify a rank/map count mismatch exits without a peer hang; preserve existing standalone and coupled compile interfaces where available. No hydrodynamic algorithm change is allowed.
+1. Introduce kind-based generics for map operations, map restoration, and semantically distinct Path operations. Keep `JPRB` aliases from creating ambiguous specifics.
+2. Migrate in-repository callers from precision-specific names. Remove old specifics unless an actual external Coupler dependency is found.
+3. Provide common MPI/non-MPI call forms where feasible without dependency cycles or a new abstraction framework.
+4. Retain communicator process count separately from Map region count. Validate the one-rank/one-region correspondence and safe collective failure before region-specific operations.
+5. Confirm `NSEQALL==NSEQMAX` on the current supported Maps, the active vector extent, coordinate bounds/uniqueness, and each rank's region ownership. Report a violation; do not patch routing or add a duplicate-merge rule.
+6. Request/check `MPI_THREAD_FUNNELED` only after confirming no model MPI call occurs inside an OpenMP parallel region. Preserve externally owned IFS lifecycle.
+7. Simplify remaining reductions by consumer. Keep adaptive timestep's all-rank MIN, precision/conversion order, and synchronization point unchanged.
 
-## Phase 3 — Standalone local-vector-to-root-map gather (L1, possibly L2 at integration)
+**Focused L1 evidence:** MPI and non-MPI builds; generic resolution under default and `SinglePrec_CMF`; representative coordinate/region and vector-size checks; mismatch failure without rank hang; existing standalone interfaces. Do not run the broad integration matrix here.
 
-**Prerequisites:** Phase 2 contracts plus an explicit decision on active local vector extent and duplicate coordinate semantics.
+## Phase 2b — Local-vector communication and root Map restoration (L1)
 
-If introducing the generic restoration API and migrating the same Output/Restart callers in separate commits would duplicate edits, Phase 2 and 3 may be delivered in one implementation change. The vector-extent and merge contracts remain prerequisites either way.
+1. Gather each rank's active vector count and local values to root using `MPI_Gatherv` unless direct source inspection supports a simpler collective.
+2. Gather/retain vector coordinate information once after Map–Vector setup, with checked coordinate, count, displacement, and allocation arithmetic. Avoid flattened-index overflow and do not introduce unnecessary large-count/chunked MPI support.
+3. Confirm one owner per river/mouth coordinate, then reconstruct the root `(NX,NY)` map by direct assignment. Do not use `MPI_MIN` for this restoration. Preserve `RMIS`/`DMIS` for unassigned cells, output kind and conversion order.
+4. Reuse one root receive buffer across fields. Keep global receive data/coordinates as communication state, not scientific model state.
+5. Apply the new path to root-written Output/Restart map products. Leave rank-local Binary vector outputs unchanged; keep Path aggregation separate.
 
-1. Gather each rank's actual vector count and required map coordinates to root. Use `MPI_Gatherv` for variable payload sizes unless measured code constraints favor a simpler direct alternative.
-2. Reuse coordinate metadata across output fields where safe; reuse one root receive buffer rather than storing a full Global Vector per field.
-3. Reconstruct the `(NX,NY)` map on root only. Initialize with the established missing sentinel and apply `MIN` for duplicate coordinates to reproduce current AllReduce results.
-4. Preserve conversions at the same stage and precision as the existing `vec*_map*` plus allreduce flow.
-5. Route only root-written full-map Output/Restart paths through this interface. Preserve rank-local vector Binary output and distinct Path handling.
-6. Check count, displacement, index, and allocation arithmetic before allocation/communication. Do not claim support beyond checked limits; add chunking only if approved and needed.
+**Focused L1 evidence:** compare old and new restored maps for a fixed representative MPI map, missing cells and valid values; exercise both precision modes; verify one-owner coordinates, root-only full-map allocation, Restart values and continuation. Check the old sentinel-plus-MIN extraction assumption against actual sentinel and valid-value ranges. If ownership is violated, stop and report instead of adding MIN/last-writer behavior.
 
-**Focused checks:** compare old and new map values for a representative fixed MPI map, including duplicate/overlap coordinates, missing cells and representative valid values; compare single/double precision; check restart map values and continuation; confirm only root allocates the full restored map. Measure target buffer sizes analytically and record observed runtime only if the maintainer requests performance evidence.
+## Phase 3 — Path communication and MPI cleanup (L1)
 
-## Phase 4 — Focused integration validation (L1/L2 boundary)
+- Keep global Path IDs, `NPTHOUT`/`NPTHLEV` layout, and replicated all-rank Path arrays.
+- Introduce Path generics while preserving existing missing values and operation-specific endpoint masks. Resolve why `D1PTH`/`P1PTH` mask endpoints and `R1PTH` does not; split generics by operation when needed.
+- Use root-only `MPI_Reduce` for Output/Restart only when root is the sole consumer; preserve all-rank reductions for other consumers.
+- Remove obsolete precision-specific routines, buffers, debug code and historical comments only after direct-use and compiler evidence confirms they are obsolete.
+- Reuse MPL operations available in source. Keep an `MPL_ALLREDUCE` compatibility path when MPL gather/reduce APIs or lifecycle cannot be verified; do not claim IFS runtime validation without the actual environment.
 
-Use existing `ext02-mpi_mekong` inputs and identical MPI region assignment. Do not regenerate maps unless required by the approved task.
+**Focused L1 evidence:** Path IDs/layers, valid/invalid paths, output/restart kinds, root-only versus all-rank consumption, standalone and supported builds.
 
-- Build non-MPI and MPI-enabled targets; include `SinglePrec_CMF` and default precision where supported.
-- Compare changed Output and Restart fields against the pre-refactor executable/source for the same configuration and region map, with exact or tolerance criteria chosen per preserved conversion path.
-- Include missing values, duplicate coordinate merges, Path ID/layer and endpoint-mask behavior, and restart continuation.
-- Exercise rank-count/map-region mismatch and verify coordinated failure.
-- For any changed IFS source, validate only with the real supported coupling build/runtime; absence of IFS/MPL dependencies must be reported, not replaced by guessed stubs.
-- Keep scientific validation distinct from software compatibility. Do not require bitwise equivalence across different MPI region maps.
+## Phase 4 — Focused integration validation (L2)
 
-## Excluded unless separately approved
+Use existing `ext02-mpi_mekong` inputs and the same MPI region map and scientific conditions. Preserve a pre-refactor executable/source as the comparison baseline.
 
-No changes to routing, MPI region assignment science, bifurcation exclusion criteria, adaptive timestep formula or synchronization frequency, hydrodynamic equations, NetCDF parallel I/O, or externally owned IFS interfaces. No broad backend abstraction or global MPI framework.
+- Build MPI and non-MPI configurations, including default and single precision where supported.
+- Compare representative Output and Restart maps: coordinates, valid values, missing cells and precision.
+- Check Path IDs/layers, endpoint masks, Restart creation/readback, and restart continuation.
+- Exercise invalid MPI-rank/Map-region counts and verify coordinated failure.
+- Preserve rank-local Binary Vector Output behavior.
+- Keep equivalence to the same region decomposition distinct from comparison across different decompositions; do not interpret dropped-path differences as refactor noise.
+- Run IFS integration only if supported environment/API is available; report absence rather than substituting guessed APIs.
+
+Performance evidence may include exact buffer and communication-volume accounting, and descriptive existing ext02 timings if requested. Do not claim measured speedup or global scalability without appropriate runs.
+
+## Explicit exclusions
+
+No hydrodynamic or adaptive timestep algorithm changes, MPI partition science changes, bifurcation drop-rule changes, Path distribution/local IDs, inter-region water exchange, parallel NetCDF, high-resolution global-scaling features, broad communication-backend abstraction, or unapproved IFS contract change.

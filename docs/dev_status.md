@@ -6,6 +6,10 @@ Working-tree updates remain proposals until published. V4 maintenance is separat
 
 ## Current v5 work
 
+### MPI Module Refactoring (DT-0292; maintainer-approved, registration proposal)
+
+The maintainer approved a v5 model-source refactoring on `feature/package-builder` to add precision-neutral MPI generics, improve standalone vector-to-root-map Output/Restart collection, clarify Path reductions, and preserve scientific and I/O contracts. Phase 1 survey decisions are formalized in the [specification](mpi_module_refactoring_spec.md), [implementation plan](mpi_module_refactoring_plan.md), [ADR-0016](../research/records/decisions/ADR-0016-mpi-vector-restoration-contract.md), and [KG-0044](../research/records/knowledge_gaps/KG-0044.md). The current `origin/main:docs/dev_status.md` has no entry for this project; this branch-local row is a registration proposal, not a published registry entry. **No Fortran implementation may start until the maintainer publishes the project registration to `main`.** Standalone implementation and focused Mekong validation are planned after that gate; IFS/MPL runtime validation remains conditional on access to the supported IFS environment. See [DT-0292](../research/records/DT-0292.md).
+
 ### ext02 MPI Mekong — User Guide complete (DT-0280–DT-0291; branch-local proposal)
 
 On `feature/package-builder`, the MPI setup probe, isolated MPI build,
