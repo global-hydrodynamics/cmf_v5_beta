@@ -1,6 +1,6 @@
 # CaMa-Flood v5 Package Builder
 
-Status: clean-source extraction, beta distribution-directory assembly, developer Import and read-only Diff are implemented. The maintainer reports that β02 acceptance included a successful Developer Import of 287 files (2,253,205,642 bytes) from the separate additional-data store. This is a reported operational check, not scientific validation or redistribution approval. This root directory holds the Package Builder tools, catalog and documentation. Local assembly does not itself authorize public redistribution.
+Status: clean-source extraction, beta distribution-directory assembly, developer Import and read-only Diff are implemented. The β02 baseline included a reported successful Developer Import of 287 files (2,253,205,642 bytes) from the separate additional-data store. This is historical operational evidence, not v5b03 package validation, scientific validation, or redistribution approval. This root directory holds the Package Builder tools, catalog and documentation. Local assembly does not itself authorize public redistribution.
 
 ## Working-directory layout
 
@@ -297,8 +297,8 @@ Run from any directory using the script path:
 ./package/p01-archive_clean_repo.sh
 ```
 
-Edit `VER="v5b02_$(date +%Y%m%d)"` near the top of the Bash script to use a
-fixed version, for example `v5b02-test`. The default uses the execution host's
+Edit `VER="v5b03_$(date +%Y%m%d)"` near the top of the Bash script to use a
+fixed version, for example `v5b03-test`. The default uses the execution host's
 local date. A version may start with any letter or number and then contain only
 letters, numbers, `_`, `.` or `-`.
 Output is always `package/repo_clean_${VER}/`. Existing paths, including empty
@@ -404,7 +404,7 @@ assembly never deletes authoritative clean inputs to resolve it.
 User settings at the top of p02-make_package.sh:
 
 ```bash
-VER="v5b02_$(date +%Y%m%d)"
+VER="v5b03_$(date +%Y%m%d)"
 # Relative to the package/ directory; absolute paths are also permitted.
 PACKAGE_DATA_DIR="../../cmf_v5_package_data"
 ```

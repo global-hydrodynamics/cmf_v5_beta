@@ -2,15 +2,15 @@
 
 **Under active development — this is a beta development repository, not an official stable release. Some features, workflows and documentation are incomplete or have not been fully validated.**
 
-## v5b02 — Beta release preparation
+## v5b03 — Beta source release
 
-**v5b02 is the current usable beta being prepared for release.** It is not a stable production release, and interfaces, file layouts and workflows may still change.
+**v5b03 is a source-code beta pre-release based on the current `main` revision.** It is not a stable production release, and interfaces, file layouts, and workflows may still change. The GitHub source archives do not include Package Additional Data or an assembled distribution package.
 
 The maintainer reports successful operational runs in a clean local development environment for all maintained `gosh_test/` workflows, Tutorial01, Tutorial02 and all current `visualization/` scripts (including workflows using tutorial-generated outputs), and a successful Developer Import of the Package Additional Data set. These results support the stated β02 beta scope; they do not establish independent scientific validation, universal platform support, or validation of every optional feature combination. Workflow01 and Guide01 are separate research/developer scopes outside β02 acceptance.
 
 - Report bugs or suggest improvements through [GitHub Issues](https://github.com/global-hydrodynamics/cmf_v5_beta/issues). Include the exact beta/package revision, OS/compiler, reproduction steps and relevant logs.
 - Begin with [Tutorial01](tutorial/tutorial01-get_started/README.md) for the standard build and short run, and [Tutorial02](tutorial/tutorial02-mekong_netcdf_4exp/README.md) for the NetCDF multi-experiment example.
-- Follow the active fork, feature-branch and pull-request process in [CONTRIBUTING.md](CONTRIBUTING.md). A β02 public GitHub release or package publication has not yet been announced.
+- Follow the active fork, feature-branch and pull-request process in [CONTRIBUTING.md](CONTRIBUTING.md). Package Additional Data and assembled distributions are separate from this source release; see the [package guide](package/README.md).
 
 ## Project Overview
 
@@ -24,8 +24,8 @@ The v5 software effort aims to improve readability and maintainability, make ext
 
 | Category | Current status |
 | --- | --- |
-| β02 operational scope | Maintainer-reported clean-local-environment runs cover maintained `gosh_test/`, Tutorial01, Tutorial02 and current Visualization scripts; Package Additional Data Developer Import completed for 287 files (2,253,205,642 bytes). This is operational evidence, not independent scientific validation or a cross-platform support matrix. |
-| Separate scope | Workflow01 is a Research Workflow and Guide01 is a contributor resource; neither is part of β02 acceptance. Independently approved model-regression references, broader platform and optional-feature coverage, and formal scientific validation remain separate work. |
+| β02 baseline operational evidence | Maintainer-reported clean-local-environment runs cover maintained `gosh_test/`, Tutorial01, Tutorial02 and current Visualization scripts; Package Additional Data Developer Import completed for 287 files (2,253,205,642 bytes). This is historical operational evidence, not independent scientific validation or a cross-platform support matrix for v5b03. |
+| Separate scope | Workflow01 is a Research Workflow and Guide01 is a contributor resource; neither was part of β02 acceptance. Independently approved model-regression references, broader platform and optional-feature coverage, and formal scientific validation remain separate work. |
 | Retained legacy | Historical v4 model/build/run files are tracked under `legacy/`; remaining legacy tools are in `etc/` and `map/src/`. Migrated components are archived under [`etc/legacy_migrated/`](etc/legacy_migrated/README.md) and are not current v5 dependencies. |
 | Package preparation | Developer Import, read-only Diff, clean-source extraction and beta distribution-directory assembly are implemented. Data provenance/redistribution review and runtime/scientific validation remain separate; see the [package guide](package/README.md). |
 
@@ -83,7 +83,7 @@ cmfpy
 deactivate
 ```
 
-`s02-python_setup.sh` asks before changing the local environment and only diagnoses without an interactive terminal. It tries the standard requirements, then 2024, 2022, and 2020 profiles in clean temporary environments, promoting the first profile that passes installation and validation to `.venv`. An existing `.venv` is preserved until then. The 2024 profile is the official β02 compatibility fallback; 2022 and 2020 remain experimental last-resort attempts. Running `s03-activate_cmf_pyenv.sh` registers `cmfpy` in the detected Bash or Zsh configuration, using the active macOS Bash login file when applicable. See the [Python guide](docs/python_environment.md) for platform limits and external environment use.
+`s02-python_setup.sh` asks before changing the local environment and only diagnoses without an interactive terminal. It tries the standard requirements, then 2024, 2022, and 2020 profiles in clean temporary environments, promoting the first profile that passes installation and validation to `.venv`. An existing `.venv` is preserved until then. The 2024 profile is the compatibility fallback; 2022 and 2020 remain experimental last-resort attempts. Running `s03-activate_cmf_pyenv.sh` registers `cmfpy` in the detected Bash or Zsh configuration, using the active macOS Bash login file when applicable. See the [Python guide](docs/python_environment.md) for platform limits and external environment use.
 
 The basic experiment uses the tracked `map/mekong_15min/` map, daily Binary forcing in monthly files under `inp/repo-mek_1deg_bin/`, and their matching input matrix. It runs 40 days from 2000-01-01 to 2000-02-10 (end exclusive), without the large additional-data package. Results go to `gosh_test/out/mek01/` (override the project with `PROJ`, or the complete path with `RUNDIR`); reruns replace this sample's known generated outputs. The script must run from `gosh_test/`, as shown above.
 
@@ -138,7 +138,7 @@ The root `requirements.txt` defines shared Python dependencies. New v5 model wor
 
 ## Tutorials and Visualization
 
-[Tutorials](tutorial/README.md) teach model use through reproducible experiments. Tutorial01 provides a beginner manual and short Mekong run. Tutorial02 provides the maintainer-reported operationally exercised multi-year NetCDF experiment and comparison workflow; its full learner manual remains unfinished. [Guide01](tutorial/guide01_how_to_develop_tutorial/README.md) documents tutorial development but remains under development and is outside β02 acceptance.
+[Tutorials](tutorial/README.md) teach model use through reproducible experiments. Tutorial01 provides a beginner manual and short Mekong run. Tutorial02 provides the maintainer-reported operationally exercised multi-year NetCDF experiment and comparison workflow; its full learner manual remains unfinished. [Guide01](tutorial/guide01_how_to_develop_tutorial/README.md) documents tutorial development but remains under development and was outside the β02 baseline acceptance.
 
 The [Visualization Gallery](visualization/README.md) links [river-map examples](visualization/river_map/README.md) and [model-output analysis](visualization/output_analysis/README.md), including discharge, flooded area and flood depth. These projects provide a structure for adding further examples; use their own input and execution instructions rather than assuming every entry point runs from a fresh clone.
 
