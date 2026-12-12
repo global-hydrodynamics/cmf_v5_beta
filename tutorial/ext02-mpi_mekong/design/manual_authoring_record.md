@@ -64,3 +64,15 @@ saved validation-record summary and does not present reconstructed text as a
 terminal transcript. No setup, simulation, build, map generation, timing
 measurement, or Figure regeneration was performed for this documentation
 follow-up.
+
+## Internal MPI design notes
+
+On 2026-12-12, the User Guide gained an optional developer-facing appendix on
+the current MPI module architecture, distributed vectors and Path arrays,
+`VEC2MAP` restoration scopes, collectives, and Standalone MPI versus IFS/MPL
+behavior. Statements were checked against the current MPI and utility source,
+the approved MPI refactoring specification, and DT-0295/0296 and VR-0341/0342.
+The supplied Concept Figure 03 was copied unchanged into `sample_figure/` and
+embedded in the appendix. No model build, simulation, or runtime validation was
+performed; IFS/MPL runtime behavior remains unvalidated as documented in the
+existing records.

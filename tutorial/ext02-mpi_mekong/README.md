@@ -253,3 +253,90 @@ Forcing, input matrix, simulation period, and physical parameters should be sele
 - [Timing analysis](s06-computation_time.sh) and [Figure 06 workflow](f06-computation_time.sh)
 
 This guide reflects the recorded macOS arm64 reference workflow. Linux, WSL, and HPC execution have not been validated here. Package assembly and distribution validation, repeated benchmarking, output-equivalence analysis, and detailed scientific assessment are outside its scope.
+
+## Technical Notes — Internal MPI Design
+
+This optional section is for model developers and AI coding agents who want to understand or modify the MPI implementation. It is not required to run the Tutorial experiments. The descriptions below reflect the current source and the [approved MPI refactoring specification](../../docs/mpi_module_refactoring_spec.md); they are not a proposal for future behavior.
+
+### T1. MPI module architecture
+
+MPI-specific runtime control, communicator use, domain validation, and collective communication are kept in [`cmf_ctrl_mpi_mod.F90`](../../src_main/cmf_ctrl_mpi_mod.F90). The common [`VEC2MAP` interface in `cmf_utils_mod.F90`](../../src_main/cmf_utils_mod.F90) lets callers restore a vector to a map without embedding MPI-specific branches in scientific or output code. Physics modules perform their calculations on process-local vectors; Output and Restart code select a restoration scope according to where a complete map is needed.
+
+This separation keeps MPI datatypes, collectives, and rank ownership out of the scientific calculation. Developers can use the same vector-to-map call in MPI and non-MPI builds while the utility and MPI control module implement the appropriate behavior.
+
+### T2. Distributed model data structures
+
+River and mouth cells are assigned to MPI regions, with each registered computational cell owned by one rank. Main-channel connectivity is retained within each region so the current hydrodynamic calculations can operate mainly on process-local vectors. The MPI validation routines check that the process count matches the Region Map and that the local vector coordinates and ownership cover the registered cells consistently.
+
+Bifurcation Path arrays use a different layout: their global Path IDs are retained on every rank, while each rank computes the pathways active for its local computational domain. When a complete Path array is needed, the rank-local results are combined collectively. Basin aggregation and the effect of dropped pathways are explained in [Section 3](#3-how-basin-decomposition-is-prepared); this section focuses on the data structures passed between model components.
+
+| Variable | Meaning |
+|---|---|
+| `NSEQRIV` | End of the downstream-connected river-cell sequence. |
+| `NSEQALL` | End of the registered river-and-mouth-cell sequence. |
+| `NSEQMAX` | Allocated river-vector capacity. |
+
+In the current model, `NSEQRIV <= NSEQALL` and `NSEQALL == NSEQMAX`. These values describe different concepts even when two extents are currently equal; `NSEQMAX` leaves room for future cell types and should not be treated as the active cell count. See the declarations in [`yos_cmf_map.F90`](../../src_main/yos_cmf_map.F90).
+
+### T3. Vector-to-map restoration scopes
+
+`VEC2MAP` is a common interface for converting a local River Vector to the model's full `(NX, NY)` map grid. Its optional, case-sensitive `SCOPE` selects where the restored map is available:
+
+```fortran
+CALL VEC2MAP(VEC, MAP, SCOPE='ROOT')
+CALL VEC2MAP(VEC, MAP, SCOPE='LOCAL')
+CALL VEC2MAP(VEC, MAP, SCOPE='ALL')
+```
+
+The figure illustrates the three scopes for standalone MPI. The cells are schematic and do not represent the Mekong Map or model output.
+
+![Concept Figure 03 — Vector-to-map restoration scopes in standalone MPI](sample_figure/concept03-vec2map_scope.svg)
+
+*Concept Figure 03. Vector-to-map restoration scopes in standalone MPI. ROOT restores the complete map on the root rank, LOCAL restores only rank-local values, and ALL restores the complete map on every rank. This is a conceptual diagram, not a data-derived figure.*
+
+| Scope | Map available on (standalone MPI) | Map contents | MPI communication |
+|---|---|---|---|
+| `ROOT` | Root rank only | Complete map | `MPI_Gatherv` |
+| `LOCAL` | Each rank | Local cells only, on the full map grid | None |
+| `ALL` | Every rank | Complete map | Map `MPI_Allreduce` |
+
+**ROOT** is for output or restart work that needs a complete map on only one rank. In standalone MPI, every rank enters the collective call; vector values are gathered and the root restores them at their map coordinates. The global receive vector is a temporary communication buffer, not additional scientific model state. Output can then be restricted to Region 1:
+
+```fortran
+CALL VEC2MAP(VEC, MAP, SCOPE='ROOT')
+
+IF (REGIONTHIS==1) THEN
+  ! Write the complete map.
+ENDIF
+```
+
+Do not put the `VEC2MAP` call inside the rank/Region condition: `ROOT` is collective in standalone MPI. MPI ranks are numbered from zero, whereas CaMa-Flood Region IDs are numbered from one; standalone MPI rank 0 is Region 1.
+
+In MPI builds, `ROOT` and `ALL` are collective operations: every rank must call the same scope in the same order with matching argument types. For standalone `ROOT`, non-root ranks do not receive an allocated map and must not inspect `MAP` after the call.
+
+**LOCAL** does no MPI communication. It returns the same full-grid map shape, with values only at cells in that rank's local vector and the missing-value sentinel elsewhere. It is not a cropped map of the rank's geographic subregion.
+
+**ALL** restores a complete map on every rank by locally placing vector values and then combining maps with the existing map reduction. It is the default when `SCOPE` is omitted. If no MPI build is active, `ROOT`, `LOCAL`, and `ALL` all produce the same complete map without MPI communication.
+
+### T4. MPI communication patterns
+
+| Operation | Communication | Purpose |
+|---|---|---|
+| Standalone `ROOT` map restoration | `MPI_Gatherv` | Gather rank-local values and restore a complete map on the root. |
+| `ALL` map aggregation | AllReduce with `MIN` | Combine maps so every rank receives the complete map. |
+| Path aggregation | AllReduce with `MIN` | Combine rank-local work in globally indexed Path arrays. |
+| Adaptive time step | AllReduce with `MIN` | Select the smallest locally allowed time step so all ranks advance consistently. |
+
+`MIN` has two distinct meanings here. For map and Path aggregation, ranks hold a missing-value sentinel where they have no contribution. `MIN` selects the valid contribution because the sentinel must be greater than valid values; this is a data-transport rule, not a physical minimum. In contrast, the adaptive-time-step reduction selects the strictest local timestep limit, which has a direct numerical-stability role.
+
+Standalone `ROOT` restoration does not reduce a full map: ownership and validated cell coordinates allow the root to place gathered values directly. IFS/MPL uses its existing all-rank map restoration compatibility path instead.
+
+### T5. Implementation notes and constraints
+
+**Cached communication layout.** In standalone MPI, the first `ROOT` restoration gathers and validates the per-rank counts, displacements, and cell coordinates. The layout is cached because the computational map and ownership remain fixed during a run. Later restorations communicate field values using that layout. Coordinate uniqueness and valid map bounds are checked before direct restoration.
+
+**Precision and missing values.** `VEC2MAP` provides real32/real64 vector-to-map combinations and converts to the destination map precision. The optional `MISSING_VALUE` argument overrides the fill value; when omitted, real32 maps use `RMIS` and real64 maps use `DMIS`. Their configured values must remain compatible with the `MIN` aggregation rule described above. See the current generic and specifics in [`cmf_utils_mod.F90`](../../src_main/cmf_utils_mod.F90).
+
+**MPI domain consistency.** The number of MPI processes must equal the number of Regions in the MPI Map. Runtime validation also checks Region IDs, vector-to-map coordinates, ownership, and coverage of registered computational cells. Keep the MPI rank count and region-map count aligned when changing an experiment.
+
+**Standalone MPI and IFS/MPL.** Standalone execution uses the standard MPI interface. IFS-coupled execution retains the external MPL communicator and collective interface. For `ROOT`, IFS/MPL currently restores a complete map on every rank through its compatibility reduction path; it does not have standalone MPI's root-only allocation behavior. This behavior is documented in the source, but IFS/MPL runtime validation remains unperformed in the current validation records. See [DT-0295](../../research/records/DT-0295.md), [DT-0296](../../research/records/DT-0296.md), [VR-0341](../../research/records/validation_runs/VR-0341.md), and [VR-0342](../../research/records/validation_runs/VR-0342.md).

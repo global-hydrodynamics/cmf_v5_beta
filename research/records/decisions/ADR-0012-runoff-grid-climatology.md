@@ -26,11 +26,11 @@ map/data/ELSE_GPCC_clm-1981-2010.one or modify the input NetCDF.
 
 ## Verified legacy behavior and implementation choices
 
-[day_clim.F90](../../../etc/runoff_preset/src/day_clim.F90) averages matching
-calendar days in year order. [ave_clim.F90](../../../etc/runoff_preset/src/ave_clim.F90)
+[day_clim.F90](../../../etc/legacy_migrated/runoff_preset/src/day_clim.F90) averages matching
+calendar days in year order. [ave_clim.F90](../../../etc/legacy_migrated/runoff_preset/src/ave_clim.F90)
 actually writes their annual sum, not a mean rate. The v5 final field explicitly
 divides by 365*86400 to satisfy the existing channel reader's mm/s contract.
-[mod_runoff.F90](../../../etc/runoff_preset/src/mod_runoff.F90) selects mapped
+[mod_runoff.F90](../../../etc/legacy_migrated/runoff_preset/src/mod_runoff.F90) selects mapped
 nonpositive-mean targets and positive-mean donors; their daily values can be zero.
 No actual coastline is tested. It wraps longitude unconditionally.
 
@@ -68,3 +68,9 @@ adoption question is settled; incomplete historical provenance and independent
 physical validation remain open limitations, not reasons to ignore the newly
 confirmed canonical dataset. Earlier validation statistics refer to the former
 reference hash, not the adopted product.
+
+## Record maintenance note — 2026-12-12
+
+The legacy source files were moved under `etc/legacy_migrated/`; the links above
+now point to their preserved archive locations. The historical source review
+and findings are unchanged.

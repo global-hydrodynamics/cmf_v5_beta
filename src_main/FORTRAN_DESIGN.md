@@ -125,6 +125,20 @@ When implementing or refactoring:
 - Do not treat compile-time flags and runtime options as interchangeable.
 - Do not change parallel execution merely to make formatting more uniform.
 
+### MPI map restoration and Path contracts
+
+The maintainer-approved MPI refactoring contract separates river-map restoration from bifurcation-Path aggregation:
+
+- Current river/mouth cells have one owning MPI Region. Root restoration from rank-local vectors may directly assign each unique coordinate; verify vector extents, coordinate bounds/uniqueness, and rank-to-region correspondence before relying on this contract. Do not add duplicate conflict resolution to conceal a violated ownership contract.
+- `NSEQRIV`, `NSEQALL`, and `NSEQMAX` have distinct roles. `NSEQMAX` is allocation capacity, while current maps satisfy `NSEQRIV <= NSEQALL` and `NSEQALL == NSEQMAX`. Keep these names/roles distinct and check the current equality where the refactor depends on it.
+- The current whole-map `MPI_MIN` uses an undefined-value sentinel to extract each rank's owned values; it is not a scientific minimum merge rule. A new unique-owner Global Vector restoration uses direct assignment and preserves output precision and missing cells. This does not change adaptive-timestep MIN or Path MIN behavior.
+- Path IDs/layers and the full global Path arrays remain replicated on all ranks. Output/Restart Path aggregation uses all-rank AllReduce to keep one simple collective interface; preserve each representation's established invalid-Path mask through the explicit optional `MASK_INVALID` argument.
+- Standalone owns its MPI initialization/finalization. Treat IFS/MPL communicator and lifecycle ownership as external contracts; do not change them without direct evidence. Reuse supported MPL collectives and report unavailable IFS runtime validation.
+
+These project-specific contracts are grounded in the [MPI module refactoring specification](../docs/mpi_module_refactoring_spec.md). They apply when implementing that refactor and do not authorize unrelated changes to MPI behavior.
+
+`VEC2MAP(VEC,MAP[,SCOPE[,MISSING_VALUE]])` is the MPI-transparent Vector-to-Map interface. Its safe default, `ALL`, returns a complete map on every rank; use `ROOT` only when every rank enters the collective call and only Region 1 consumes the result; use `LOCAL` when no communication is required. By default, the destination map kind selects `RMIS` or `DMIS`; callers preserving another established sentinel can pass it explicitly. Standalone invalid scopes abort the model communicator, while IFS/MPL retains its existing external-coupling failure path. Preserve `vec2map_catm` as the legacy local generic. `MAP2VEC` is the concise preferred generic name for local extraction, while `map2vec_catm` remains a compatibility alias. See the MPI specification for precision combinations, allocation behavior, and the IFS/MPL limitation.
+
 ## 8. Runtime logging and error behavior
 
 Logging is part of runtime behavior. Apply these conventions to modules using `LOGNAM`:

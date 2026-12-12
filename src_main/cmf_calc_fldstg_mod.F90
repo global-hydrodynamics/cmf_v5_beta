@@ -357,3 +357,37 @@ END DO
 END SUBROUTINE CMF_OPT_FLDSTG_ES
 !####################################################################
 END MODULE CMF_CALC_FLDSTG_MOD
+
+
+!#################################################################### 
+! NOTE: Performance evaluation of FLDSTG implementations (Dec. 2026)
+!
+! Three implementations of the flood stage calculation were compared:
+!   CMF_CALC_FLDSTG_DEF : default implementation
+!   CMF_OPT_FLDSTG_SIMD : split-search SIMD implementation
+!   CMF_OPT_FLDSTG_ES   : vector-processor implementation
+!
+! Performance tests on Apple Silicon and Intel Xeon CPUs showed no
+! advantage of the experimental SIMD implementation over DEF.
+! On Intel Xeon, the ES implementation was also slower than DEF,
+! even when the main floodplain calculation was successfully
+! vectorized using AVX-512 instructions.
+!
+! The additional arithmetic operations and memory accesses required
+! for vectorization may outweigh its benefits on conventional CPUs.
+! However, the ES implementation has demonstrated substantial
+! speedup on the vector processors of the Earth Simulator.
+! The optimal implementation is therefore architecture-dependent.
+!
+! Numerical inconsistencies in floodplain fraction were also found
+! in the alternative implementations. In particular, the ES version
+! requires further attention to zero-height floodplain layers.
+!
+! Development decision for CaMa-Flood v5:
+!   - Retain DEF as the default and recommended implementation.
+!   - Preserve ES for vector-processor environments.
+!   - Preserve SIMD for possible future optimization.
+!   - Reassess numerical consistency and computational performance
+!     before recommending either alternative for general CPU use.
+!
+!####################################################################
