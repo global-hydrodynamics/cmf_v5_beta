@@ -110,7 +110,7 @@ class ResearchValidatorTests(unittest.TestCase):
             with (research / "development_tasks.csv").open("a", newline="", encoding="utf-8") as stream:
                 csv.writer(stream).writerow([
                     "DT-0001", "Fixture task", "branch", "owner", "EV-0001", "commit", "", "",
-                    "Codex", "", "Historical task", "EV-0001", "", "VR-0009", "", "", "", "", "", "", "", "",
+                    "Codex", "", "Historical task", "EV-0001", "", "VR-0009", "", "", "", "", "", "", "", "", "",
                 ])
             with (research / "legacy_validation_refs.csv").open("a", newline="", encoding="utf-8") as stream:
                 csv.writer(stream).writerow([
@@ -162,13 +162,13 @@ class ResearchValidatorTests(unittest.TestCase):
             research = write_tables(Path(temporary))
             row = [
                 "DT-0001", "Fixture task", "branch", "owner", "EV-9999", "commit", "", "",
-                "Codex", "", "Task", "", "", "", "", "", "", "", "", "", "", "", "extra",
+                "Codex", "", "Task", "", "", "", "", "", "", "", "", "", "", "", "", "extra",
             ]
             with (research / "development_tasks.csv").open("a", newline="", encoding="utf-8") as stream:
                 csv.writer(stream).writerow(row)
 
             _, errors, _ = validate_records(research)
-            self.assertTrue(any("expected 22 columns, found 23" in error for error in errors))
+            self.assertTrue(any("expected 23 columns, found 24" in error for error in errors))
             self.assertTrue(any("start_event_id references unknown ID 'EV-9999'" in error for error in errors))
 
 

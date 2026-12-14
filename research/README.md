@@ -25,14 +25,53 @@ For a substantial task, record its objective, approved scope, owner, branch, sta
 
 ## Recording workflow
 
-1. Preview candidate IDs with `python3 research/validate_records.py --next-ids`; these are suggestions, not reservations. Check the current worktree and never recycle an ID. ADR IDs are shared across both decision-record directories.
-2. Add the event and reference IDs to `events.csv`. Use a timestamp with timezone when available; use `YYYY-MM-DD` with `timestamp_precision=date` when time is not known.
-3. Add the task or validation row where relevant and create a detailed Markdown record from its template when context, alternatives, or evidence need explanation.
-4. Separate proposals, maintainer approval, instructions, implementation, and validation. Mark evidence as contemporaneous, retrospective, or prospective.
-5. Link public evidence by URL, commit, or repository path. For a private source, store only an approved archive identifier and access classification; never commit raw transcripts, credentials, private paths, or restricted data. If the source cannot be accessed or identified, record that limitation.
-6. Have the human maintainer review AI-generated discussion summaries before treating them as research records. Do not include hidden reasoning or infer missing conversation content.
-7. Keep structured indexes and detail files synchronized for discussions, knowledge gaps, and human interventions. Validation-run detail Markdown is optional; the CSV is the analysis index, and detailed reports may also stand alone as evidence.
-8. Run `python3 research/validate_records.py` after changing records. The read-only validator runs independent schema, local-record, reference, index/detail, and Markdown-link checks in one pass. It retains usable fields from malformed rows so recoverable errors are still reported. When a malformed table makes a dependent reference check unreliable, it reports that check as `SKIPPED` instead of producing cascading “unknown ID” errors; independent checks continue. Fix the reported structural errors and rerun the validator to complete the skipped checks. Historical validation IDs may be acknowledged in `legacy_validation_refs.csv` only when their likely scope is supported by linked records; the validator treats these as inference-only references, not recovered validation evidence. Other dangling references still fail validation. Commit the record update with the work it documents or in a follow-up commit that points to the completed work.
+Use [`manage_records.py`](manage_records.py) for routine creation, linking, updates, retrieval, and compatible CSV export. Existing CSV files remain the canonical structured records and analysis tables; Markdown detail files preserve narratives. The Manager allocates IDs and synchronizes linked records but does not determine scientific meaning or infer historical facts. Its architecture and safeguards are described in [`record_system_design.md`](record_system_design.md).
+
+### Agent Quick Reference
+
+Start a task; the Manager records the current branch and commit only when available:
+
+```bash
+python3 research/manage_records.py start \
+  --objective "Implement the approved feature" --owner "Maintainer" \
+  --request-id "task-abc-start"
+```
+
+Add a validation with expected and observed outcomes, then finish the task with its explicit lifecycle state:
+
+```bash
+python3 research/manage_records.py add validation --request-id "vr-abc" \
+  --data '{"task_id":"DT-####","command":"python3 -m unittest ...","result":"pass","expected":"...","observed":"...","evidence_refs":"research/tests/..."}'
+python3 research/manage_records.py finish DT-#### --outcome "Focused implementation complete." \
+  --status completed_scope --validation-ids VR-####
+```
+
+Create and resolve a Knowledge Gap with reviewed explanation and evidence. Resolution appends a trace and event; it retains the original narrative.
+
+```bash
+python3 research/manage_records.py add gap --data '{"category":"interface","evidence_basis":"source-code evidence","status":"open","narrative":"Question and evidence..."}'
+python3 research/manage_records.py resolve KG-#### --status closed \
+  --resolution "Evidence and final interpretation..." --evidence-refs "docs/design.md"
+```
+
+For linked task, validation, gap, event, or intervention entries, submit one JSON batch. `as` names a newly allocated ID and `$name` references it later; preview first. An optional batch `request_id` makes retries return the original IDs.
+
+```json
+{"operations":[
+  {"op":"start","as":"task","objective":"..."},
+  {"op":"validation","as":"check","task_id":"$task","command":"...","result":"pass","expected":"...","observed":"..."},
+  {"op":"finish","task_id":"$task","outcome":"...","lifecycle_status":"completed_scope","validation_ids":["$check"]}
+]}
+```
+
+```bash
+python3 research/manage_records.py batch /tmp/records.json --dry-run
+python3 research/manage_records.py batch /tmp/records.json --request-id "task-abc-finish"
+```
+
+Retrieve prior evidence with `show ID`, `related ID`, `search WORD`, `list --type gap`, `recent --limit 10`, and `status`; prefix a command with `--json` for structured output, for example `python3 research/manage_records.py --json status`. Use `validate` for the full archive check and `export --output-dir DIR` for deterministic CSV copies; add `--legacy-schema` to omit the additive task lifecycle column. Lifecycle status is authoritative only when explicitly entered; blank historic task status means unknown. Use [`docs/dev_status.md`](../docs/dev_status.md) for project coordination. Routine recording no longer requires scanning table headers or calculating IDs manually.
+
+Continue to distinguish proposal, approval, instruction, implementation, and validation; use the evidence, privacy, and maintainer-review rules below. Never include raw private transcripts, credentials, private paths, or restricted data. The legacy `validate_records.py --next-ids` remains a read-only suggestion tool, not the normal ID allocator.
 
 ## Proactive knowledge-gap review
 
@@ -52,6 +91,8 @@ Public repository records should contain public metadata and reviewed summaries 
 
 - [`study_protocol.md`](study_protocol.md): confirmed v5 principles, primary evaluation dimensions, proposed task-based comparison, evidence categories, and limitations.
 - [`development_tasks.csv`](development_tasks.csv), [`validation_runs.csv`](validation_runs.csv): structured task and validation data.
+- [`manage_records.py`](manage_records.py), [`record_system_design.md`](record_system_design.md): routine CLI and maintained storage/operation design.
+- [`record_schema.py`](record_schema.py): shared canonical table fields and ID mappings used by Manager and validator.
 - [`legacy_validation_refs.csv`](legacy_validation_refs.csv): inference-only traceability for referenced historical validation IDs whose original reports are unavailable.
 - [`records/`](records/): detailed discussion, knowledge-gap, human-intervention, and decision records.
 - [`templates/`](templates/): reusable record formats.

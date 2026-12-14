@@ -1,8 +1,8 @@
 # Validation detail template
 
-The structured entry belongs in `validation_runs.csv`; use this file for detail that does not fit the table.
+The Manager records structured fields in `validation_runs.csv`; use a detail file only for context that does not fit the table.
 
-- Validation ID: `VR-####`
+- Validation ID: assigned by `research/manage_records.py`.
 - Event ID: `EV-####`
 - Task ID: `DT-####` (if applicable)
 - Source commit: full SHA; state worktree clean/dirty

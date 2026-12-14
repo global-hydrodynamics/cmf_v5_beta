@@ -1,10 +1,10 @@
 # Knowledge gap template
 
-- Gap ID: `KG-####`
+- Gap ID: assigned by `research/manage_records.py`.
 - Linked event ID(s): `EV-####`
 - Category: format / scientific assumption / workflow / dependency / architecture / interface / other
 - Evidence basis: source-code evidence / maintainer-confirmed / AI inference / package observation / unresolved
-- Status: open / formalized / verified / partially verified / closed
+- Status: open / formalized / verified / partially verified / closed / closed_out_of_scope / closed_no_action
 
 ## What was unknown or assumed?
 

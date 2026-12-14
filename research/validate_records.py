@@ -8,27 +8,12 @@ import re
 import sys
 from datetime import date, datetime
 from pathlib import Path
+try:  # Support both `python -m research.validate_records` and direct script use.
+    from research.record_schema import ID_COLUMNS, SCHEMAS, TASK_LIFECYCLE
+except ModuleNotFoundError:
+    from record_schema import ID_COLUMNS, SCHEMAS, TASK_LIFECYCLE
 
 ROOT = Path(__file__).resolve().parent
-SCHEMAS = {
-    "events.csv": ["event_id", "timestamp", "timestamp_precision", "event_type", "actor", "actor_type", "summary", "outcome_status", "evidence_class", "task_id", "record_refs", "evidence_refs", "privacy_status"],
-    "development_tasks.csv": ["task_id", "objective", "branch", "owner", "start_event_id", "start_commit", "issue_url", "pr_url", "agent", "model_version", "outcome", "end_event_id", "end_commit", "validation_ids", "elapsed_seconds", "elapsed_basis", "human_effort_minutes", "effort_basis", "tokens", "token_basis", "cost_usd", "cost_basis"],
-    "discussions.csv": ["discussion_id", "event_id", "source_type", "source_reference", "summary_path", "review_status", "source_access"],
-    "knowledge_gaps.csv": ["gap_id", "event_id", "category", "evidence_basis", "status", "record_path", "formalized_in", "verification_ref"],
-    "human_interventions.csv": ["intervention_id", "event_id", "task_id", "category", "trigger", "impact", "record_path", "review_status"],
-    "validation_runs.csv": ["validation_id", "event_id", "task_id", "source_commit", "working_tree_state", "command", "environment_ref", "dataset_ref", "expected", "observed", "result", "comparison_method", "absolute_error", "relative_error", "tolerance", "scientific_interpretation", "evidence_refs"],
-    "legacy_validation_refs.csv": ["legacy_validation_id", "event_id", "task_id", "likely_scope", "likely_outcome", "candidate_validation_id", "confidence", "evidence_basis", "record_status"],
-}
-ID_COLUMNS = {
-    "events.csv": ("event_id", "EV"),
-    "development_tasks.csv": ("task_id", "DT"),
-    "discussions.csv": ("discussion_id", "DR"),
-    "knowledge_gaps.csv": ("gap_id", "KG"),
-    "human_interventions.csv": ("intervention_id", "HI"),
-    "validation_runs.csv": ("validation_id", "VR"),
-    "legacy_validation_refs.csv": ("legacy_validation_id", "VR"),
-}
-
 def load_table(filename: str, root: Path, errors: list[str], unavailable: set[str]) -> list[dict[str, str]]:
     """Read one CSV, retaining usable columns so independent checks can continue."""
     path = root / filename
@@ -225,6 +210,12 @@ def validate_records(root: Path = ROOT) -> tuple[dict[str, list[dict[str, str]]]
         if row["result"] not in {"pass", "partial_pass", "inconclusive", "fail"}:
             errors.append(f"validation_runs.csv: {row['validation_id']} has invalid result {row['result']!r}")
 
+    for row in tables["development_tasks.csv"]:
+        if row["lifecycle_status"] and row["lifecycle_status"] not in TASK_LIFECYCLE:
+            errors.append(
+                f"development_tasks.csv: {row['task_id']} has invalid lifecycle_status {row['lifecycle_status']!r}"
+            )
+
     for row in legacy_validation_rows:
         legacy_id = row["legacy_validation_id"]
         if ("validation_runs.csv" not in unavailable and legacy_id in validation_ids) or legacy_id in detail_ids:
@@ -312,7 +303,8 @@ def next_identifiers(tables: dict[str, list[dict[str, str]]], root: Path = ROOT)
     """Suggest the next unused IDs without reserving or writing them."""
     sources = {
         "EV": [row["event_id"] for row in tables["events.csv"]],
-        "DT": [row["task_id"] for row in tables["development_tasks.csv"]],
+        "DT": [row["task_id"] for row in tables["development_tasks.csv"]]
+        + [path.stem for path in (root / "records").glob("DT-*.md")],
         "DR": [row["discussion_id"] for row in tables["discussions.csv"]]
         + [path.stem for path in (root / "records/discussions").glob("DR-*.md")],
         "KG": [row["gap_id"] for row in tables["knowledge_gaps.csv"]]

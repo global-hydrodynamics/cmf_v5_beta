@@ -1,6 +1,6 @@
 # Human intervention template
 
-- Intervention ID: `HI-####`
+- Intervention ID: assigned by `research/manage_records.py`.
 - Linked event ID(s): `EV-####`
 - Task ID: `DT-####`
 - Category: correction / scope choice / scientific constraint / compatibility / approval boundary / reproducibility / other

@@ -46,7 +46,7 @@ component rather than expanding into a repository-wide audit.
 | Tutorial content or workflow | `tutorial/AGENTS.md`, tutorial development/authoring guidance, and the target tutorial's own design and data contract. |
 | Tutorial or repository visualization | Also use `cama-visualization`; consult the Gallery and catalog for suitable scientific methods. A tutorial figure does not authorize Gallery publication. |
 | Package builder or additional-data selection | `docs/development_and_distribution_design.md`, `package/AGENTS.md`, package README and catalog. Keep repository, external additional data, and generated package distinct. |
-| Research record | `research/README.md` and the relevant record template/category; preserve evidence and privacy rules. |
+| Research record | `research/README.md` and `research/manage_records.py`; preserve evidence and privacy rules and use the Manager for routine record changes. |
 
 When a task changes multiple areas, combine their applicable instructions. Avoid
 applying unrelated component conventions by analogy.

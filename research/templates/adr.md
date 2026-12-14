@@ -1,4 +1,4 @@
-# ADR-####: <short decision title>
+# ADR-####: <short decision title> (ID allocated by `research/manage_records.py`)
 
 - Status: proposed / accepted / rejected / superseded
 - Date: ISO 8601 with offset, or date-only if time is unknown
