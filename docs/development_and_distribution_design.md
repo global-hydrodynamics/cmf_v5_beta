@@ -516,22 +516,23 @@ A developer beta may retain unfinished and explicitly labeled legacy features. T
 
 ## 12. Open Questions and staged follow-up
 
-These related acceptance decisions are tracked as [KG-0036](../research/records/knowledge_gaps/KG-0036.md).
+These remaining acceptance decisions are tracked as [KG-0036](../research/records/knowledge_gaps/KG-0036.md).
 
-The open questions and recommended implementation sequence below preserve the
-design-stage view and are not a current implementation checklist. β02 package
-assembly is now implemented as described in the current status note above.
-Dataset provenance/redistribution and independent regression-reference
-decisions remain open and do not block this documentation update. Record later
-rationales and decisions here and in research without rewriting the original
-design history.
+The following is the current open scope, not an implementation checklist.
+Clean-source extraction, Additional Data catalog selection, verified staging,
+and package manifests are implemented and have focused validation evidence.
+Package-file selection and retained-file equivalence are specified for the
+current beta builder. The official model regression/reference acceptance
+contract and Additional Data provenance, version, attribution, and
+redistribution governance remain open. They do not block β04 source
+development, but limit claims of official regression acceptance and public
+data-package readiness. Preserve original design history and record later
+decisions in research rather than rewriting dated records.
 
-- **Official minimal model test and references (important):** Section 5 requires approved references, but no current single regression contract selects the run period, variables, build/precision settings and tolerances. Earlier 40-day and multi-year Mekong runs are evidence, not an automatic choice of the official reference. This choice controls test cost and numerical acceptance.
-- **Additional-data contract (important):** Select the first datasets, source permissions, destination paths, manifest/version compatibility fields, and copy versus optional read-only links after workflow inspection. Existing mixed code/data directories and absolute legacy links prevent choosing a universal directory-overlay method without further work.
-- **Package selection and equivalence (important):** Specify which developer-only files are excluded, how tutorial learner profiles relate to the full package, and what “equivalent package” means when creation dates differ (Section 3.2). For the beta, preserve AGENTS.md, CONTRIBUTING.md, legacy/, docs/, tests and tracked samples, while excluding research/, .github/ and Git-specific files. Research history remains in Git. Formal releases may separate user/developer documentation later. Equivalent retained source means committed file bytes and executable flags; generated provenance timestamps differ. Beta manifests now record the actual selected-file hashes and totals; official reference/runtime equivalence and public-release policy remain future decisions.
+- **Official model regression/reference acceptance:** No maintainer-approved contract yet selects the standard regression case, period, output variables, build/precision settings, numerical tolerances, and repeatable acceptance command. Existing runs are evidence for their recorded cases, not automatically the official baseline.
+- **Additional Data governance:** The catalog, source/target layout, selection patterns, and safe import/assembly behavior are implemented. External dataset provenance/version, redistribution permissions, and required attribution are not confirmed for all datasets; establish and record them before public data-package distribution.
 
-Recommended sequence: reconcile the migrated policy and existing working-tree changes; approve a minimal-case validation contract; inventory approved additional data; specify package file selection and manifest; implement assembly and focused tests as separate tasks; finally verify the selected source revision in a clean checkout and the generated package in an independent directory. Each implementation stage follows the branch/scope approval and proportional validation rules in AGENTS.md.
-
+Recommended follow-up: approve the official model regression/reference contract, complete Additional Data provenance and redistribution review, then perform clean-checkout and independent package acceptance checks for the intended release. Package selection and manifest implementation are complete; local assembly evidence is not scientific acceptance or distribution approval. Follow the branch/scope and proportional-validation rules in AGENTS.md.
 
 ### Approved beta source-extraction stage (2026-11-19)
 
