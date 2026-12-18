@@ -2013,3 +2013,28 @@ replacement is validated. The 2024 profile remains the official β02 fallback;
 Python 3.10+ interpreter, so the 2020 attempt does not reproduce the separately
 verified CPython 3.8 environment. See [DT-0251](../research/records/DT-0251.md)
 and [VR-0299](../research/records/validation_runs/VR-0299.md).
+
+### Reservoir operation scheme refactoring — Phase 0 survey/design (DT-0300; 2026-12-18)
+
+Phase 0 completed as a read-only survey. The actual local GRSAD (562 MB) and
+ReGeom (63 MB) source trees were inspected without conversion, movement, or
+Git staging; `/map/data/*` already excludes both datasets. The design records
+the approved global shared-data location, original-format retention, package
+selection after exact license clearance, header-first `dam_params.csv`,
+preservation of existing operation/estimation algorithms, standard daily
+`outflw` as the long-record estimation source, and reservoir-specific CSV /
+NetCDF output requirements. ReGeom v1.0.0 is identified as CC BY 4.0. The
+local GRSAD is a v2-named tree whose README inventory/date descriptions do not
+match the inspected files; its exact provenance and redistribution terms
+remain an open package gate. Static source review also leaves continuous
+Year-by-Year transitions and MPI reservoir ownership/output unverified. No
+code, package catalog, or dataset was modified; no build or simulation was run.
+The implementation sequence is explicitly future work. See the
+[Phase 0 survey](reservoir_operation_phase0_survey.md), [design and phased
+plan](reservoir_operation_scheme_design.md), [Work
+Report](reservoir_operation_phase0_work_report.md), [DT-0300](../research/records/DT-0300.md),
+[VR-0346](../research/records/validation_runs/VR-0346.md), and open
+[KG-0045](../research/records/knowledge_gaps/KG-0045.md),
+[KG-0046](../research/records/knowledge_gaps/KG-0046.md), and
+[KG-0047](../research/records/knowledge_gaps/KG-0047.md). This is a branch-local
+design milestone, not an implementation or package-release claim.

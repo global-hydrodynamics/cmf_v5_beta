@@ -208,7 +208,7 @@ The table records implemented v5 names and the few tools that remain outside thi
 | `get_rivinfo`, `get_upbasin`, `get_subbasin`, `get_vecmap` | `analysis_river_point_info`, `analysis_upbasin`, `analysis_subbasin`, `analysis_river_node_latlon` | `script_params/a01`–`a04`, including `a02-sample_subbasin.sh`; previous analysis examples retired | Implemented in Phase C; legacy source under `map/src/src_param/` remains unchanged. |
 | `allocate_flow_gauge`, `allocate_level_gauge`, `allocate_dam` | Shared programs plus `mod_allocation_map_io.F90` | `script_params/t01`–`t03`; implemented in Phase B2.6 | Regression and data-policy details are in [`docs/map_allocation_migration_plan.md`](map_allocation_migration_plan.md). |
 | `wrte_ctl_map` | Retain under `map/src/`; no B2.2 migration | none | Python CTL generator is the v5 tool; the legacy program remains untouched. |
-| `src_dam` Python scripts | No Fortran binary mapping | Keep the legacy workflow under `map/src/src_dam/`; any future `script_params/` recipe must remain distinct from allocation | Dam parameter estimation consumes simulation results and has external-data requirements; no migration is approved. |
+| `src_dam` Python scripts | No Fortran binary mapping | The legacy v4 workflow remains preserved under `map/src/src_dam/`. The dedicated v5 reservoir refactoring is now approved for phased design/implementation under `docs/reservoir_operation_scheme_design.md`; it remains distinct from dam-location allocation and is not implied to be implemented by this approval. |
 
 ## Shared build and CWD compatibility strategy
 
