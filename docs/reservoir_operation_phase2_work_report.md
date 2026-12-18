@@ -1,40 +1,33 @@
 # Reservoir Operation Scheme Refactoring — Phase 2 Work Report
 
-**Date:** 2026-12-18  **Development task:** DT-0302  **Validation:** [VR-0348](../research/records/validation_runs/VR-0348.md)  **Scope:** Naturalized annual Mekong simulation workflow and approved Phase 1 corrections.
+**Date:** 2026-12-18  **Current task:** DT-0303 (forcing correction)  **Validation:** VR-0349  **Scope:** Correct the Phase 2 forcing selection to the repository Mekong annual NetCDF dataset and rerun a short annual-chain check.
 
-## Forcing and period
+## Corrected forcing and period
 
-The actual `test-glb_1deg` source was found in the local sibling v4 checkout at `../CaMa-Flood_v4/inp/test-glb_1deg/Roff`; it was read only. The tracked v4 README and file inventory identify 731 daily files from 2000-01-01 through 2001-12-31, each a 360 × 180 little-endian float32 grid in `mm/day`, north-to-south, with `-999` missing. Every file is 259,200 bytes. The sample is documented as derived from ELSE_GPCC; its source note does not establish redistribution permission. The workflow does not copy, regenerate, convert, or package these files. `RUNOFF_DIR` is user-configurable and defaults to that sibling checkout.
+The maintainer clarified that Phase 2 must use `inp/repo-mek_1deg/`, not `test-glb_1deg`. The selected tracked dataset contains annual files `runoff1979.nc` through `runoff2010.nc` (32 years, 11,688 daily records). Its grid is 20 × 30, covering 90–110°E and 5–35°N, with float32 `runoff(time, latitude, longitude)` in `mm day-1`, missing value `-999`, and daily CF time bounds using the `proleptic_gregorian` calendar. The matching Mekong metadata are `diminfo_repo-mek_1deg.nml` and `inpmat_repo-mek_1deg.nc`; the matrix has four weights per 80 × 120 model cell. The runoff and map inputs were read only.
 
-The Mekong map's existing `inpmat_test-1deg.nc` and `diminfo_test-1deg.nml` match the global 360 × 180, 1-degree runoff grid. The DIMINFO model grid is 80 × 120 over 90–110°E and 5–35°N; the NetCDF matrix has four input weights and `inpx`, `inpy`, and `inpa` variables. Both source files were used without modification.
+The workflow now defaults to 1979–2010, separates 1979–1980 spin-up from 1981–2010 estimation-period outputs, and uses annual NetCDF forcing (`CROFFREQ="YEAR"`, `LINPCDF=.TRUE.`, `runoffYYYY.nc`, variables `runoff` and `time`). The existing map, NetCDF matrix, daily `outflw` NetCDF and annual NetCDF Restart interfaces remain in use. The 32-year record provides the intended 30-year estimation-period input coverage, but the full model run and downstream statistical estimation have not been performed.
 
-Coverage is only two years. The workflow uses 2000 as spin-up and 2001 as a post-spin-up demonstration. One year is not a climatology and cannot support long-term reservoir or return-period statistics. A 30-year or longer compatible forcing record remains necessary before Phase 3 can report those statistics; no alternative dataset was substituted.
+## Historical initial run
 
-## Implementation
+DT-0302/VR-0348 records a real two-year model run using the sibling v4 `test-glb_1deg` Binary sample. That run and its results are not being represented as repo-mek validation. The maintainer's clarification changes the accepted Phase 2 forcing and data path; VR-0348 remains an accurate historical record of the superseded run. Its ignored output tree was preserved under `out/superseded_test-glb_1deg/`. No source data or prior result was deleted.
 
-Added `tutorial/ext03-reservoir_operation/s01-naturalized_simulation.sh`, `script/check_naturalized_simulation.py`, and `tutorial_design.md`. The workflow uses daily Binary runoff (`Roff____YYYYMMDD.one`, `DROFUNIT=86400000`), the existing Mekong NetCDF input matrix, non-MPI OpenMP execution, `LDAMOUT=.FALSE.`, daily NetCDF `outflw` in `m3/s`, and standard final NetCDF Restarts chained annually. Spin-up and post-spin-up outputs are physically separated. It preserves annual namelists, console/model logs, runtime notes, and completion markers.
+## Implementation and focused validation
 
-Fresh mode refuses a nonempty output root; resume mode checks a saved run configuration and validates completed output and Restart files before skipping years. Partial unmarked products are rejected instead of overwritten. The script does not build the model, download forcing, or alter shared inputs. User-editable settings include run mode and root, forcing path, period split, last year, OpenMP threads, and validation Python.
+The Shell workflow and checker now use the tracked annual NetCDF forcing and matching `repo-mek_1deg` map matrix/DIMINFO. A focused 2000–2001 run was performed in a separate ignored output root, with 2000 classified as spin-up and 2001 as a one-year estimation demonstration.
 
-## Validation
+- Preflight validated both annual NetCDF files and all 731 contiguous daily intervals; the runoff grid was 20 × 30. The matching matrix dimensions and four weights per 80 × 120 model cell were confirmed.
+- The existing NetCDF-enabled model executable completed both years with OpenMP 4. The 2000 output contains 366 daily `outflw` records in `m3/s`, labeled 2000-01-02 through 2001-01-01; the 2001 output contains 365 records through 2002-01-01.
+- The 2001 namelist reads `restart2001010100.nc` from the 2000 run. Readable final Restarts were produced for both annual boundaries: `restart2001010100.nc` and `restart2002010100.nc`.
+- The checker's output validation passed for both annual files and Restart states. Shell syntax and Python compilation checks passed.
+- Existing wrong-source outputs were retained under a superseded directory, and the accepted run used a distinct `smoke_repo-mek_2000_2001` output root.
 
-- `sh -n` accepted the Shell entry point; Python source parsed successfully.
-- The forcing preflight found all 731 daily files with the expected byte size.
-- The two-year model run completed with the existing `src_main/MAIN_cmf`: 2000 spin-up in 24.0 seconds and 2001 estimation demonstration in 23.5 seconds (model runtime logs). No model algorithms or input data were changed.
-- The 2000 output contains 366 records on an 80 × 120 grid, variable `outflw`, units `m3/s`, interval-end timestamps 2000-01-02 through 2001-01-01. The 2001 output contains 365 records through 2002-01-01. Both daily axes were checked for continuous 24-hour spacing.
-- The 2001 namelist sets `LRESTART=.TRUE.` and reads `restart/restart2001010100.nc`, written at the end of 2000. The model produced readable final Restarts `restart2001010100.nc` and `restart2002010100.nc`; each contains one time record and `rivsto`/`fldsto` state arrays on the expected grid. Per-year completion markers were written only after these checks passed.
-- During the first attempt, inspection exposed that the Fortran writers concatenate output-directory strings directly with filenames. The Tutorial settings were corrected to include a trailing slash; the completed 2000 products were validated and preserved in their intended directories, then the resume path ran 2001 successfully. No existing unrelated outputs were overwritten.
-- The GRSAD package selection check selected exactly 7,247 intended files (7,246 `_intp` time series plus the original README), excluding incidental figures/helpers; the focused package-data tests passed (29 tests).
-- `git diff --check` and research-record validation passed.
-
-The two-year run verifies this workflow and I/O contract only. It does not assess hydrological accuracy or establish sufficient statistics for reservoir design.
+This verifies the corrected runoff/mapping interface and a single annual Restart transition on this Mekong setup. It does not validate the full 1979–2010 run, reservoir parameter estimation, hydrological accuracy, or the scientific reliability of any return-period estimate.
 
 ## Phase 1 follow-up corrections
 
-- Removed obsolete `Rhine_15min/script_params/t02-alloc_dams.sh` and its direct README listing; shared reservoir allocation remains under `map/tools/script_reservoir/`.
-- Extended GRSAD package selection to retain the original dataset README with the 7,246 time-series files. The external Package Additional Data store was not modified.
-- Consolidated `docs/reservoir_operation_scheme_design.md` as the current approved specification. Continuous Year-by-Year reservoir activation is approved for Phase 6, while implementation and validation remain pending; earlier evidence remains in Phase 0/1 records.
+DT-0302 also recorded three approved Phase 1 corrections: removing the obsolete Rhine dam allocation wrapper; selecting the original GRSAD README with intended source records; and consolidating the reservoir design specification. The focused package-data checks previously recorded under VR-0348 are retained as historical evidence and are not repeated as part of DT-0303.
 
 ## Phase 3 readiness
 
-The annual output and Restart interface are ready for future estimator development using the demonstrated short record for code-contract work only. Scientifically adequate long-term discharge statistics remain blocked on a sufficiently long, authorized compatible runoff record. Phase 3 must not present short-record return-period estimates as reliable.
+The corrected repository forcing and matching input matrix provide a 1979–2010 basis for the intended 30-year estimation period after two spin-up years. The full naturalized simulation must still be generated and validated before Phase 3 consumes that series. Phase 3 must separately assess estimator implementation and scientific interpretation; no estimator or return-period result is claimed here.

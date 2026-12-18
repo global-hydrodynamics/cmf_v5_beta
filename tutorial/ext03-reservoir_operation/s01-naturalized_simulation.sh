@@ -10,18 +10,18 @@ set -eu
 # -------------------------- User settings ------------------------------
 RUN_MODE=${RUN_MODE:-fresh}  # fresh refuses prior results; resume validates and continues them.
 RUN_ROOT=${RUN_ROOT:-"${CMF_V50_ROOT}/tutorial/ext03-reservoir_operation/out/naturalized"}  # Tutorial-owned results; never points into shared map/input data.
-RUNOFF_DIR=${RUNOFF_DIR:-"${CMF_V50_ROOT}/../CaMa-Flood_v4/inp/test-glb_1deg/Roff"}  # Existing daily test-glb_1deg Binary files; override with the same dataset elsewhere.
-FIRST_YEAR=${FIRST_YEAR:-2000}  # First available simulation year; begins without a Restart.
-SPINUP_END_YEAR=${SPINUP_END_YEAR:-2000}  # Years through this value are excluded from discharge statistics.
-ESTIMATION_START_YEAR=${ESTIMATION_START_YEAR:-2001}  # First year retained for later discharge statistics.
-LAST_YEAR=${LAST_YEAR:-2001}  # Last year to run; may be reduced for a short functional run.
+RUNOFF_DIR=${RUNOFF_DIR:-"${CMF_V50_ROOT}/inp/repo-mek_1deg"}  # Tracked annual NetCDF runoff; override only for an equivalent dataset.
+FIRST_YEAR=${FIRST_YEAR:-1979}  # First available simulation year; begins without a Restart.
+SPINUP_END_YEAR=${SPINUP_END_YEAR:-1980}  # Years through this value are excluded from discharge statistics.
+ESTIMATION_START_YEAR=${ESTIMATION_START_YEAR:-1981}  # First year retained for later discharge statistics.
+LAST_YEAR=${LAST_YEAR:-2010}  # Last available year; reduce for focused validation.
 OMP_NUM_THREADS=${OMP_NUM_THREADS:-4}  # OpenMP threads for non-MPI execution.
 PYTHON_CMD=${PYTHON_CMD:-python3}  # Python with netCDF4 for focused forcing/output validation.
 # ----------------------------------------------------------------------
 
 TUTORIAL_DIR="${CMF_V50_ROOT}/tutorial/ext03-reservoir_operation"
 MAPDIR="${CMF_V50_ROOT}/map/mekong_15min"
-INPMAT_TAG="test-1deg"
+INPMAT_TAG="repo-mek_1deg"
 DIMINFO="${MAPDIR}/diminfo_${INPMAT_TAG}.nml"
 INPMAT="${MAPDIR}/inpmat_${INPMAT_TAG}.nc"
 EXEC_CMF="${CMF_V50_ROOT}/src_main/MAIN_cmf"
@@ -54,11 +54,12 @@ for REQUIRED in "$EXEC_CMF" "$DIMINFO" "$INPMAT" "$HELPER"; do
     fi
 done
 if [ ! -d "$RUNOFF_DIR" ]; then
-    printf '[ERROR] test-glb_1deg runoff directory is missing: %s\n' "$RUNOFF_DIR" >&2
-    printf 'Set RUNOFF_DIR to the existing dataset; this workflow does not download or regenerate it.\n' >&2
+    printf '[ERROR] repo-mek_1deg runoff directory is missing: %s\n' "$RUNOFF_DIR" >&2
+    printf 'Set RUNOFF_DIR to an equivalent annual NetCDF dataset; this workflow does not download or regenerate it.\n' >&2
     exit 1
 fi
-"$PYTHON_CMD" "$HELPER" check-forcing "$RUNOFF_DIR" "$FIRST_YEAR" "$LAST_YEAR"
+"$PYTHON_CMD" "$HELPER" check-forcing "$RUNOFF_DIR" "$FIRST_YEAR" "$LAST_YEAR" 20 30
+"$PYTHON_CMD" "$HELPER" check-mapping "$INPMAT" 80 120 20 30
 
 EXEC_SIGNATURE=$(cksum "$EXEC_CMF")
 EXPECTED_CONFIG=$(cat <<EOF
@@ -69,8 +70,8 @@ first_year=$FIRST_YEAR
 spinup_end_year=$SPINUP_END_YEAR
 estimation_start_year=$ESTIMATION_START_YEAR
 omp_threads=$OMP_NUM_THREADS
-runoff_contract=Binary daily Roff____YYYYMMDD.one, 360x180 float32 little-endian, mm/day, divide by 86400000
-map_contract=NetCDF individual Mekong map, diminfo_test-1deg.nml, inpmat_test-1deg.nc
+runoff_contract=annual NetCDF runoffYYYY.nc, 20x30 float32, mm/day, daily CF time bounds, divide by 86400000
+map_contract=NetCDF individual Mekong map, diminfo_repo-mek_1deg.nml, inpmat_repo-mek_1deg.nc
 model_executable_cksum=$EXEC_SIGNATURE
 EOF
 )
@@ -141,9 +142,9 @@ while [ "$YEAR" -le "$LAST_YEAR" ]; do
     fi
 
     mkdir -p "$YEAR_DIR"
-    RUNOFF_FILE="$RUNOFF_DIR/Roff____${YEAR}0101.one"
+    RUNOFF_FILE="$RUNOFF_DIR/runoff${YEAR}.nc"
     if [ ! -f "$RUNOFF_FILE" ]; then
-        printf '[ERROR] Missing first daily runoff file for year %s: %s\n' "$YEAR" "$RUNOFF_FILE" >&2
+        printf '[ERROR] Missing annual runoff NetCDF for year %s: %s\n' "$YEAR" "$RUNOFF_FILE" >&2
         exit 1
     fi
     if [ "$YEAR" -eq "$FIRST_YEAR" ]; then
@@ -202,15 +203,17 @@ LRESTCDF = .TRUE.
 IFRQ_RST = 0
 /
 &NFORCE
-LINPCDF = .FALSE.
-CROFFREQ = "DAY"
+LINPCDF = .TRUE.
+CROFFREQ = "YEAR"
 LINTERP = .TRUE.
 LITRPCDF = .TRUE.
 CINPMAT = "${INPMAT}"
 DROFUNIT = 86400000
 CROFDIR = "${RUNOFF_DIR}"
-CROFPRE = "Roff____"
-CROFSUF = ".one"
+CROFPRE = "runoff"
+CROFSUF = ".nc"
+CVNROF = "runoff"
+CVNTIME = "time"
 /
 &NOUTPUT
 CMF_BASE = "${CMF_V50_ROOT}"

@@ -43,13 +43,13 @@ The phases are gated. Completion of a design decision does not imply implementat
 
 ## 3. Long-term naturalized simulation contract
 
-The local `test-glb_1deg` source was confirmed in the sibling v4 checkout: 731 daily Binary files cover 2000-01-01 through 2001-12-31. Each file is a 360 × 180 little-endian float32 grid in `mm/day`, north-to-south, with `-999` missing. The existing Mekong `inpmat_test-1deg.nc` and `diminfo_test-1deg.nml` match the global 1-degree input grid. The v5 workflow reads these files directly and does not regenerate, convert, or copy them. Their current local source path is a prerequisite, not a portable or packaged dependency.
+The selected forcing is the repository-tracked `inp/repo-mek_1deg/` sample: annual NetCDF files `runoff1979.nc` through `runoff2010.nc`, 32 years and 11,688 daily records. The grid is 20 × 30 over 90–110°E and 5–35°N. The float32 `runoff(time, latitude, longitude)` variable is in `mm day-1`, uses `-999` for missing values, and has daily CF time bounds with a `proleptic_gregorian` calendar. Use the matching Mekong `inpmat_repo-mek_1deg.nc` and `diminfo_repo-mek_1deg.nml`. The annual NetCDF input interface is `LINPCDF=.TRUE.`, `CROFFREQ="YEAR"`, `CROFPRE="runoff"`, `CROFSUF=".nc"`, with runoff and time variables named `runoff` and `time`.
 
-For the available demonstration, use 2000 as spin-up and 2001 as the separate post-spin-up output. Two years do not satisfy the intended approximately 30 or more complete estimation years and cannot support adequate long-term reservoir statistics or return-period estimates. A sufficiently long, authorized compatible forcing dataset remains required before Phase 3 can report those statistics.
+Use 1979–1980 for spin-up and retain 1981–2010 as the 30-year interval intended for subsequent discharge-statistics work. This data coverage is sufficient for the planned period, but the full naturalized simulation has not yet been run, and no estimator or return-period result is claimed. A focused 2000–2001 run validates the forcing/mapping interface and one annual Restart handoff only.
 
-Run non-MPI with OpenMP, `LDAMOUT=.FALSE.`, standard daily NetCDF `outflw`, and standard annual NetCDF Restarts. Annual runs must be continuous, use the prior year’s final Restart, respect the model calendar including leap years, and emit one correctly dated daily output file per year. Keep annual namelists and logs. The full long-term run is a production research task; only a short representative run is required to validate the workflow.
+Run non-MPI with OpenMP, `LDAMOUT=.FALSE.`, standard daily NetCDF `outflw`, and standard annual NetCDF Restarts. Annual runs must be continuous, use the prior year’s final Restart, respect leap years, and emit one correctly dated daily output file per year. Keep annual namelists and logs. The full 1979–2010 run is a production research task, separate from the bounded workflow validation.
 
-The execution workflow must distinguish a fresh run from resume, protect existing results, reject missing/incomplete outputs or Restarts, and retain completed years after interruption. Do not add a general scheduler or checkpoint framework.
+The execution workflow distinguishes a fresh run from resume, protects existing results, rejects missing/incomplete outputs or Restarts, and retains completed years after interruption. Do not add a general scheduler or checkpoint framework.
 
 ## 4. Phased implementation and evidence
 
@@ -57,7 +57,7 @@ The execution workflow must distinguish a fresh run from resume, protect existin
 | --- | --- | --- |
 | 0 — Survey and design | Inspect legacy science, local source data, v5 interfaces, package policy, and candidate inputs. | Complete; historical survey and Work Report linked below. |
 | 1 — Data and preprocessing organization | Centralize shared reservoir sources, register package selections, remove only byte-identical GRSAD duplicates, and separate the allocation workflow. | Complete; DT-0301/VR-0347. The external store was not synchronized. |
-| 2 — Naturalized discharge simulation | Confirm forcing coverage and matrix compatibility; choose spin-up and estimation dates; run annual daily `outflw` with NetCDF Restarts. | Workflow implemented and two-year 2000–2001 representative run completed; the two-year sample is inadequate for long-term statistics. See the [Phase 2 Work Report](reservoir_operation_phase2_work_report.md). |
+| 2 — Naturalized discharge simulation | Confirm forcing coverage and matrix compatibility; choose spin-up and estimation dates; run annual daily `outflw` with NetCDF Restarts. | Workflow implemented and the 2000–2001 annual NetCDF forcing/Restart path is functionally validated. The repository sample covers 1979–2010; the full run and 1981–2010 statistical series have not yet been generated. See the [Phase 2 Work Report](reservoir_operation_phase2_work_report.md). |
 | 3 — Parameter-estimation refactor | Port v4 estimation steps, preserve current calculations, create header-first `dam_params.csv`, apply the approved tie-break. | Future; compare controlled equivalent inputs and document unresolved connectivity cases. |
 | 4 — Model parameter interface | Read named CSV columns; validate units, ranges, missing data, IDs, and one-based indices; preserve both operation schemes. | Future; focused parser and representative serial/OpenMP runtime checks. |
 | 5 — Reservoir diagnostics | Add reservoir-specific CSV/NetCDF output under the approved contract. | Future; verify dimensions, timestamps, units, values, and layouts. |
@@ -67,7 +67,7 @@ The execution workflow must distinguish a fresh run from resume, protect existin
 
 ## 5. Open technical details
 
-- The locally available `test-glb_1deg` sample is only two years (2000–2001). Obtain maintainer-approved, sufficiently long compatible forcing before interpreting annual discharge statistics as long-term reservoir estimates.
+- Generate and validate the full 1979–2010 naturalized series before Phase 3 uses 1981–2010 as its statistical input. The short 2000–2001 run is an interface check only.
 - The local GRSAD README’s record/date description differs from the retained local inventory; the exact local edition remains unmatched. Preserve this provenance limitation even though redistribution approval is recorded.
 - GRSAD cloud-fraction scale and the treatment of single-point ReGeom curves require explicit downstream handling if those fields affect estimation.
 - Final reservoir-output option names, filenames, and CSV segmentation limits are implementation details for Phase 5.
@@ -81,4 +81,4 @@ The execution workflow must distinguish a fresh run from resume, protect existin
 - [Phase 1 design decisions, ADR-0019](../research/records/decisions/ADR-0019-reservoir-phase-1-decisions.md)
 - [Phase 1 data contract](../map/data/reservoir/README.md)
 - [Package Additional Data policy](../package/PACKAGE_DATA_README.md)
-- [Phase 0 task DT-0300](../research/records/DT-0300.md), [Phase 1 task DT-0301](../research/records/DT-0301.md), and [Phase 1 validation VR-0347](../research/records/validation_runs/VR-0347.md), [Phase 2 task DT-0302](../research/records/DT-0302.md), and [Phase 2 validation VR-0348](../research/records/validation_runs/VR-0348.md)
+- [Phase 0 task DT-0300](../research/records/DT-0300.md), [Phase 1 task DT-0301](../research/records/DT-0301.md), and [Phase 1 validation VR-0347](../research/records/validation_runs/VR-0347.md), [Phase 2 task DT-0302](../research/records/DT-0302.md) and historical [VR-0348](../research/records/validation_runs/VR-0348.md); [forcing correction DT-0303](../research/records/DT-0303.md) and [VR-0349](../research/records/validation_runs/VR-0349.md)
