@@ -8,3 +8,4 @@
 {"request_hash": "b2f77a845b780d0e08ab52f8591674f7b0ed84e83cff4c58a8122e6c85338ad0", "request_id": "dt0302-phase2-finish", "results": [{"event_id": "EV-1114", "task_id": "DT-0302"}]}
 {"request_hash": "620b016751437d376fbb9c44a6180bde33d8f8107cf12799faf985231072a453", "request_id": "dt0303-repo-mek-correction-start", "results": [{"event_id": "EV-1115", "task_id": "DT-0303"}]}
 {"request_hash": "db14bc60c458655ff3ee4735decc7a01abe3b9d2dddeec48e8d74dbdb0f92019", "request_id": "dt0304-fullrun-vr", "results": [{"event_id": "EV-1119", "validation_id": "VR-0350"}]}
+{"request_hash": "de4043d9f9c33aca936c82f785845c9e258a5331e9b0abc8866c80df2ceb4414", "request_id": "dt0304-finish", "results": [{"event_id": "EV-1120", "task_id": "DT-0304"}]}
