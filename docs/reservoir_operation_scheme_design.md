@@ -2,8 +2,8 @@
 
 **Project:** CaMa-Flood v5 β04 reservoir operation refactoring
 **Maintained branch:** `feature/package-builder`
-**Current phase:** Phase 3 follow-up complete; Phase 4 model-reader integration is next
-**Previous phases:** Phases 0–3 and the focused Phase 3 follow-up are complete; model operation integration and later diagnostics remain separate gates.
+**Current phase:** Phase 5 diagnostics complete; Phase 6 annual activation and integration is in progress
+**Previous phases:** Phases 0–5 and the focused Phase 3 follow-up are complete; Phase 6 validation remains in progress.
 
 ## 1. Purpose and scope
 
@@ -39,7 +39,7 @@ The phases are gated. Completion of a design decision does not imply implementat
 
 ### Diagnostic contract
 
-- Storage is a state snapshot at the established model output time. Inflow and outflow diagnostics are interval means.
+- Storage is a state snapshot at the established model output time. Inflow and outflow diagnostics are interval means. The reservoir `damsto` account follows the cell's reservoir-operation storage ledger and must not be added to the gridded `storge`, which already represents river/floodplain water at that cell.
 - Preserve the existing `daminf` meaning as operation-scheme inflow. It is distinct from the physical water-balance inflow assembled from river, floodplain, and runoff components. If both are needed, give them separate names and definitions.
 - Reservoir-only output uses stable reservoir IDs and a reservoir dimension, not map-grid coordinates. CSV offers COMBINED (all variables with dam-variable columns) and SEPARATE (one file per variable with reservoirs as columns) layouts with identical values and order. NetCDF uses a shared reservoir × time structure. Keep static reservoir metadata separate from time-varying values. Exact filenames, option names, and segmentation limits are fixed with the Phase 5 implementation.
 
@@ -64,8 +64,8 @@ The execution workflow distinguishes a fresh run from resume, protects existing 
 | 2 — Naturalized discharge simulation | Confirm forcing coverage and matrix compatibility; choose spin-up and estimation dates; run annual daily `outflw` with NetCDF Restarts. | Workflow and safe resume implemented; full 1979–2010 annual NetCDF `outflw`/Restart series generated and validated. The 1981–2010 statistical input contains 10,957 daily records. No hydrological or estimator validation is claimed. See the [Phase 2 Work Report](reservoir_operation_phase2_work_report.md). |
 | 3 — Parameter-estimation refactor | Port v4 estimation steps, preserve current calculations, create header-first `dam_params.csv`, apply the approved tie-break. | Complete with focused follow-up corrections; all 30 Mekong estimation years processed and corrected storage/selection outputs regenerated. See the [Phase 3 Work Report](reservoir_operation_phase3_work_report.md) and [follow-up Work Report](reservoir_operation_phase3_followup_work_report.md). |
 | 4 — Model parameter interface | Read named CSV columns; validate units, ranges, missing data, IDs, and one-based indices; preserve both operation schemes. | Complete for the serial Mekong fixed-reservoir workflow: all 234 rows parse, 231 rows have a downstream river link and are operable, both schemes and the disabled path ran. See the [Phase 4 Work Report](reservoir_operation_phase4_work_report.md). |
-| 5 — Reservoir diagnostics | Add reservoir-specific CSV/NetCDF output under the approved contract. | Future; verify dimensions, timestamps, units, values, and layouts. |
-| 6 — Annual activation and bounded parallel support | Implement approved continuous year activation and verify Restart/storage; retain rank-local MPI. | Future; test year boundaries, conservation, Restart, and representative ownership. |
+| 5 — Reservoir diagnostics | Add reservoir-specific CSV/NetCDF output under the approved contract. | Complete: COMBINED/SEPARATE CSV and NetCDF agreed for 234 reservoirs × 366 daily records, with six-hour bounds checked; disabling dedicated files left ordinary gridded output available. See the [Phase 5 Work Report](reservoir_operation_phase5_work_report.md). |
+| 6 — Annual activation and bounded parallel support | Implement approved continuous year activation and verify Restart/storage; retain rank-local MPI. | In progress; the integrated historical run and focused activation, conservation, Restart, and representative MPI checks are the current gates. |
 | 7 — Mekong Extension Tutorial | Document allocation, simulation, estimation, operation, outputs, Restart, and limits. | Future; validate the documented user workflow after preceding phases. |
 | 8 — Integration and package | Integrate completed phases and prepare source datasets through the separate Additional Data store. | Future; L2 integration and L3 distribution checks are separate gates. |
 
@@ -77,8 +77,9 @@ The execution workflow distinguishes a fresh run from resume, protects existing 
 - The Phase 3 follow-up selection screen applies total storage, flood storage, then valid `area_Input`. The Mekong sample selected the same 234 IDs; the third criterion remains covered by controlled cases because the actual sample's same-cell candidates were already resolved by total storage.
 - The local GRSAD README’s record/date description differs from the retained local inventory; the exact local edition remains unmatched. Preserve this provenance limitation even though redistribution approval is recorded.
 - GRSAD cloud-fraction scale remains uncertain. Single-row or otherwise invalid ReGeom curves are explicitly unavailable estimates and use the existing 37%-of-total fallback in final assembly.
-- Final reservoir-output option names, filenames, and CSV segmentation limits are implementation details for Phase 5.
-- Year activation, Restart storage conservation across construction dates, and MPI ownership remain unverified until their respective implementation phases.
+- The dedicated reservoir diagnostics use `LDAMCSV`, `LDAMCDF`, `CDAMOUTDIR`, and `CDAMCSV_LAYOUT` in `&NDAMOUT`. The files are `reservoir_info.csv`, `reservoir.nc`, and either `reservoir_combined.csv` or the five `reservoir_<variable>.csv` files. Combined CSV is limited to 16,384 columns (one time column plus five values per reservoir); use Separate beyond that limit. Dedicated diagnostics reject MPI runs to avoid conflicting writers; ordinary gridded output and Restart remain supported.
+- Restart segments must use the same reservoir parameter content and operation settings. The Tutorial wrapper records the parameter-file digest in its run configuration and refuses to resume a run with changed settings.
+- Year activation and restart continuity are under focused validation; see the Phase 6 Work Report for the evidence boundary and any remaining limitations.
 
 ## References
 

@@ -11,6 +11,9 @@ LAST_YEAR=${LAST_YEAR:-2000}                   # Last simulation year, inclusive
 SCHEME=${SCHEME:-yamazaki_funato}              # yamazaki_funato or hanazaki_2022.
 OMP_NUM_THREADS=${OMP_NUM_THREADS:-4}           # Non-MPI OpenMP threads.
 RUN_MODE=${RUN_MODE:-fresh}                    # fresh refuses prior results; resume validates completed years.
+WRITE_RESERVOIR_CSV=${WRITE_RESERVOIR_CSV:-.TRUE.} # Write reservoir-specific CSV time series.
+WRITE_RESERVOIR_NETCDF=${WRITE_RESERVOIR_NETCDF:-.TRUE.} # Write reservoir-specific NetCDF time series.
+CSV_LAYOUT=${CSV_LAYOUT:-COMBINED}             # COMBINED or SEPARATE reservoir CSV layout.
 RUN_ROOT=${RUN_ROOT:-"$CMF_V50_ROOT/tutorial/ext03-reservoir_operation/out/reservoir_operation"}
 PYTHON_CMD=${PYTHON_CMD:-python3}
 # ----------------------------------------------------------------------
@@ -50,6 +53,9 @@ first_year=$FIRST_YEAR
 last_year=$LAST_YEAR
 omp_threads=$OMP_NUM_THREADS
 year_by_year_activation=false
+reservoir_csv=$WRITE_RESERVOIR_CSV
+reservoir_netcdf=$WRITE_RESERVOIR_NETCDF
+csv_layout=$CSV_LAYOUT
 "
 if [ "$RUN_MODE" = fresh ]; then
     if [ -e "$RUN_ROOT" ] && [ -n "$(find "$RUN_ROOT" -mindepth 1 -maxdepth 1 -print -quit)" ]; then
@@ -156,7 +162,10 @@ CVNTIME="time"
 /
 &NDAMOUT
 CDAMFILE="$PARAM_FILE"
-LDAMTXT=.FALSE.
+LDAMCSV=$WRITE_RESERVOIR_CSV
+LDAMCDF=$WRITE_RESERVOIR_NETCDF
+CDAMOUTDIR="$OUT_DIR/"
+CDAMCSV_LAYOUT="$CSV_LAYOUT"
 LDAMH22=$LDAMH22
 LDAMYBY=.FALSE.
 LiVnorm=.FALSE.

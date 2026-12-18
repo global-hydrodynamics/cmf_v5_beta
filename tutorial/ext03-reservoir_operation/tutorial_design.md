@@ -120,17 +120,37 @@ excluded from operation, leaving 231 operable reservoirs. A 100-year estimate ba
 series is an extrapolation and is not evidence of hydrological reliability. The
 local GRSAD edition provenance limitation recorded in Phase 0 also remains.
 
-## Phase 4 fixed-reservoir simulation
+## Phase 5 reservoir diagnostics and Phase 6 operation
 
 Run `s06-reservoir_simulation.sh` after completing Phase 3. It uses the
 generated parameter table, the same Mekong map and runoff as the naturalized
-experiment, and fixed-reservoir initialization (`LDAMYBY=.FALSE.`). Select
-`SCHEME=yamazaki_funato` or `SCHEME=hanazaki_2022`; choose an inclusive year
-range with `FIRST_YEAR` and `LAST_YEAR`. Annual NetCDF output and Restart files
-are stored below the Tutorial's ignored `out/reservoir_operation/` directory.
-The initial operation workflow keeps ordinary gridded `outflw`, `rivdph`,
-`damsto`, and `daminf` available. Reservoir-specific diagnostic formats and
-continuous Year-by-Year activation are addressed by the subsequent phases.
+experiment, and annual NetCDF Restarts. Select `SCHEME=yamazaki_funato` or
+`hanazaki_2022`; choose an inclusive year range with `FIRST_YEAR` and
+`LAST_YEAR`. The script's `RUN_ROOT` defaults below this Tutorial's ignored
+`out/reservoir_operation/` directory. It protects existing output in `fresh`
+mode and checks that parameters and settings match in `resume` mode.
 
-See the [Phase 4 Work Report](../../docs/reservoir_operation_phase4_work_report.md)
+Ordinary gridded `outflw`, `rivdph`, `damsto`, and `daminf` remain available.
+Reservoir-specific CSV and NetCDF diagnostics are independently controlled by
+`WRITE_RESERVOIR_CSV` and `WRITE_RESERVOIR_NETCDF`; both default to enabled in
+this Tutorial. CSV uses `CSV_LAYOUT=COMBINED` or `SEPARATE`. The dedicated
+output contains static `reservoir_info.csv`, time series `reservoir.nc`, and
+the selected CSV layout. Variables are `damsto` (storage snapshot), `daminf`
+(operation-scheme inflow interval mean), `damout` (release interval mean),
+`physin` (physical river + floodplain + local-runoff inflow interval mean),
+and `damact` (activation status). Inactive and unavailable reservoirs have
+distinct status/value encodings. COMBINED CSV is subject to Excel's 16,384
+column limit; select SEPARATE for larger tables. Dedicated reservoir
+diagnostics are serial-only; ordinary gridded output and standard Restarts
+remain supported in MPI runs.
+
+Phase 6 is implementing continuous Year-by-Year activation at January 1
+construction boundaries without annual model restarts. Annual Restart
+segmentation is supported; use the same parameter content and operation
+settings across all segments. This workflow demonstrates execution and
+interface behavior, not hydrological validation of the reservoir operation
+schemes.
+
+See the [Phase 4 Work Report](../../docs/reservoir_operation_phase4_work_report.md),
+[Phase 5 Work Report](../../docs/reservoir_operation_phase5_work_report.md),
 and the [authoritative reservoir scheme design](../../docs/reservoir_operation_scheme_design.md).

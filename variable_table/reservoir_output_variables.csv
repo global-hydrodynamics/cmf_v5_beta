@@ -1,0 +1,6 @@
+name,units,category,temporal_type,definition,formats,missing_or_inactive
+damsto,m3,storage,snapshot,Reservoir operation storage ledger at the output timestamp; initialized from the cell's river and floodplain storage and not an additional volume to sum with gridded storge,NetCDF and CSV,1e20 for unavailable or damact=0 before activation
+daminf,m3 s-1,flux,interval_mean,Inflow estimate used by the selected reservoir operation scheme; not the physical water-balance inflow,NetCDF and CSV,1e20 for unavailable or damact=0 before activation
+damout,m3 s-1,flux,interval_mean,Reservoir release averaged over the output interval,NetCDF and CSV,1e20 for unavailable or damact=0 before activation
+physin,m3 s-1,flux,interval_mean,Physical water-balance inflow assembled from river inflow floodplain inflow and local runoff,NetCDF and CSV,1e20 when unavailable or outside operable domain or damact=0 before activation
+damact,1,status,sample,Reservoir activation status: 0 not yet active and 1 active,NetCDF and CSV,-9999 unavailable or outside operable domain
