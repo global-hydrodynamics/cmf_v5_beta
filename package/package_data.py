@@ -84,7 +84,11 @@ def load_catalog(path, identities=None):
             seen.add(identity)
             source = relative_path(row["source_path"], "source_path")
             target = relative_path(row["target_path"], "target_path")
-            relative_path(row["file_pattern"], "file_pattern", pattern=True)
+            patterns = row["file_pattern"].split(";")
+            if any(not pattern or pattern != pattern.strip() for pattern in patterns):
+                raise DataError(f"Invalid file_pattern at row {line}: {row['file_pattern']!r}")
+            for pattern in patterns:
+                relative_path(pattern, "file_pattern", pattern=True)
             excludes = tuple(p.strip() for p in row.get("exclude_patterns", "").split(";") if p.strip())
             for exclusion in excludes:
                 # /TAG/ anchors a directory exclusion to the dataset root, so
@@ -113,18 +117,21 @@ def load_catalog(path, identities=None):
 
 
 def included(relative, pattern):
-    """Path.glob-style component matching, including zero directories for **/*."""
-    parts, patterns = relative.parts, PurePosixPath(pattern).parts
+    """Match any semicolon-separated Path.glob-style pattern, including **/*."""
+    for alternative in pattern.split(";"):
+        parts, patterns = relative.parts, PurePosixPath(alternative).parts
 
-    @lru_cache(None)
-    def match(i, j):
-        if j == len(patterns):
-            return i == len(parts)
-        if patterns[j] == "**":
-            return match(i, j + 1) or (i < len(parts) and match(i + 1, j))
-        return i < len(parts) and fnmatchcase(parts[i], patterns[j]) and match(i + 1, j + 1)
+        @lru_cache(None)
+        def match(i, j):
+            if j == len(patterns):
+                return i == len(parts)
+            if patterns[j] == "**":
+                return match(i, j + 1) or (i < len(parts) and match(i + 1, j))
+            return i < len(parts) and fnmatchcase(parts[i], patterns[j]) and match(i + 1, j + 1)
 
-    return match(0, 0)
+        if match(0, 0):
+            return True
+    return False
 
 
 def excluded(relative, rules, directory=False):

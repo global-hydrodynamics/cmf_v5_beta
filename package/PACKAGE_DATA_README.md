@@ -178,8 +178,9 @@ remain open for the listed datasets.
 The catalog selects two global reservoir datasets independently of individual
 model maps: `map/data/reservoir/GRSAD/` and
 `map/data/reservoir/ReGeom/`. They are installed once under
-`map/data/reservoir/` in the package. GRSAD selection includes only
-`GRSAD_timeseries/*_intp`; redistribution of the locally supplied files is
+`map/data/reservoir/` in the package. GRSAD selection includes the extracted
+`GRSAD_timeseries/*_intp` files and the original
+`README_GRSAD_area_time_series.txt`; figures and helper scripts are excluded. Redistribution of the locally supplied files is
 approved by the maintainer under CC0. The supplied local README differs from
 the observed 7,246-file ISO-date tree, so its exact edition has not been
 independently matched. ReGeom selection includes its source curves and useful

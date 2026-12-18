@@ -226,10 +226,9 @@ The input tables are expected to have already been matched and reviewed on the h
 | Wrapper | Default input | Required map files | Outputs in the map root |
 | --- | --- | --- | --- |
 | [`t01-alloc_flow_gauge.sh`](t01-alloc_flow_gauge.sh) | `$CMF_V50_ROOT/map/data/GRDC_allocated.csv` | `params.nml` (or legacy `params.txt`), `uparea.nc`, `nextxy.nc`; `<HIRES_TAG>/location.csv`, `.uparea.nc`, `.catmxy.nc`, `.downxy.nc` | `GRDC_alloc.csv` |
-| [`t02-alloc_dams.sh`](t02-alloc_dams.sh) | `$CMF_V50_ROOT/map/data/reservoir/GRanD_allocated.csv` | Flow-gauge files plus `ctmare.nc` | `GRanD_river.csv`, `GRanD_small.csv`, `GRanD_error.csv` |
 | [`t03-alloc_level_gauge.sh`](t03-alloc_level_gauge.sh) | `$CMF_V50_ROOT/map/data/MLIT_LevelGauge_allocated.csv` | Flow-gauge files plus `elevtn.nc` and `<HIRES_TAG>/<HIRES_TAG>.elevtn.nc` | `MLIT_levelgauge.csv` |
 
-The allocation input readers skip one header row and read fields positionally; they do not implement general CSV quoting. Expected leading columns are `ID,lat_alloc,lon_alloc,area_alloc` for gauges and `ID,lat_alloc,lon_alloc,area_alloc,DamName,RiverName,CAP_MCM,YEAR` for GRanD. Coordinates are degrees and allocated drainage areas are km2. GRanD capacity is MCM and the year is passed through as an integer.
+Reservoir allocation is maintained in the shared `map/tools/script_reservoir/` workflow and is not part of this map-local gauge-wrapper set. The allocation input readers skip one header row and read fields positionally; they do not implement general CSV quoting. Expected leading columns are `ID,lat_alloc,lon_alloc,area_alloc` for gauges and `ID,lat_alloc,lon_alloc,area_alloc,DamName,RiverName,CAP_MCM,YEAR` for GRanD. Coordinates are degrees and allocated drainage areas are km2. GRanD capacity is MCM and the year is passed through as an integer.
 
 Allocation outputs are UTF-8 CSV tables with a header and one row per record. The authoritative column schemas are documented in [the map metadata specification](../../../../../variable_table/map_metadata_spec.md#allocation-result-tables). The tables retain the established meanings and numeric precision:
 

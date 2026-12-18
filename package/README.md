@@ -74,7 +74,7 @@ The commands require Bash, Python 3.8 or newer, and Git. No scientific Python pa
 | dataset_id | Unique dataset identifier. |
 | source_path | Relative dataset directory under cmf_v5_package_data/. |
 | target_path | Relative destination under the development or distribution root. |
-| file_pattern | Dataset-relative Python `Path.glob` pattern selecting files; `**/*` includes files recursively, including map-root files. |
+| file_pattern | Dataset-relative Python `Path.glob` pattern selecting files; separate patterns may be joined with `;`, and `**/*` includes files recursively, including map-root files. |
 | format | Data format. |
 | description | Purpose and known coverage; registration is not content validation. |
 | exclude_patterns | Optional final column; semicolon-separated directory-component or basename exclusions (see below). |
