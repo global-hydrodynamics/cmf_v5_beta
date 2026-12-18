@@ -2014,6 +2014,31 @@ Python 3.10+ interpreter, so the 2020 attempt does not reproduce the separately
 verified CPython 3.8 environment. See [DT-0251](../research/records/DT-0251.md)
 and [VR-0299](../research/records/validation_runs/VR-0299.md).
 
+### Reservoir operation scheme refactoring — Phase 1 data/preprocessing layout (DT-0301; 2026-12-18)
+
+Phase 1 centralizes shared reservoir data under `map/data/reservoir/`: the
+processed global GRanD allocation list and tracked provenance README are
+Git-managed; GRSAD and ReGeom remain ignored and are registered as distinct
+Package Additional Data directory selections. The maintainer confirms GRSAD
+CC0 redistribution and ReGeom CC BY 4.0 attribution. The local GRSAD tree's
+published-version mismatch remains disclosed. Exact comparison confirmed that
+all 7,246 `tmp/` files and all 7,246 archive members duplicate the retained
+series; cleanup removed those copies and `.DS_Store` (314,428,421 bytes).
+The distinct Mekong allocation extension is under
+`map/mekong_15min/data/`; the shared reservoir allocator is in
+`map/tools/script_reservoir/` with a map-local Mekong wrapper. Allocation
+algorithms and the legacy v4 `map/src/` workflow are unchanged. The Phase 1
+plan also formalizes the later annual-activation, bounded MPI, output-layout,
+long-term forcing, same-cell tie-break, and inflow-semantics decisions; none
+of those later model features is implemented here. Focused package-selection,
+wrapper, and research-record validation is recorded in DT-0301/VR-0347.
+Package Additional Data catalog and documentation were updated, but the
+external data store and full package build were not modified or validated.
+See the [maintained design and phased plan](reservoir_operation_scheme_design.md),
+[Phase 1 Work Report](reservoir_operation_phase1_work_report.md),
+[DT-0301](../research/records/DT-0301.md), [ADR-0019](../research/records/decisions/ADR-0019-reservoir-phase-1-decisions.md),
+and [VR-0347](../research/records/validation_runs/VR-0347.md).
+
 ### Reservoir operation scheme refactoring — Phase 0 survey/design (DT-0300; 2026-12-18)
 
 Phase 0 completed as a read-only survey. The actual local GRSAD (562 MB) and

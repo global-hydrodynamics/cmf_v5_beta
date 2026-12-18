@@ -78,7 +78,7 @@ input-grid mappings and are selected downstream with their matching `ROFFTAG`.
 | Standard | `s03-bifurcation.sh` | Generate non-MPI bifurcation parameters and basin-connectivity products. | Implemented |
 | Standard | `s04-permanent_water.sh` | Aggregate high-resolution permanent-water area by unit catchment. | Implemented |
 | Alternative input | `i01-inpmat_ERA5land.sh` | Generate an ERA5-Land global 0.1-degree runoff-grid matrix; select its tag in the downstream channel workflow as appropriate. | Implemented |
-| Allocation | `t01-alloc_flow_gauge.sh`, `t02-alloc_dams.sh`, `t03-alloc_level_gauge.sh` | Optional flow-gauge, reservoir, and water-level-gauge allocation from MERIT Hydro to CaMa-Flood catchments. | Implemented |
+| Allocation | `t01-alloc_flow_gauge.sh`, `t03-alloc_level_gauge.sh` | Optional flow-gauge and water-level-gauge allocation from MERIT Hydro to CaMa-Flood catchments. Reservoir allocation is documented in `map/tools/script_reservoir/`. | Implemented |
 | Extra | `x01-mpi_map_setup.sh` | Prepare MPI basin aggregation, coloring, and region products. | Implemented |
 | Analysis | `a01-sample_get_river_point_info.sh` | Inspect sample river-point information. | Implemented |
 | Analysis | `a02-sample_subbasin.sh` | Generate optional subbasin IDs and display colors with configured upstream-area thresholds. | Implemented |
@@ -226,7 +226,7 @@ The input tables are expected to have already been matched and reviewed on the h
 | Wrapper | Default input | Required map files | Outputs in the map root |
 | --- | --- | --- | --- |
 | [`t01-alloc_flow_gauge.sh`](t01-alloc_flow_gauge.sh) | `$CMF_V50_ROOT/map/data/GRDC_allocated.csv` | `params.nml` (or legacy `params.txt`), `uparea.nc`, `nextxy.nc`; `<HIRES_TAG>/location.csv`, `.uparea.nc`, `.catmxy.nc`, `.downxy.nc` | `GRDC_alloc.csv` |
-| [`t02-alloc_dams.sh`](t02-alloc_dams.sh) | `$CMF_V50_ROOT/map/data/GRanD_allocated.csv` | Flow-gauge files plus `ctmare.nc` | `GRanD_river.csv`, `GRanD_small.csv`, `GRanD_error.csv` |
+| [`t02-alloc_dams.sh`](t02-alloc_dams.sh) | `$CMF_V50_ROOT/map/data/reservoir/GRanD_allocated.csv` | Flow-gauge files plus `ctmare.nc` | `GRanD_river.csv`, `GRanD_small.csv`, `GRanD_error.csv` |
 | [`t03-alloc_level_gauge.sh`](t03-alloc_level_gauge.sh) | `$CMF_V50_ROOT/map/data/MLIT_LevelGauge_allocated.csv` | Flow-gauge files plus `elevtn.nc` and `<HIRES_TAG>/<HIRES_TAG>.elevtn.nc` | `MLIT_levelgauge.csv` |
 
 The allocation input readers skip one header row and read fields positionally; they do not implement general CSV quoting. Expected leading columns are `ID,lat_alloc,lon_alloc,area_alloc` for gauges and `ID,lat_alloc,lon_alloc,area_alloc,DamName,RiverName,CAP_MCM,YEAR` for GRanD. Coordinates are degrees and allocated drainage areas are km2. GRanD capacity is MCM and the year is passed through as an integer.
@@ -308,7 +308,7 @@ No displays the available tags and prompts for an alternative. Invalid input
 and EOF fail without starting processing. The selected value is returned to
 the wrapper, which passes it to the existing Python program.
 
-`t01-alloc_flow_gauge.sh`, `t02-alloc_dams.sh` and `t03-alloc_level_gauge.sh`
+`t01-alloc_flow_gauge.sh` and `t03-alloc_level_gauge.sh`; reservoir allocation is maintained under `map/tools/script_reservoir/`
 use the same resolution order with the selector's `--single-area` filter.
 Only layouts whose `location.csv` lists one area and whose layer filenames
 use the resolution tag are offered. Python validates the required data and

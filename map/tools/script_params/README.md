@@ -78,7 +78,7 @@ input-grid mappings and are selected downstream with their matching `ROFFTAG`.
 | Standard | `s03-bifurcation.sh` | Generate non-MPI bifurcation parameters and basin-connectivity products. | Implemented |
 | Standard | `s04-permanent_water.sh` | Aggregate high-resolution permanent-water area by unit catchment. | Implemented |
 | Alternative input | `i01-inpmat_ERA5land.sh` | Generate an ERA5-Land global 0.1-degree runoff-grid matrix; select its tag in the downstream channel workflow as appropriate. | Implemented |
-| Allocation | `t01-alloc_flow_gauge.sh`, `t02-alloc_dams.sh`, `t03-alloc_level_gauge.sh` | Optional flow-gauge, reservoir, and water-level-gauge allocation from MERIT Hydro to CaMa-Flood catchments. | Implemented |
+| Allocation | `t01-alloc_flow_gauge.sh`, `t03-alloc_level_gauge.sh` | Optional flow-gauge and water-level-gauge allocation from MERIT Hydro to CaMa-Flood catchments. Reservoir allocation is documented separately under `script_reservoir/`. | Implemented |
 | Extra | `x01-mpi_map_setup.sh` | Prepare MPI basin aggregation, coloring, and region products. | Implemented |
 | Analysis | `a01-sample_get_river_point_info.sh` | Inspect sample river-point information. | Implemented |
 | Analysis | `a02-sample_subbasin.sh` | Generate optional subbasin IDs and display colors with configured upstream-area thresholds. | Implemented |
@@ -100,7 +100,7 @@ standard s01 configuration; downstream scripts select it through the matching
 runoff tag. x01 requires the relevant bifurcation/basin products. The
 optional a04 GRDC example requires a valid `GRDC_alloc.csv`, normally created
 by t01, but an existing suitable allocation does not need to be regenerated.
-t01–t03 are optional and each uses its configured external allocation CSV.
+t01 and t03 are optional and use their configured allocation CSVs. Reservoir allocation is a separate preprocessing family under `script_reservoir/`.
 
 ## Channel parameter workflow
 
@@ -217,7 +217,7 @@ The Python dam-parameter estimation workflow under legacy `map/src/src_dam/` is 
 
 ## Allocation workflows
 
-The three optional wrappers use shared `allocate_*.py` programs in `map/tools/code/`. Copy the wrappers into a map-local `script_params/` directory, configure the input path, then run them from that directory. They call `cmf_select_hires_tag "$HIRES_TAG" --single-area`, which recommends the coarsest compatible resolution in `1min`, `30sec`, `15sec`, `5sec`, `3sec`, `1sec` order and allows an interactive alternative. It checks the standard single-area `location.csv` and `<TAG>.<VARIABLE>.nc`/`.bin` naming convention; the Python reader validates the scientific layers and independently rejects any map declaring multiple areas. Use `--map-format binary` on the Python invocation only for a legacy Binary map. This single-network topology/catchment contract is not a universal limit on map resolution.
+The gauge wrappers use shared `allocate_*.py` programs in `map/tools/code/`. Copy them into a map-local `script_params/` directory, configure each input path, then run them there. Reservoir allocation uses the separate [`script_reservoir/` workflow](../script_reservoir/README.md). They call `cmf_select_hires_tag "$HIRES_TAG" --single-area`, which recommends the coarsest compatible resolution in `1min`, `30sec`, `15sec`, `5sec`, `3sec`, `1sec` order and allows an interactive alternative. It checks the standard single-area `location.csv` and `<TAG>.<VARIABLE>.nc`/`.bin` naming convention; the Python reader validates the scientific layers and independently rejects any map declaring multiple areas. Use `--map-format binary` on the Python invocation only for a legacy Binary map. This single-network topology/catchment contract is not a universal limit on map resolution.
 
 The maintainer-confirmed map convention is that the coarsest high-resolution layer is a single-area, non-tiled river-network representation; finer layers may be tiled. Single-area files use `<TAG>.<VARIABLE>.nc`; tiled files use geographic area identifiers such as `n30e120.<VARIABLE>.nc`. Legacy Binary maps use the same basename with `.bin`. The v4.30 distribution package includes a single-area global `glb_15min/1min` layer and a single-area Japan `tej_01min/15sec` layer, which the maintainer identifies as intended CaMa-Flood allocation inputs. These are distinct from the global 30-arcsec MERIT Hydro and Japan 5-arcsec J-FlwDir maps used for the first-stage allocation. See the [area-handling rationale and validation plan](../../../docs/map_data_tools_plan.md#high-resolution-area-handling-contract).
 
@@ -226,7 +226,7 @@ The input tables are expected to have already been matched and reviewed on the h
 | Wrapper | Default input | Required map files | Outputs in the map root |
 | --- | --- | --- | --- |
 | [`t01-alloc_flow_gauge.sh`](t01-alloc_flow_gauge.sh) | `../../data/GRDC_allocated.csv` | `params.nml` (or legacy `params.txt`), `uparea.nc`, `nextxy.nc`; `<HIRES_TAG>/location.csv`, `.uparea.nc`, `.catmxy.nc`, `.downxy.nc` | `GRDC_alloc.csv` |
-| [`t02-alloc_dams.sh`](t02-alloc_dams.sh) | `../../data/GRanD_allocated.csv` | Flow-gauge files plus `ctmare.nc` | `GRanD_river.csv`, `GRanD_small.csv`, `GRanD_error.csv` |
+| [Reservoir wrapper](../script_reservoir/s01-allocate_dams.sh) | `../../data/reservoir/GRanD_allocated.csv` | `params.nml`, `ctmare.nc`, selected high-resolution map | `GRanD_river.csv`, `GRanD_small.csv`, `GRanD_error.csv` |
 | [`t03-alloc_level_gauge.sh`](t03-alloc_level_gauge.sh) | `../../data/MLIT_LevelGauge_allocated.csv` | Flow-gauge files plus `elevtn.nc` and `<HIRES_TAG>/<HIRES_TAG>.elevtn.nc` | `MLIT_levelgauge.csv` |
 
 The allocation input readers skip one header row and read fields positionally; they do not implement general CSV quoting. Expected leading columns are `ID,lat_alloc,lon_alloc,area_alloc` for gauges and `ID,lat_alloc,lon_alloc,area_alloc,DamName,RiverName,CAP_MCM,YEAR` for GRanD. Coordinates are degrees and allocated drainage areas are km2. GRanD capacity is MCM and the year is passed through as an integer.
@@ -308,7 +308,7 @@ No displays the available tags and prompts for an alternative. Invalid input
 and EOF fail without starting processing. The selected value is returned to
 the wrapper, which passes it to the existing Python program.
 
-`t01-alloc_flow_gauge.sh`, `t02-alloc_dams.sh` and `t03-alloc_level_gauge.sh`
+`t01-alloc_flow_gauge.sh` and `t03-alloc_level_gauge.sh`; reservoir allocation is maintained separately under `script_reservoir/`
 use the same resolution order with the selector's `--single-area` filter.
 Only layouts whose `location.csv` lists one area and whose layer filenames
 use the resolution tag are offered. Python validates the required data and

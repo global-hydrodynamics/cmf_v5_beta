@@ -16,20 +16,20 @@ The principal objectives are to make parameter preparation reproducible from sta
 The following are approved scope decisions and are not proposals:
 
 1. Shared source datasets reside once under `map/data/reservoir/`, independently of model map and resolution. Retain their original formats. Documentation and distribution metadata stay Git-managed; the GRSAD/ReGeom dataset files stay excluded from Git.
-2. Package Additional Data should include both GRSAD and ReGeom after the exact local editions, provenance, and applicable redistribution permissions have been confirmed. Package selection is directory-level; individual raw files do not need catalog rows. Do not modify the external Package Additional Data store during this Phase 0 task.
-3. Keep map-dependent allocations and derived `dam_params.csv` with the map. Consolidate the reusable estimation workflow in `map/tools/script_reservoir/`; move the existing `map/tools/script_params/t02-alloc_dams.sh` entry point there in the implementation phase, keeping its allocation role distinct from parameter estimation.
+2. Package Additional Data includes global GRSAD and ReGeom directory-level selections. The maintainer confirms CC0 redistribution for the locally supplied GRSAD and CC BY 4.0 attribution for ReGeom; the GRSAD local edition is not independently matched to the published record. The external store remains separate and must not be changed by repository-side implementation.
+3. Keep map-dependent allocations and derived `dam_params.csv` with the map. The reusable dam-location allocation wrapper is maintained in `map/tools/script_reservoir/s01-allocate_dams.sh`; it remains distinct from parameter estimation. The Mekong-specific extension is map-local under `map/mekong_15min/data/` and is not merged with the global list.
 4. The standard parameter file is header-first `dam_params.csv`, with no leading record-count line. Legacy parameter-file compatibility is not required for this migration. Keep physical fields and units explicit; distinguish GRanD ID, one-based grid IX/IY, and runtime-only internal sequence indices.
 5. Preserve the existing algorithmic choices, thresholds, fallback values, and dam-per-cell selection behavior while refactoring. Any scientific change requires a separate maintainer decision.
 6. Naturalized discharge statistics use ordinary daily `outflw` output over a long record (target at least about 30 complete years); do not create custom dam-only simulation output for estimation.
 7. The output direction is CSV and NetCDF. Storage is a state snapshot; inflow and outflow diagnostics represent interval means. Reservoir-only arrays use reservoir identity/dimension semantics and must remain distinct from gridded map variables. Restart continues to preserve storage.
-8. A Mekong-based Tutorial is the representative learner workflow. Current candidate forcing exists for 1979–2010; the eventual estimation period and spin-up must be fixed in the phase-specific design before running.
-9. Preserve both Hanazaki et al. (2022) and Yamazaki–Funato operation branches. Year-by-Year activation and MPI support need explicit bounded decisions and evidence; do not assume they work from source inspection alone.
+8. A Mekong-based Tutorial is the representative learner workflow. Use the existing `test-glb_1deg` runoff dataset used in maintained mek01/mek02 examples; Phase 2 must confirm its actual available period and fix a spin-up plus approximately 30-year-or-longer estimation period before running.
+9. Preserve both Hanazaki et al. (2022) and Yamazaki–Funato operation branches. Continuous Year-by-Year activation is the approved later design, using a dedicated annual activation routine; numerical and runtime behavior remain to be implemented and tested. For MPI, the maintainer confirms cells in one river basin share an MPI region; retain rank-local operation and existing ownership/output/Restart paths, with focused runtime confirmation deferred. Do not add reservoir-specific MPI communication or MPI CSV/NetCDF reservoir output absent a demonstrated need.
 
 ## 3. Local source-data survey
 
 ### 3.1 GRSAD
 
-The local tree is 562 MB and contains a v2-named archive, extracted monthly time-series files, a `tmp/` copy, README, plotting helper, and figures. The archive and extracted series contain 7,246 reservoir files; numeric GRanD IDs span 1–7,320 with gaps. Inspected time-series files use tab-separated columns:
+The Phase 0 snapshot was 562 MB and contained a v2-named archive, extracted monthly time-series files, a `tmp/` copy, README, plotting helper, and figures. Phase 1 established exact byte identity for all 7,246 archive and `tmp/` series versus the extracted data, then removed those duplicate copies and `.DS_Store`; 7,246 source series remain unchanged. Numeric GRanD IDs span 1–7,320 with gaps. Inspected time-series files use tab-separated columns:
 
 `1month`, `2cloud_pct`, `3water_enh`, `4water_noenh`, `5water_enh_raw`, `6water_noenh_raw`.
 
@@ -41,13 +41,13 @@ The v4 estimator uses `3water_enh`; it drops rows with any blank field and has a
 
 The local tree is 63 MB and identifies ReGeomData_WOW_V1: 6,824 per-reservoir curve CSVs plus a static summary CSV/XLSX and README. Each curve starts with seven metadata lines and then columns `Depth(m)`, `Area(skm)`, `Storage(mcm)` (metres, km², and million m³). Metadata includes GRanD ID/name and geometric estimates. A read-only scan found between 1 and 3,400 curve rows, with no blank/nonnumeric values or monotonic decreases; a one-row curve is present and needs deliberate downstream handling. Missing curve coverage is represented by no per-ID file.
 
-The local edition matches the ReGeom v1.0.0 public inventory and is identified as CC BY 4.0; package documentation must attribute the source. The exact local GRSAD edition/provenance/license must be confirmed separately before distribution. Do not infer the local v2 files are covered by a stated v3 license.
+The local edition matches the ReGeom v1.0.0 public inventory and is identified as CC BY 4.0; package documentation must attribute the source. The maintainer confirms CC0 redistribution for the supplied GRSAD data and approves package selection. The local GRSAD edition remains unmatched to published metadata; do not claim independent version verification.
 
 ### 3.3 GRanD identifiers and package policy
 
-The local GRSAD filenames and ReGeom headers use GRanD IDs. Comparison with tracked `map/data/GRanD_allocated.csv` and `GRanD_alloc+Mekong.csv` shows 7,246 GRSAD IDs, 6,824 ReGeom IDs, and 6,815 present in both; 74 allocation IDs lack GRSAD, 496 lack ReGeom, 431 have only GRSAD, and 9 have only ReGeom. These are file-coverage counts, not a scientific validation or an instruction to impute.
+The local GRSAD filenames and ReGeom headers use GRanD IDs. Comparison with `map/data/reservoir/GRanD_allocated.csv` and the map-local `map/mekong_15min/data/GRanD_alloc+Mekong.csv` shows 7,246 GRSAD IDs, 6,824 ReGeom IDs, and 6,815 present in both; 74 allocation IDs lack GRSAD, 496 lack ReGeom, 431 have only GRSAD, and 9 have only ReGeom. These are file-coverage counts, not a scientific validation or an instruction to impute. The Mekong extension has a distinct 16-column layout and is not the input contract for `allocate_dam.py`; the moved wrapper continues using the global processed list.
 
-The existing `/map/data/*` ignore rule excludes both dataset directories and currently leaves their files untracked. Preserve this. The implementation should add only narrowly scoped Git exceptions for the tracked dataset documentation, not for raw files. `package/package_data.csv` is the maintained selection catalog and has no reservoir entry yet. Add directory-level GRSAD and ReGeom selections in a later package-metadata phase after license clearance, excluding `.DS_Store`, figures, and incidental working files unless their inclusion is explicitly justified. The external data store is separate and must not be synchronized by this work without explicit authorization.
+Phase 1 keeps GRSAD and ReGeom source trees Git-ignored, tracks the reservoir README and processed global allocation list, and catalogs the two directories separately. GRSAD package selection includes only extracted `*_intp` series; ReGeom includes source curves and useful metadata while excluding `.DS_Store`. The external data store is separate and is not modified by this repository task.
 
 ## 4. Existing preparation science to preserve
 
@@ -58,11 +58,11 @@ The v4 workflow under `map/src/src_dam/` has four stages:
 3. Derive normal storage using the 75th percentile of enhanced GRSAD area, ReGeom depth/area/storage curves, and scaling to GRanD capacity; derive flood storage as total minus normal storage.
 4. Set Qf initially to 0.3×Q100; apply the legacy Qf/Qn adjustment (0.4×Q100 or 2×Qn); use a 37% total-capacity flood-storage fallback where the old estimator does; filter by minimum upstream area; and select between dams in one model cell by capacity then flood-storage tie-break.
 
-These formulas, filters, and fallbacks are compatibility requirements for the refactor, not a statement that their scientific calibration is universally valid. The exact fully tied same-cell case currently has no deterministic final tie-break and should remain unchanged until the maintainer chooses a policy. The count-prefixed legacy table and undocumented Binary intermediates are interface debt to address without altering the calculations.
+These formulas, filters, and fallbacks are compatibility requirements for the refactor, not a statement that their scientific calibration is universally valid. For same-cell reservoirs tied on total and flood storage, prefer the downstream reservoir. Phase 3 must determine this through river-network relationships; upstream area alone is not proof. If different tributaries cannot be ordered, report the ambiguity rather than guessing. The count-prefixed legacy table and undocumented Binary intermediates are interface debt to address without altering the calculations.
 
 ## 5. Existing v5 interface findings
 
-`map/tools/code/allocate_dam.py` and `map/tools/script_params/t02-alloc_dams.sh` allocate dam locations from a GRanD-based list; they do not estimate operating parameters. Preserve that distinction in naming and documentation.
+`map/tools/code/allocate_dam.py` and `map/tools/script_reservoir/s01-allocate_dams.sh` allocate dam locations from a GRanD-based list; they do not estimate operating parameters. Preserve that distinction in naming and documentation.
 
 `src_main/cmf_ctrl_damout_mod.F90` currently reads a count-prefixed file, skips its header, and reads fields in a fixed order. Storage input is million m³ and converted internally to m³; discharges are m³/s; grid coordinates are one-based. Internal model sequence indices are runtime-derived and are not stable identifiers. The model contains both operation schemes and currently defaults to `CDAMFILE=./dam_params.csv`, TXT output enabled, Hanazaki 2022 disabled, Year-by-Year disabled, and normal-volume initialization disabled.
 
@@ -76,7 +76,7 @@ Source inspection shows construction-year status and masks are established in `C
 
 ### MPI
 
-Each MPI rank reads the parameter list but operation uses local map-vector ownership. The reviewed dam TXT writer does not show rank gathering or ownership-aware file output. Cross-partition cascades/upstream flow, budget reductions, and file ownership are unverified. First establish serial/OpenMP behavior. Keep the existing MPI model infrastructure; do not redesign GEDATSU. Include reservoir MPI operation only if a focused ownership/communication solution can be bounded and validated. Reservoir-specific CSV/NetCDF output may remain unsupported in MPI for this phase, as authorized.
+The maintainer confirms that cells within one river basin are assigned to the same MPI region, so ordinary basin river links and reservoir cascades are not expected to cross region boundaries. Preserve rank-local reservoir operation and reuse existing ownership, standard map output, and Restart. Focused runtime confirmation is still required. Reservoir-specific CSV/NetCDF output need not support MPI in this project stage. Do not add communication or redesign GEDATSU unless a concrete counterexample/requirement is found.
 
 ### Diagnostic contract
 
@@ -87,20 +87,47 @@ For new outputs, storage should be sampled as a state at the established output 
 | Phase | Work | Gate and evidence |
 |---|---|---|
 | 0 — Survey/design (complete) | Inspect local source data, v4 algorithms, v5 runtime/output/Restart interfaces, package policy, and candidate Tutorial inputs. | This report and the Phase 0 Work Report; source/data inspection only. No model or estimator runtime claim. |
-| 1 — Data contract and preparation layout | Add tracked documentation for original datasets, units, missing values, GRanD ID, provenance/license; keep raw files ignored. Create `map/tools/script_reservoir/`, move the dam allocation wrapper, and document allocation versus estimation. | Confirm tracked docs only; package selection remains gated on license. Verify wrapper/path structure and documented data contract. |
-| 2 — Naturalized discharge sample | Define Mekong map, runoff, spin-up, and ≥30-year estimation window from available annual NetCDF `outflw` forcing (candidate records 1979–2010). Convert p01 to standard NetCDF I/O with incremental/appropriate memory use. | Run the chosen naturalized simulation once; verify daily record count/time span and `outflw` extraction on representative dam cells. Do not create custom dam-only model output. |
-| 3 — Parameter-estimation refactor | Port p01–p04 workflow to documented v5-compatible inputs/outputs; preserve Gumbel/percentile/scaling/threshold/fallback and selection formulas. Write header-first `dam_params.csv`, no count line. | Compare intermediate/parameter values against the v4 workflow on a controlled equivalent fixture, separating format differences from numerical changes. Resolve fully tied same-cell dam behavior before claiming deterministic output. |
+| 1 — Data contract and preparation layout | Complete. Centralize reservoir sources, retain raw formats outside Git, register approved package selections, reduce byte-identical GRSAD duplicates, and maintain the dedicated allocation wrapper. | GRSAD identity comparisons, ignored-file and package-selection checks, tracked-input preservation, and focused allocation-wrapper output comparison. No package build or external-store synchronization. |
+| 2 — Naturalized discharge sample | Use the maintained `test-glb_1deg` runoff; confirm its available period, choose spin-up and approximately 30 years or more for estimation, and produce ordinary daily gridded NetCDF `outflw`. | Run the selected naturalized simulation once; verify the daily record count/time span and representative `outflw` extraction. Do not create dam-only model output. |
+| 3 — Parameter-estimation refactor | Port p01–p04 to documented v5 interfaces; preserve established formulas, thresholds and fallbacks. Write header-first `dam_params.csv`. Apply same-cell priority: largest total storage, largest flood storage, then downstream dam where river connectivity establishes the order. | Compare against v4 on controlled equivalent inputs. Report cases where same-cell tributary dams cannot be ordered from verified connectivity; do not infer downstream solely from area. |
 | 4 — Model parameter interface | Read header-first CSV by names, validate required fields, units, ranges, missing values, IDs and one-based grid coordinates; preserve both operation algorithms. Keep internal sequence indices internal. | Focused parser/initialization and representative serial/OpenMP operation checks; no legacy count-line requirement. Confirm Restart continuation and budgets. |
-| 5 — Reservoir output contract | Add reservoir-specific CSV and NetCDF output with stable reservoir coordinates/IDs, storage snapshots, and interval-mean flow diagnostics. Separate reservoir dimension from map-grid variable table and clarify inflow semantics. | Verify dimensions, time labels, units, values and file segmentation; preserve existing ordinary map output. Excel row limits and output organization decided here. |
-| 6 — Time/restart and bounded parallel support | Settle construction-year activation semantics, continuous-run behavior, annual Restart, `LiVnorm`, and supported MPI boundary. Preserve storage and water balance. | Test year boundaries, Restart transitions, and any explicitly supported MPI partition cases. Defer MPI feature if nonlocal communications/gather changes are substantial. |
+| 5 — Reservoir output contract | Add reservoir-specific CSV and NetCDF output using stable IDs, storage snapshots, interval-mean diagnostics, and static metadata separately. CSV offers COMBINED (all variables, dam-variable columns) and SEPARATE (one file per variable, reservoir columns) layouts; values and ordering are identical. NetCDF uses a shared reservoir × time structure. Preserve `daminf` operation-inflow meaning and consider a distinct water-budget inflow diagnostic. | Verify dimensions, time labels, units, values and segmentation; preserve standard map output. Final option name/default and filenames are set during implementation using v5 conventions. |
+| 6 — Time/restart and bounded parallel support | Implement the approved annual activation routine, verify annual Restart and `LiVnorm`, and retain rank-local MPI under the same-basin/same-region partition contract. | Test year transitions, Restart/storage conservation, and representative MPI ownership. Add MPI communication only if evidence identifies a real cross-region requirement. |
 | 7 — Tutorial and documentation | Build a Mekong Tutorial from the selected forcing/map and parameter workflow; explain allocation, estimation, operation, outputs, restart and limitations. | A learner can execute the documented path and inspect outputs; distinguish demonstration-length data from statistically defensible long records. |
-| 8 — Integration and package | Register relevant metadata and package directory-level source datasets after exact license/provenance approval; validate clean package selection without tracking data in Git. | L2 integration and L3 distribution checks only after implementation; no release claim from Phase 0. |
+| 8 — Integration and package | Integrate completed phases and package the source datasets through the separate Additional Data store, preserving Git exclusion. | L2 integration and L3 distribution checks occur after implementation; Phase 1 catalog registration does not claim a completed package build or external-store transfer. |
 
-The long-term package selection for GRSAD and ReGeom is approved in principle, but their redistribution terms must be confirmed for the exact local editions before selecting/distributing them. Individual source files need not be listed in the package catalog; the two dataset directories should be represented separately with provenance and license metadata.
+The maintainer approved GRSAD CC0 redistribution and ReGeom CC BY 4.0 attribution. The exact GRSAD local archive edition remains unmatched to published metadata; the package selection scope and this provenance limit are recorded in the catalog and data README.
 
 ## 8. Phase 0 completion boundary
 
-Phase 0 is complete as a read-only survey/design artifact. The next work is Phase 1 only after maintainers review this design and the local GRSAD provenance/license blocker is addressed. Nothing in this plan claims parameter-estimation equivalence, scientific validation of legacy heuristics, current MPI reservoir support, continuous Year-by-Year transitions, or successful v5 reservoir runtime.
+Phase 0 survey/design and Phase 1 data organization/preprocessing layout are complete within their scopes. No Phase 1 result claims parameter-estimation equivalence, scientific validation of legacy heuristics, continuous Year-by-Year runtime, MPI reservoir runtime, or successful v5 reservoir simulation.
+
+## 9. Phase 1 maintainer decisions and implementation status
+
+The maintainer has additionally confirmed: GRSAD redistribution under CC0 and
+approved its Package Additional Data selection; the supplied local edition
+remains not independently version-matched. GRSAD working duplicates were
+removed only after exact full-inventory comparison. Reservoir CSV diagnostics
+will support COMBINED and SEPARATE layouts, with final CLI naming fixed in
+Phase 5. Phase 2 will use existing `test-glb_1deg`, with dates set after
+coverage confirmation. Same-cell dam ties use total storage, flood storage,
+then downstream order; ambiguous tributary relationships remain unresolved.
+Operation inflow and physical water-budget inflow remain distinct, and
+`daminf` keeps its current meaning.
+
+For MPI, the maintainer confirms each basin is assigned to one MPI region. The
+project retains rank-local reservoir operation and existing map-output and
+Restart mechanisms; focused runtime evidence is still required. Reservoir-only
+CSV/NetCDF output need not run under MPI for this project. For continuous
+Year-by-Year operation, a dedicated annual activation routine is approved for
+a later phase, with initialization, activation, and operation kept separate.
+Water conservation, masks, and Restart consistency remain to be verified.
+These clarified designs do not imply that later-phase features are implemented.
+
+Phase 1 relocates the shared dam allocation workflow to
+`map/tools/script_reservoir/s01-allocate_dams.sh`. The global processed list is
+`map/data/reservoir/GRanD_allocated.csv`; the distinct Mekong extension is
+`map/mekong_15min/data/GRanD_alloc+Mekong.csv`.
 
 ## References
 

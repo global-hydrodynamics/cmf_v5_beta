@@ -27,7 +27,7 @@ class PackageDataTest(unittest.TestCase):
         self.repo.mkdir()
         self.source.mkdir()
         subprocess.run(["git", "init", "-q", str(self.repo)], check=True)
-        (self.repo / ".gitignore").write_text("/map/glb_15min/\n/map/TE-Japan_01min/\n/inp/ELSE_GPCC/\n")
+        (self.repo / ".gitignore").write_text("/map/glb_15min/\n/map/TE-Japan_01min/\n/inp/ELSE_GPCC/\n/map/data/reservoir/GRSAD/\n/map/data/reservoir/ReGeom/\n")
         (self.repo / "package").mkdir()
         self.catalog = self.repo / "package/package_data.csv"
         shutil.copyfile(data.CATALOG, self.catalog)
@@ -47,6 +47,14 @@ class PackageDataTest(unittest.TestCase):
             for excluded in ["__pycache__/cache.pyc", ".git/config",
                              "build.o", "model.mod", "run.log", "temp.tmp", ".DS_Store"]:
                 self.put(self.source, root + excluded, b"excluded")
+        self.put(self.source, "map/data/reservoir/GRSAD/GRSAD_timeseries/1000_intp", b"series")
+        self.put(self.source, "map/data/reservoir/GRSAD/GRSAD_timeseries/archive.tgz", b"excluded archive")
+        self.put(self.source, "map/data/reservoir/GRSAD/README.txt", b"excluded by selection")
+        self.put(self.source, "map/data/reservoir/ReGeom/Area_Strg_Dp/1000.csv", b"curve")
+        self.put(self.source, "map/data/reservoir/ReGeom/Area_Strg_Dp/1001.csv", b"curve")
+        self.put(self.source, "map/data/reservoir/ReGeom/README.txt", b"attribution")
+        self.put(self.source, "map/data/reservoir/ReGeom/static.csv", b"metadata")
+        self.put(self.source, "map/data/reservoir/ReGeom/.DS_Store", b"excluded OS metadata")
         self.put(self.source, "inp/ELSE_GPCC/convert.py", b"excluded by include")
 
     @staticmethod
@@ -89,8 +97,15 @@ class PackageDataTest(unittest.TestCase):
         before = source_file.read_bytes()
         self.assertEqual(self.run_tool(), 0)
         rows = self.compare()
-        self.assertEqual(len(rows), 35)
+        self.assertEqual(len(rows), 40)
         self.assertTrue(all(d.status == "IDENTICAL" for d in rows))
+        selected = {d.path.as_posix() for d in rows}
+        self.assertIn("map/data/reservoir/GRSAD/GRSAD_timeseries/1000_intp", selected)
+        self.assertIn("map/data/reservoir/ReGeom/Area_Strg_Dp/1000.csv", selected)
+        self.assertIn("map/data/reservoir/ReGeom/README.txt", selected)
+        self.assertNotIn("map/data/reservoir/GRSAD/GRSAD_timeseries/archive.tgz", selected)
+        self.assertNotIn("map/data/reservoir/GRSAD/README.txt", selected)
+        self.assertNotIn("map/data/reservoir/ReGeom/.DS_Store", selected)
         self.assertTrue((self.repo / "map/glb_15min/params.txt").stat().st_mode & 0o200)
         self.assertFalse((self.repo / "map/glb_15min/params.txt").is_symlink())
         with patch.object(data, "copy_verified", side_effect=AssertionError("must skip identical")):
@@ -134,7 +149,7 @@ class PackageDataTest(unittest.TestCase):
             self.put(self.repo, root + "/binary/" + hires + "/local.bin", b"raw")
             self.put(self.repo, root + "/local.py", b"source")
         rows = self.compare()
-        self.assertEqual(len(rows), 41)  # 35 source files plus six local-only files.
+        self.assertEqual(len(rows), 46)  # 40 source files plus six local-only files.
         names = {d.path.as_posix() for d in rows}
         for name in ("glb_15min", "TE-Japan_01min"):
             for relative in ("COG/river.tif", "script_params/run.sh", "script_format_conv/convert.sh",
@@ -351,7 +366,7 @@ class PackageDataTest(unittest.TestCase):
         self.assertEqual(self.run_tool(command="diff", output=str(report)), 0)
         with report.open(newline="") as stream:
             rows = list(csv.DictReader(stream))
-        self.assertEqual(len(rows), 35)
+        self.assertEqual(len(rows), 40)
         self.assertEqual({r["status"] for r in rows}, {"SOURCE_ONLY"})
         blocked = [self.source / "report.csv", self.repo / "map/glb_15min/report.csv", self.repo / ".git/config"]
         for path in blocked:

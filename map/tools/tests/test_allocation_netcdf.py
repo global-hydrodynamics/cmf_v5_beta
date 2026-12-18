@@ -110,7 +110,7 @@ class AllocationNetCDFTests(unittest.TestCase):
             commands = (
                 ("allocate_flow_gauge.py", (DATA / "GRDC_allocated.csv", "multi", "1min"),
                  (("flow_multi.txt", "GRDC_alloc.csv"),)),
-                ("allocate_dam.py", (DATA / "GRanD_allocated.csv", "1min"),
+                ("allocate_dam.py", (DATA / "reservoir" / "GRanD_allocated.csv", "1min"),
                  (("dam_river.txt", "GRanD_river.csv"),
                   ("dam_small.txt", "GRanD_small.csv"),
                   ("dam_error.txt", "GRanD_error.csv"))),

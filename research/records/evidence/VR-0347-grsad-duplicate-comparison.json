@@ -1,0 +1,29 @@
+{
+  "purpose": "VR-0347 evidence: exact duplicate comparison before maintainer-authorized local GRSAD cleanup",
+  "method": "Compared every extracted *_intp file to same-named tmp/ file and every regular archive member by SHA-256; all inventories and contents matched exactly.",
+  "retained_series_count": 7246,
+  "retained_series_bytes": 245788208,
+  "series_inventory_sha256_name_and_content": "bee034926929d07e02e5c50c60dd6c306d1dac9f0fd139a61d03fb9558b322b3",
+  "tmp_file_count": 7246,
+  "tmp_bytes_removed": 245788208,
+  "archive_file_count": 7246,
+  "archive_bytes_removed": 68632017,
+  "archive_name": "GRSAD_area_time_series_v2_1984-2018.tgz",
+  "archive_sha256": "51ebd50304127f59d1506713c33a93ec315d5154b9b98fc0674bbb2e7ee9bb0f",
+  "ds_store_bytes_removed": 8196,
+  "before": {
+    "file_count": 14501,
+    "total_bytes": 560962734
+  },
+  "removed": [
+    "tmp/ (byte-identical duplicate of extracted series)",
+    "GRSAD_timeseries/GRSAD_area_time_series_v2_1984-2018.tgz (contains exactly the retained series with no additional regular files)",
+    " .DS_Store (incidental OS metadata)"
+  ],
+  "after": {
+    "file_count": 7253,
+    "total_bytes": 246534313
+  },
+  "bytes_removed": 314428421,
+  "removed_items_bytes_sum": 314428421
+}

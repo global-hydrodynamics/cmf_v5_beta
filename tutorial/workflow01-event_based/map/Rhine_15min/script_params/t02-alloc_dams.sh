@@ -9,7 +9,7 @@ PYTHON_CMD="python3"
 # ----------------------------------------------------------------------
 # User settings
 # ----------------------------------------------------------------------
-DAM_IN="$CMF_V50_ROOT/map/data/GRanD_allocated.csv"  # Shared MERIT Hydro-preallocated reservoir table.
+DAM_IN="$CMF_V50_ROOT/map/data/reservoir/GRanD_allocated.csv"  # Shared MERIT Hydro-preallocated reservoir table.
 HIRES_TAG=""                            # Empty selects the coarsest installed NetCDF resolution.
 # ----------------------------------------------------------------------
 # User settings end here. Program paths and processing steps follow.

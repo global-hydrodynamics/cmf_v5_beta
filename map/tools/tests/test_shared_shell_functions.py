@@ -203,15 +203,16 @@ class SharedShellFunctionsTests(unittest.TestCase):
         self.assertEqual(result.stdout, "")
         self.assertIn("Could not read a confirmation", result.stderr)
 
-    def run_wrapper(self, script_name: str, selected: str, single_area: bool = False) -> subprocess.CompletedProcess[str]:
+    def run_wrapper(self, script_name: str, selected: str, single_area: bool = False, family: str = "script_params") -> subprocess.CompletedProcess[str]:
         if single_area:
             self.make_single_area("1min")
             self.make_multi_area("3sec")
         else:
             self.make_resolutions("1min", "3sec")
-        script_dir = self.script_dir
+        script_dir = self.map_root / family
+        script_dir.mkdir(parents=True, exist_ok=True)
         script = script_dir / script_name
-        source = ROOT / "map" / "tools" / "script_params" / script_name
+        source = ROOT / "map" / "tools" / family / script_name
         script.write_bytes(source.read_bytes())
         script.chmod(0o755)
         fake_bin = self.root / "bin"
@@ -248,7 +249,6 @@ class SharedShellFunctionsTests(unittest.TestCase):
     def test_allocation_wrappers_use_shared_single_area_selection(self) -> None:
         for script_name, python_name in (
             ("t01-alloc_flow_gauge.sh", "allocate_flow_gauge.py"),
-            ("t02-alloc_dams.sh", "allocate_dam.py"),
             ("t03-alloc_level_gauge.sh", "allocate_level_gauge.py"),
         ):
             with self.subTest(script=script_name):
@@ -258,6 +258,16 @@ class SharedShellFunctionsTests(unittest.TestCase):
                 self.assertTrue(call[0].endswith(python_name))
                 self.assertIn("1min", call)
                 self.assertIn("--map-dir", call)
+
+    def test_reservoir_wrapper_uses_shared_single_area_selection(self) -> None:
+        result = self.run_wrapper("s01-allocate_dams.sh", "", single_area=True,
+                                  family="script_reservoir")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        call = (self.root / "python-call.txt").read_text().splitlines()
+        self.assertTrue(call[0].endswith("allocate_dam.py"))
+        self.assertEqual(call[1], "../../data/reservoir/GRanD_allocated.csv")
+        self.assertIn("1min", call)
+        self.assertIn("--map-dir", call)
 
 
 if __name__ == "__main__":

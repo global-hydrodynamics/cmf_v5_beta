@@ -157,7 +157,7 @@ class AllocationRegressionTest(unittest.TestCase):
                     pad(["99999997", "10", "10", "100", "SyntheticNegativeCapacity", "SyntheticRiver", "-1", "2000"]),
                 ]
 
-            write_csv(grand, in_domain_rows(DATA / "GRanD_allocated.csv", grand_additions))
+            write_csv(grand, in_domain_rows(DATA / "reservoir" / "GRanD_allocated.csv", grand_additions))
             level = FIXTURES / "level_synthetic_mekong.csv"
 
             def run(program, executable, arguments, produced):
@@ -203,11 +203,14 @@ class AllocationRegressionTest(unittest.TestCase):
             wrapper_root = temp / "wrapper_workspace"
             wrapper_map = wrapper_root / "map"
             wrapper_scripts = wrapper_map / "script_params"
+            wrapper_reservoir = wrapper_map / "script_reservoir"
             wrapper_tools = wrapper_root / "tools/code"
             wrapper_data = wrapper_root / "data"
+            wrapper_dam_data = wrapper_data / "reservoir"
             wrapper_scripts.mkdir(parents=True)
+            wrapper_reservoir.mkdir(parents=True)
             wrapper_tools.mkdir(parents=True)
-            wrapper_data.mkdir()
+            wrapper_dam_data.mkdir(parents=True)
             (wrapper_map / "1min").symlink_to(SAMPLE / "1min", target_is_directory=True)
             for name in ("params.txt", "uparea.bin", "ctmare.bin", "nextxy.bin", "elevtn.bin"):
                 (wrapper_map / name).symlink_to(SAMPLE / name)
@@ -215,27 +218,29 @@ class AllocationRegressionTest(unittest.TestCase):
                                      (programs["dam"][1], "allocate_dam"),
                                      (programs["level_gauge"][1], "allocate_level_gauge")):
                 (wrapper_tools / name).symlink_to(source_exe)
-            for source, name in ((grdc, "testgrdc.csv"), (grand, "testgrand.csv"), (level, "testlevel.csv")):
+            for source, name in ((grdc, "testgrdc.csv"), (level, "testlevel.csv")):
                 shutil.copyfile(source, wrapper_data / name)
+            shutil.copyfile(grand, wrapper_dam_data / "testgrand.csv")
             wrapper_inputs = {
-                "t01-alloc_flow_gauge.sh": ('GRDC_allocated.csv', 'testgrdc.csv'),
-                "t02-alloc_dams.sh": ('GRanD_allocated.csv', 'testgrand.csv'),
-                "t03-alloc_level_gauge.sh": ('MLIT_LevelGauge_allocated.csv', 'testlevel.csv'),
+                "t01-alloc_flow_gauge.sh": ('GRDC_allocated.csv', 'testgrdc.csv', "script_params"),
+                "s01-allocate_dams.sh": ('GRanD_allocated.csv', 'testgrand.csv', "script_reservoir"),
+                "t03-alloc_level_gauge.sh": ('MLIT_LevelGauge_allocated.csv', 'testlevel.csv', "script_params"),
             }
             wrapper_outputs = {
                 "t01-alloc_flow_gauge.sh": (("flow_multi.txt", "GRDC_alloc.csv"),),
-                "t02-alloc_dams.sh": (("dam_river.txt", "GRanD_river.csv"),
+                "s01-allocate_dams.sh": (("dam_river.txt", "GRanD_river.csv"),
                                       ("dam_small.txt", "GRanD_small.csv"),
                                       ("dam_error.txt", "GRanD_error.csv")),
                 "t03-alloc_level_gauge.sh": (("level_gauge.txt", "MLIT_levelgauge.csv"),),
             }
-            for script_name, (default_name, fixture_name) in wrapper_inputs.items():
-                script = TOOLS / "script_params" / script_name
+            for script_name, (default_name, fixture_name, family) in wrapper_inputs.items():
+                script = TOOLS / family / script_name
                 text = script.read_text(encoding="utf-8").replace(default_name, fixture_name)
-                copied = wrapper_scripts / script_name
+                target_dir = wrapper_reservoir if family == "script_reservoir" else wrapper_scripts
+                copied = target_dir / script_name
                 copied.write_text(text, encoding="utf-8")
                 copied.chmod(0o755)
-                result = subprocess.run([str(copied)], cwd=wrapper_scripts, capture_output=True,
+                result = subprocess.run([str(copied)], cwd=target_dir, capture_output=True,
                                         input="yes\n", text=True, errors="replace",
                                         env={**os.environ, "PATH": f"{REPO / '.venv' / 'bin'}:{os.environ['PATH']}"})
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

@@ -85,7 +85,7 @@ The GitHub repository includes the Mekong development/test map and v5 tools unde
 | `map/src/src_dam/` | Legacy v4 reusable source template for preparing dam/reservoir locations and parameters for a target map. | Has an existing [reservoir-preparation README](src/src_dam/ReadMe.md). |
 | `map/src/` | Historical v4 map-preparation tools, retained for users of the v4 workflows. | Contains `src_param/`, `src_region/`, and `src_dam/`; new v5 map-tool development belongs under `map/tools/`. It is separate from the model's numerical `src/`. |
 | `map/<map-tag>/` | A map instance: downloaded map data, metadata, derived products, and any map-local processing copies needed for that workflow. | Examples include `glb_15min` and `conus_06min`; these datasets are supplied through distribution packages or separate map downloads. |
-| `map/data/` | Tracked reference inputs and supporting data for map-preparation workflows. | Git tracks the curated `GRDC_allocated.csv`, `GRanD_allocated.csv`, `GRanD_alloc+Mekong.csv`, `MLIT_FlowGauge_alloc_final.csv`, and `MLIT_LevelGauge_allocated.csv` tables, plus the ELSE_GPCC runoff climatology used by the sample channel workflow. These processed tables are the approved allocation inputs; this does not imply unrestricted redistribution of source workbooks or databases. Other data such as GRSAD and ReGeom samples may be package-specific; check their availability and terms separately. |
+| `map/data/` | Tracked reference inputs and shared reservoir data documentation. | Git tracks the curated gauge-allocation CSVs, `reservoir/GRanD_allocated.csv`, reservoir dataset documentation, and the ELSE_GPCC sample. GRSAD and ReGeom source data remain Git-ignored and are selected separately through Package Additional Data. The Mekong-specific GRanD extension is stored under `mekong_15min/data/`. |
 
 ### Reusable sources and map-local working copies
 
@@ -150,7 +150,7 @@ See the [v5 tools guide](tools/README.md#grads-ctl-files) for supported registry
 - Generating an `inpmat` lookup table that maps an external runoff grid onto the CaMa-Flood unit catchments. One matrix is specific to a map and a forcing-grid definition; it must match the forcing grid and its orientation.
 - Allocating gauges, dams, or level stations, and creating basin, sub-basin, or other diagnostic products.
 
-The [legacy v4 parameter-tools README](src/src_param/README.md) and the v5 [parameter workflow guide](tools/script_params/README.md) document the available workflows. Check each workflow's grid and format assumptions before reusing an input matrix; the v4 and v5 naming conventions are intentionally distinct.
+The [legacy v4 parameter-tools README](src/src_param/README.md), v5 [parameter workflow guide](tools/script_params/README.md), and [reservoir allocation guide](tools/script_reservoir/README.md) document the available workflows. Check each workflow's grid and format assumptions before reusing an input matrix; the v4 and v5 naming conventions are intentionally distinct.
 
 ### Reservoir and dam information
 

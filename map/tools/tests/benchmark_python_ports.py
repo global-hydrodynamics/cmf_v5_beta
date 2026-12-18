@@ -244,7 +244,7 @@ def prepare(case, name):
         if name == 'allocate_level_gauge':
             shutil.copyfile(REPO/'map/tools/tests/data/allocation/level_synthetic_mekong.csv', listing)
         else:
-            station_list(REPO/'map/data'/('GRanD_allocated.csv' if name == 'allocate_dam' else 'GRDC_allocated.csv'), listing)
+            station_list(REPO/'map/data'/('reservoir/GRanD_allocated.csv' if name == 'allocate_dam' else 'GRDC_allocated.csv'), listing)
         args = [str(listing), *(['multi'] if name == 'allocate_flow_gauge' else []), '1min']
         # Allocation lists are written in CWD, unlike map products.
     return f, p, fcwd, args, products

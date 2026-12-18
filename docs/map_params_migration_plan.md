@@ -176,7 +176,7 @@ The following table inventories legacy shell scripts under `map/src/src_param/`;
 | `sample_tej_s02-generate_inpmat.sh` | Regional input-grid example for the Tej/Tapi-area setup (123–148°E, 24–46°N, 1/60-degree input spacing). | Same executable; map-specific high-res data required. Its bounds and grid are not a general default. |
 | `s03-mpi_map_setup.sh` | Legacy v4 MPI setup example: builds bifurcation/MPI support products, optionally selects `MaxMPI`, and creates processor-count products. | The historical script uses `diminfo_test-1deg.txt` and writes the legacy `mpireg.bin` alias. This v4 behavior is intentionally preserved under `map/src/`; the separate v5 MPI workflow and its `diminfo_<ROFFTAG>.txt` convention are implemented under `map/tools/`. |
 | `t01-alloc_flow_gauge.sh` | Flow-gauge allocation. | Expects configured external gauge list under the map copy's relative `../../data`; invokes allocator in `src_param/`, then moves the allocation output into map data. |
-| `t02-alloc_dams.sh` | Dam-list allocation. | Expects configured external dam list; invokes `allocate_dam`, which writes the three `GRanD_*.csv` outputs directly into the map root. |
+| `script_reservoir/s01-allocate_dams.sh` | Reservoir allocation, distinct from later operation-parameter estimation. | Uses the shared `map/data/reservoir/GRanD_allocated.csv` by default; invokes `allocate_dam.py` and writes the three `GRanD_*.csv` allocation products into the map root. |
 | `t03-alloc_level_gauge.sh` | Level-gauge allocation. | Expects configured external level-gauge list under relative data path; invokes allocator and moves output to map root. |
 
 ### Implemented v5 scripts

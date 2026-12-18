@@ -9,6 +9,7 @@ work/
 ├── cmf_v5_beta/                # Git-managed development sources and package tools
 ├── cmf_v5_package_data/        # Authoritative additional datasets (this store)
 │   ├── inp/ELSE_GPCC/
+│   ├── map/data/reservoir/
 │   ├── map/glb_15min/
 │   └── map/TE-Japan_01min/
 └── cmf_${VER}_pkg/              # Independently generated distribution package
@@ -170,3 +171,19 @@ distribution-directory assembly is implemented by the Package Builder. A
 successful local copy or assembly does not resolve dataset provenance,
 redistribution terms, required attribution or public-release approval; those
 remain open for the listed datasets.
+
+
+## Reservoir source datasets
+
+The catalog selects two global reservoir datasets independently of individual
+model maps: `map/data/reservoir/GRSAD/` and
+`map/data/reservoir/ReGeom/`. They are installed once under
+`map/data/reservoir/` in the package. GRSAD selection includes only
+`GRSAD_timeseries/*_intp`; redistribution of the locally supplied files is
+approved by the maintainer under CC0. The supplied local README differs from
+the observed 7,246-file ISO-date tree, so its exact edition has not been
+independently matched. ReGeom selection includes its source curves and useful
+metadata, excluding `.DS_Store`; attribution under CC BY 4.0 is required. The
+package catalog descriptions and `map/data/reservoir/README.md` retain the
+source notes. The external `cmf_v5_package_data` store must be populated
+separately; this repository change does not copy data into that store.
