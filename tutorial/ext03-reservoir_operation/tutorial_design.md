@@ -1,6 +1,6 @@
 # ext03 — Reservoir Operation Scheme: Tutorial Design
 
-**Status:** Phase 2 naturalized-flow series generated and validated; later tutorial phases are not yet complete.
+**Status:** Phase 2 naturalized-flow series and Phase 3 reservoir parameter estimates are generated and structurally validated; model operation experiments are later phases.
 
 ## Purpose
 
@@ -65,6 +65,42 @@ out/naturalized/
 
 The generated dataset is in the ignored `out/naturalized/` directory and is not committed. The workflow requires the existing NetCDF-enabled `src_main/MAIN_cmf`, the Mekong map/mapping files, annual NetCDF files for the selected years, and Python with `netCDF4` for forcing and product checks. It does not build the model, download/regenerate runoff, or modify shared inputs.
 
+## Phase 3 parameter estimation
+
+The Phase 3 workflow uses only the 1981–2010 annual estimation outputs and the
+existing Mekong river-reservoir allocation table. It runs these Tutorial-local
+wrappers in order:
+
+```sh
+sh "$CMF_V50_ROOT/tutorial/ext03-reservoir_operation/s02-flow_statistics.sh"
+sh "$CMF_V50_ROOT/tutorial/ext03-reservoir_operation/s03-return_period_discharge.sh"
+sh "$CMF_V50_ROOT/tutorial/ext03-reservoir_operation/s04-storage_estimates.sh"
+sh "$CMF_V50_ROOT/tutorial/ext03-reservoir_operation/s05-build_dam_params.sh"
+```
+
+The wrappers call reusable implementations under `map/tools/code/`. All
+generated products remain under the ignored
+`out/reservoir_parameters/` directory:
+
+| Product | Content |
+| --- | --- |
+| `discharge_statistics.nc` | GRanD IDs, simulation years, annual selected peaks, annual mean flow, long-term mean flow, and valid daily counts. Annual-file names define year membership; interval-end timestamps are not regrouped by their calendar year. |
+| `return_period_discharge.csv` | Header-first Q100 estimates, Qn, valid year count, status, and invalid-estimate reason, keyed by GRanD ID. |
+| `storage_estimates.csv` | GRSAD/ReGeom flood-storage estimates, total capacity, method, and fallback reason, keyed by GRanD ID. |
+| `dam_params.csv` | Header-first model-parameter candidate table, with explicit units and one-based map indices. |
+| `selection_report.csv` | Selected, excluded, and ambiguous same-cell allocations with reasons. |
+
+The calculations preserve the legacy 56-day-order local peak selection,
+Gumbel L-moment Q100 estimator, GRSAD 75th-percentile area and ReGeom storage
+curve procedure, 37% capacity fallback, and Qf thresholds. The same-cell rule
+selects greatest total capacity and then greatest flood storage; any remaining
+tie is reported as ambiguous instead of choosing by drainage area. The final
+table is ready for the named-column reader planned for Phase 4; the current
+Fortran reader still uses its existing legacy format, so this file is not yet a
+supported model input. A 100-year estimate based on this 30-year series is an
+extrapolation and is not evidence of hydrological reliability. The local
+GRSAD edition provenance limitation recorded in Phase 0 also remains.
+
 ## Later tutorial phases
 
-Phase 2 prepares ordinary daily `outflw` data for later sampling at allocated reservoir cells. Parameter estimation, named `dam_params.csv` model input, reservoir-specific CSV/NetCDF diagnostics, continuous Year-by-Year activation, and MPI behavior belong to later approved phases. Their completion is not implied by the Phase 2 workflow or its short functional validation. See the [authoritative reservoir scheme design](../../docs/reservoir_operation_scheme_design.md).
+Phase 2 prepares ordinary daily `outflw` data; Phase 3 samples the allocated reservoir cells and estimates parameter candidates. The header-first `dam_params.csv` is not yet consumed by the existing Fortran reader. Named-column model input, reservoir-specific CSV/NetCDF diagnostics, continuous Year-by-Year activation, and MPI behavior belong to later approved phases. See the [authoritative reservoir scheme design](../../docs/reservoir_operation_scheme_design.md).

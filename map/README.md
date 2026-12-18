@@ -150,7 +150,7 @@ See the [v5 tools guide](tools/README.md#grads-ctl-files) for supported registry
 - Generating an `inpmat` lookup table that maps an external runoff grid onto the CaMa-Flood unit catchments. One matrix is specific to a map and a forcing-grid definition; it must match the forcing grid and its orientation.
 - Allocating gauges, dams, or level stations, and creating basin, sub-basin, or other diagnostic products.
 
-The [legacy v4 parameter-tools README](src/src_param/README.md), v5 [parameter workflow guide](tools/script_params/README.md), and [reservoir allocation guide](tools/script_reservoir/README.md) document the available workflows. Check each workflow's grid and format assumptions before reusing an input matrix; the v4 and v5 naming conventions are intentionally distinct.
+The [legacy v4 parameter-tools README](src/src_param/README.md), v5 [parameter workflow guide](tools/script_params/README.md), and [reservoir allocation and estimation guide](tools/script_reservoir/README.md) document the available workflows. The Phase 3 header-first `dam_params.csv` is not yet accepted by the current Fortran reader; the named-column reader is a separate Phase 4 task. Check each workflow's grid and format assumptions before reusing an input matrix; the v4 and v5 naming conventions are intentionally distinct.
 
 ### Reservoir and dam information
 

@@ -1,0 +1,14 @@
+column,required,data_type,units,description,missing_value
+GRAND_ID,yes,integer,1,Stable GRanD reservoir identifier,not allowed
+DamName,yes,string,1,Reservoir name from the allocation table,not allowed
+DamLat_deg,yes,float,degrees_north,Latitude from the map allocation,not allowed
+DamLon_deg,yes,float,degrees_east,Longitude from the map allocation,not allowed
+UpArea_km2,yes,float,km2,CaMa-Flood upstream drainage area at the allocated river cell,not allowed
+DamIX,yes,integer,1,One-based CaMa-Flood map column index,not allowed
+DamIY,yes,integer,1,One-based CaMa-Flood map row index,not allowed
+FloodStorage_mcm,yes,float,10^6 m3,Flood-control storage capacity including the documented fallback estimate,not allowed
+ConservationStorage_mcm,yes,float,10^6 m3,Total storage capacity minus flood-control storage capacity,not allowed
+TotalStorage_mcm,yes,float,10^6 m3,GRanD total reservoir storage capacity,not allowed
+Qn_m3s,yes,float,m3 s-1,Long-term mean naturalized discharge at the allocated cell,not allowed
+Qf_m3s,yes,float,m3 s-1,Flood discharge threshold estimated using the legacy Q100 rules,not allowed
+ConstructionYear,yes,integer,year,GRanD construction year; -99 denotes unavailable or unspecified year,-99

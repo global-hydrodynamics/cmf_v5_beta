@@ -9,3 +9,6 @@
 {"request_hash": "620b016751437d376fbb9c44a6180bde33d8f8107cf12799faf985231072a453", "request_id": "dt0303-repo-mek-correction-start", "results": [{"event_id": "EV-1115", "task_id": "DT-0303"}]}
 {"request_hash": "db14bc60c458655ff3ee4735decc7a01abe3b9d2dddeec48e8d74dbdb0f92019", "request_id": "dt0304-fullrun-vr", "results": [{"event_id": "EV-1119", "validation_id": "VR-0350"}]}
 {"request_hash": "de4043d9f9c33aca936c82f785845c9e258a5331e9b0abc8866c80df2ceb4414", "request_id": "dt0304-finish", "results": [{"event_id": "EV-1120", "task_id": "DT-0304"}]}
+{"request_hash": "daf9daa7d22e1ed6ba07b6dfd4236fe38c75551c5e4cb20481941afca41b46f9", "request_id": "dt0305-phase3-start", "results": [{"event_id": "EV-1121", "task_id": "DT-0305"}]}
+{"request_hash": "3341d48b13202b7b0f0176eb3b2cc873680b033148d6f426e8cdaedfe807012a", "request_id": "dt0305-qf-manual-code-discrepancy", "results": [{"event_id": "EV-1122", "gap_id": "KG-0049"}]}
+{"request_hash": "efd45f91b756d84127bf327bd74bf8092c47cff91cee62e2e7b543d030ec1298", "request_id": "dt0305-phase3-validation", "results": [{"event_id": "EV-1123", "validation_id": "VR-0351"}]}
