@@ -34,6 +34,28 @@ MANIFEST="${RUN_ROOT}/run_config.txt"
 
 cmf_check_init "Naturalized Mekong runoff simulation"
 
+check_no_later_year_products() {
+    INCOMPLETE_YEAR=$1
+    LATER_YEAR=$((INCOMPLETE_YEAR + 1))
+    while [ "$LATER_YEAR" -le "$LAST_YEAR" ]; do
+        LATER_NEXT_YEAR=$((LATER_YEAR + 1))
+        LATER_YEAR_DIR="$WORK_DIR/$LATER_YEAR"
+        LATER_MARKER="$LATER_YEAR_DIR/year.complete"
+        LATER_RESTART="$RESTART_DIR/restart$(printf '%04d010100' "$LATER_NEXT_YEAR").nc"
+        if [ "$LATER_YEAR" -le "$SPINUP_END_YEAR" ]; then
+            LATER_OUTPUT_DIR="$SPINUP_DIR"
+        else
+            LATER_OUTPUT_DIR="$ESTIMATION_DIR"
+        fi
+        LATER_OUTPUT="$LATER_OUTPUT_DIR/o_outflw${LATER_YEAR}.nc"
+        if [ -e "$LATER_MARKER" ] || [ -e "$LATER_OUTPUT" ] || [ -e "$LATER_RESTART" ] || [ -e "$LATER_YEAR_DIR" ]; then
+            printf '[ERROR] Later-year products exist for %s after incomplete year %s; refusing to guess how to repair the Restart history.\n' "$LATER_YEAR" "$INCOMPLETE_YEAR" >&2
+            exit 1
+        fi
+        LATER_YEAR=$LATER_NEXT_YEAR
+    done
+}
+
 case "$RUN_MODE" in
     fresh|resume) ;;
     *) printf '[ERROR] RUN_MODE must be fresh or resume (got %s).\n' "$RUN_MODE" >&2; exit 2 ;;
@@ -127,9 +149,30 @@ while [ "$YEAR" -le "$LAST_YEAR" ]; do
         YEAR=$NEXT_YEAR
         continue
     fi
-    if [ -e "$OUTPUT_FILE" ] || [ -e "$RESTART_FILE" ] || [ -e "$MARKER" ]; then
+    if [ "$RUN_MODE" = "resume" ]; then
+        check_no_later_year_products "$YEAR"
+        if [ "$YEAR" -gt "$FIRST_YEAR" ]; then
+            PREVIOUS_YEAR=$((YEAR - 1))
+            PREVIOUS_OUTPUT_DIR="$ESTIMATION_DIR"
+            if [ "$PREVIOUS_YEAR" -le "$SPINUP_END_YEAR" ]; then
+                PREVIOUS_OUTPUT_DIR="$SPINUP_DIR"
+            fi
+            PREVIOUS_OUTPUT="$PREVIOUS_OUTPUT_DIR/o_outflw${PREVIOUS_YEAR}.nc"
+            PREVIOUS_RESTART="$RESTART_DIR/restart$(printf '%04d010100' "$YEAR").nc"
+            if [ ! -f "$WORK_DIR/$PREVIOUS_YEAR/year.complete" ]; then
+                printf '[ERROR] Previous year %s is not marked complete; refusing to resume %s.\n' "$PREVIOUS_YEAR" "$YEAR" >&2
+                exit 1
+            fi
+            "$PYTHON_CMD" "$HELPER" validate-year "$PREVIOUS_OUTPUT" "$PREVIOUS_RESTART" "$PREVIOUS_YEAR" 80 120
+        fi
+        if [ -e "$OUTPUT_FILE" ] || [ -e "$RESTART_FILE" ] || [ -e "$YEAR_DIR" ]; then
+            printf '[INFO] Replacing only incomplete-year products for %s.\n' "$YEAR"
+            rm -f "$OUTPUT_FILE" "$RESTART_FILE"
+            rm -rf "$YEAR_DIR"
+        fi
+    elif [ -e "$OUTPUT_FILE" ] || [ -e "$RESTART_FILE" ] || [ -e "$MARKER" ]; then
         printf '[ERROR] Partial or unmarked products exist for year %s; refusing to overwrite.\n' "$YEAR" >&2
-        printf 'Inspect %s and %s, then preserve, move, or remove only the partial tutorial outputs manually.\n' "$OUTPUT_FILE" "$RESTART_FILE" >&2
+        printf 'Use RUN_MODE=resume to replace the first incomplete year, or select a new RUN_ROOT.\n' >&2
         exit 1
     fi
     if [ "$YEAR" -gt "$FIRST_YEAR" ]; then

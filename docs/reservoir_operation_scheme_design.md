@@ -45,9 +45,11 @@ The phases are gated. Completion of a design decision does not imply implementat
 
 The selected forcing is the repository-tracked `inp/repo-mek_1deg/` sample: annual NetCDF files `runoff1979.nc` through `runoff2010.nc`, 32 years and 11,688 daily records. The grid is 20 × 30 over 90–110°E and 5–35°N. The float32 `runoff(time, latitude, longitude)` variable is in `mm day-1`, uses `-999` for missing values, and has daily CF time bounds with a `proleptic_gregorian` calendar. Use the matching Mekong `inpmat_repo-mek_1deg.nc` and `diminfo_repo-mek_1deg.nml`. The annual NetCDF input interface is `LINPCDF=.TRUE.`, `CROFFREQ="YEAR"`, `CROFPRE="runoff"`, `CROFSUF=".nc"`, with runoff and time variables named `runoff` and `time`.
 
-Use 1979–1980 for spin-up and retain 1981–2010 as the 30-year interval intended for subsequent discharge-statistics work. This data coverage is sufficient for the planned period, but the full naturalized simulation has not yet been run, and no estimator or return-period result is claimed. A focused 2000–2001 run validates the forcing/mapping interface and one annual Restart handoff only.
+The matching model map is `map/mekong_15min/`, with 80 × 120 cells at 15 arc-minutes (0.25°).
 
-Run non-MPI with OpenMP, `LDAMOUT=.FALSE.`, standard daily NetCDF `outflw`, and standard annual NetCDF Restarts. Annual runs must be continuous, use the prior year’s final Restart, respect leap years, and emit one correctly dated daily output file per year. Keep annual namelists and logs. The full 1979–2010 run is a production research task, separate from the bounded workflow validation.
+Use 1979–1980 for spin-up and retain 1981–2010 as the 30-year interval for subsequent discharge-statistics work. The complete naturalized simulation has been run, with all 32 annual outputs and Restart handoffs checked. This confirms execution and product integrity, not hydrological accuracy or estimator/return-period validity. A separate 2000–2001 run remains a focused forcing/mapping interface check.
+
+Run non-MPI with OpenMP, `LDAMOUT=.FALSE.`, standard daily NetCDF `outflw`, and standard annual NetCDF Restarts. Annual runs must be continuous, use the prior year’s final Restart, respect leap years, and emit one correctly dated daily output file per year. Keep annual namelists and logs. The generated full-period products and annual work logs remain in the ignored Tutorial output directory.
 
 The execution workflow distinguishes a fresh run from resume, protects existing results, rejects missing/incomplete outputs or Restarts, and retains completed years after interruption. Do not add a general scheduler or checkpoint framework.
 
@@ -57,7 +59,7 @@ The execution workflow distinguishes a fresh run from resume, protects existing 
 | --- | --- | --- |
 | 0 — Survey and design | Inspect legacy science, local source data, v5 interfaces, package policy, and candidate inputs. | Complete; historical survey and Work Report linked below. |
 | 1 — Data and preprocessing organization | Centralize shared reservoir sources, register package selections, remove only byte-identical GRSAD duplicates, and separate the allocation workflow. | Complete; DT-0301/VR-0347. The external store was not synchronized. |
-| 2 — Naturalized discharge simulation | Confirm forcing coverage and matrix compatibility; choose spin-up and estimation dates; run annual daily `outflw` with NetCDF Restarts. | Workflow implemented and the 2000–2001 annual NetCDF forcing/Restart path is functionally validated. The repository sample covers 1979–2010; the full run and 1981–2010 statistical series have not yet been generated. See the [Phase 2 Work Report](reservoir_operation_phase2_work_report.md). |
+| 2 — Naturalized discharge simulation | Confirm forcing coverage and matrix compatibility; choose spin-up and estimation dates; run annual daily `outflw` with NetCDF Restarts. | Workflow and safe resume implemented; full 1979–2010 annual NetCDF `outflw`/Restart series generated and validated. The 1981–2010 statistical input contains 10,957 daily records. No hydrological or estimator validation is claimed. See the [Phase 2 Work Report](reservoir_operation_phase2_work_report.md). |
 | 3 — Parameter-estimation refactor | Port v4 estimation steps, preserve current calculations, create header-first `dam_params.csv`, apply the approved tie-break. | Future; compare controlled equivalent inputs and document unresolved connectivity cases. |
 | 4 — Model parameter interface | Read named CSV columns; validate units, ranges, missing data, IDs, and one-based indices; preserve both operation schemes. | Future; focused parser and representative serial/OpenMP runtime checks. |
 | 5 — Reservoir diagnostics | Add reservoir-specific CSV/NetCDF output under the approved contract. | Future; verify dimensions, timestamps, units, values, and layouts. |
@@ -67,7 +69,7 @@ The execution workflow distinguishes a fresh run from resume, protects existing 
 
 ## 5. Open technical details
 
-- Generate and validate the full 1979–2010 naturalized series before Phase 3 uses 1981–2010 as its statistical input. The short 2000–2001 run is an interface check only.
+- Phase 3 must review the generated 1981–2010 daily discharge input and independently validate estimator behavior and scientific interpretation; Phase 2 output-contract validation does not establish hydrological accuracy.
 - The local GRSAD README’s record/date description differs from the retained local inventory; the exact local edition remains unmatched. Preserve this provenance limitation even though redistribution approval is recorded.
 - GRSAD cloud-fraction scale and the treatment of single-point ReGeom curves require explicit downstream handling if those fields affect estimation.
 - Final reservoir-output option names, filenames, and CSV segmentation limits are implementation details for Phase 5.

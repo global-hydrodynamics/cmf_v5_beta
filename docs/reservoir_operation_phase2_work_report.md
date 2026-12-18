@@ -1,33 +1,25 @@
 # Reservoir Operation Scheme Refactoring — Phase 2 Work Report
 
-**Date:** 2026-12-18  **Current task:** DT-0303 (forcing correction)  **Validation:** VR-0349  **Scope:** Correct the Phase 2 forcing selection to the repository Mekong annual NetCDF dataset and rerun a short annual-chain check.
+**Date:** 2026-12-18  **Current task:** DT-0304 (Phase 2 finalization)  **Validation:** VR-0350  **Scope:** Correct map-resolution documentation, make interrupted-year resume safe, and generate/validate the complete 1979–2010 naturalized discharge dataset.
 
-## Corrected forcing and period
+## Final Phase 2 result
 
-The maintainer clarified that Phase 2 must use `inp/repo-mek_1deg/`, not `test-glb_1deg`. The selected tracked dataset contains annual files `runoff1979.nc` through `runoff2010.nc` (32 years, 11,688 daily records). Its grid is 20 × 30, covering 90–110°E and 5–35°N, with float32 `runoff(time, latitude, longitude)` in `mm day-1`, missing value `-999`, and daily CF time bounds using the `proleptic_gregorian` calendar. The matching Mekong metadata are `diminfo_repo-mek_1deg.nml` and `inpmat_repo-mek_1deg.nc`; the matrix has four weights per 80 × 120 model cell. The runoff and map inputs were read only.
+The configured 1979–2010 naturalized Mekong simulation completed using the tracked `inp/repo-mek_1deg/` annual NetCDF forcing and matching `map/mekong_15min/inpmat_repo-mek_1deg.nc` / `diminfo_repo-mek_1deg.nml`. The model grid is **80 × 120 at 15 arc-minutes** (0.25°); the runoff grid is 20 × 30 at 1°. This corrects the earlier mistaken description of the map resolution as arc-seconds.
 
-The workflow now defaults to 1979–2010, separates 1979–1980 spin-up from 1981–2010 estimation-period outputs, and uses annual NetCDF forcing (`CROFFREQ="YEAR"`, `LINPCDF=.TRUE.`, `runoffYYYY.nc`, variables `runoff` and `time`). The existing map, NetCDF matrix, daily `outflw` NetCDF and annual NetCDF Restart interfaces remain in use. The 32-year record provides the intended 30-year estimation-period input coverage, but the full model run and downstream statistical estimation have not been performed.
+All 32 annual runs completed with daily gridded NetCDF `outflw` and annual NetCDF Restart handoffs. The 1979–1980 spin-up outputs contain 731 daily records. The retained 1981–2010 period contains **10,957 daily discharge records**; together, 1979–2010 contains **11,688 records**. The final Restart is `restart2011010100.nc`, timestamped 2011-01-01 00:00. Each annual output, Restart state, time axis, dimensions, and expected record count passed the checker. The next-year namelists reference the preceding annual Restart. No model warning, error, or fatal lines were found in the captured model logs.
 
-## Historical initial run
+The full run used OpenMP 4 on the existing NetCDF-enabled executable. It took 771 seconds wall time (about 12 min 51 sec); per-year runtime records sum to 767 seconds, with 23–25 seconds per year. These timings are descriptive of this run and environment, not a performance benchmark. The output root is `tutorial/ext03-reservoir_operation/out/naturalized/` and is ignored by Git. The annual `outflw` and Restart products occupy about 294 MiB total; the whole run tree, including year work directories and logs, occupies about 1.27 GiB. No generated model data were added to Git.
 
-DT-0302/VR-0348 records a real two-year model run using the sibling v4 `test-glb_1deg` Binary sample. That run and its results are not being represented as repo-mek validation. The maintainer's clarification changes the accepted Phase 2 forcing and data path; VR-0348 remains an accurate historical record of the superseded run. Its ignored output tree was preserved under `out/superseded_test-glb_1deg/`. No source data or prior result was deleted.
+## Resume safety
 
-## Implementation and focused validation
+Resume mode validates and skips completed years in sequence. At the first incomplete year it now requires the preceding year's completion marker and validates that year's daily output and following-January-1 Restart before using it. Before removing only the incomplete year's exact output, Restart, and work directory, it checks that no later-year marker, output, Restart, or work directory exists. If later products are present after a gap, the workflow stops without changing the incomplete year, because it cannot safely infer the Restart history.
 
-The Shell workflow and checker now use the tracked annual NetCDF forcing and matching `repo-mek_1deg` map matrix/DIMINFO. A focused 2000–2001 run was performed in a separate ignored output root, with 2000 classified as spin-up and 2001 as a one-year estimation demonstration.
+Focused recovery testing simulated an interruption at 2001 after a completed 2000 run. Resume preserved the completed 2000 output and Restart byte-for-byte, validated the Restart handoff, and regenerated and validated 2001. A separate synthetic inconsistent-history case confirmed that a later-year work directory causes refusal before cleanup; the incomplete-year product remained unchanged. This was a controlled recovery check, not a second full simulation.
 
-- Preflight validated both annual NetCDF files and all 731 contiguous daily intervals; the runoff grid was 20 × 30. The matching matrix dimensions and four weights per 80 × 120 model cell were confirmed.
-- The existing NetCDF-enabled model executable completed both years with OpenMP 4. The 2000 output contains 366 daily `outflw` records in `m3/s`, labeled 2000-01-02 through 2001-01-01; the 2001 output contains 365 records through 2002-01-01.
-- The 2001 namelist reads `restart2001010100.nc` from the 2000 run. Readable final Restarts were produced for both annual boundaries: `restart2001010100.nc` and `restart2002010100.nc`.
-- The checker's output validation passed for both annual files and Restart states. Shell syntax and Python compilation checks passed.
-- Existing wrong-source outputs were retained under a superseded directory, and the accepted run used a distinct `smoke_repo-mek_2000_2001` output root.
+## Earlier forcing correction and superseded run
 
-This verifies the corrected runoff/mapping interface and a single annual Restart transition on this Mekong setup. It does not validate the full 1979–2010 run, reservoir parameter estimation, hydrological accuracy, or the scientific reliability of any return-period estimate.
+DT-0303 corrected the forcing selection from the sibling v4 `test-glb_1deg` sample to the intended repository Mekong annual NetCDF dataset. DT-0302/VR-0348 remains an accurate historical record of a two-year run made with the superseded Binary forcing. Its ignored products were preserved under `out/superseded_test-glb_1deg/`; they are not represented as evidence for the accepted forcing. The separate 2000–2001 `repo-mek_1deg` focused check remains preserved under `out/smoke_repo-mek_2000_2001/`.
 
-## Phase 1 follow-up corrections
+## Validation boundary and next phase
 
-DT-0302 also recorded three approved Phase 1 corrections: removing the obsolete Rhine dam allocation wrapper; selecting the original GRSAD README with intended source records; and consolidating the reservoir design specification. The focused package-data checks previously recorded under VR-0348 are retained as historical evidence and are not repeated as part of DT-0303.
-
-## Phase 3 readiness
-
-The corrected repository forcing and matching input matrix provide a 1979–2010 basis for the intended 30-year estimation period after two spin-up years. The full naturalized simulation must still be generated and validated before Phase 3 consumes that series. Phase 3 must separately assess estimator implementation and scientific interpretation; no estimator or return-period result is claimed here.
+This work confirms annual execution, data coverage, output structure, and Restart continuity for this Mekong configuration. It does not establish hydrological accuracy, validate the naturalized-flow assumptions, estimate reservoir parameters, assess return periods, or validate reservoir operation. Phase 3 should review the 1981–2010 discharge series as an estimator input and perform its own scientific and statistical validation. The tutorial as a whole remains incomplete.

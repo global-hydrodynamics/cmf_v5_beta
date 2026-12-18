@@ -131,6 +131,13 @@ def validate_year(output_path: Path, restart_path: Path, year: int, nx: int, ny:
         with Dataset(restart_path) as restart:
             if "time" not in restart.variables or len(restart.variables["time"]) != 1:
                 raise ValueError("Restart must contain one time record")
+            restart_time = restart.variables["time"]
+            if not getattr(restart_time, "units", ""):
+                raise ValueError("Restart time coordinate has no units")
+            restart_calendar = getattr(restart_time, "calendar", "standard")
+            restart_stamp = num2date(restart_time[:], units=restart_time.units, calendar=restart_calendar)[0]
+            if (restart_stamp.year, restart_stamp.month, restart_stamp.day, restart_stamp.hour) != (year + 1, 1, 1, 0):
+                raise ValueError(f"Restart time is not the following January 1 at 00:00: {restart_stamp}")
             for variable_name in ("rivsto", "fldsto"):
                 if variable_name not in restart.variables:
                     raise ValueError(f"Restart state variable is missing: {variable_name}")
