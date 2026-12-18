@@ -158,3 +158,12 @@ source GRSAD/ReGeom datasets, existing map data,
 naturalized model outputs, and external Package Additional Data store were not
 modified. Generated Tutorial products remain ignored and are not included in
 Git.
+
+## Follow-up history
+
+The findings above record the original DT-0305 compatibility implementation at
+that time. Subsequent corrections, decisions, and regenerated parameter
+products are recorded separately in the [Phase 3 follow-up Work Report](reservoir_operation_phase3_followup_work_report.md)
+for DT-0306. That follow-up supersedes the then-open Qf question and corrects
+the ReGeom repeated-area interpolation behavior; the original comparison and
+its measurements remain unchanged as historical evidence.

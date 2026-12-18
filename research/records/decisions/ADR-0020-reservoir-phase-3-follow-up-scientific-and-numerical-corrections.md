@@ -1,0 +1,9 @@
+# ADR-0020: Reservoir Phase 3 follow-up scientific and numerical corrections
+
+- **Event ID:** `EV-1126`
+- **Task ID:** `DT-0306`
+- **Title:** Reservoir Phase 3 follow-up scientific and numerical corrections
+- **Status:** accepted
+- **Rationale:** The maintainer approved retaining the v4 executable Qf=2*Qn branch with its historical PR #105 rationale; correcting ReGeom stage ordering so the scaled area is linearly interpolated once and storage is scaled once to GRanD total capacity; regularizing only duplicate area coordinates in memory using source precision and adjacent distinct spacing while preserving original depth/storage rows and order; and applying area_Input as the third same-cell criterion after total and flood storage, with unresolved invalid/equal cases remaining ambiguous.
+
+Phase 3 follow-up decisions. A: keep Qf=2*Qn when 0.4*Q100 is below Qn. v4 PR #105 records that 1.1*Qn could fall below the operation scheme effective normal-flow threshold and invert its storage-outflow relation; this is the historical rationale, not a universal validity claim. B: preserve GRSAD filtering and percentile; scale the target area to ReGeom max area; interpolate once on a strictly increasing in-memory area coordinate; scale the resulting ReGeom storage once by GRanD total/ReGeom max storage; derive flood storage as the remaining capacity. Duplicate area values are not averaged or dropped. Their coordinate adjustment is bounded by one-millionth of the smaller of the 0.01 km2 source precision and adjacent distinct spacing, weighted 99% by cumulative storage increments and 1% by deterministic row order. C: select same-cell reservoirs by total storage, flood storage, then valid area_Input; area_CaMa continues to populate final UpArea_km2. Missing/invalid/equal last-stage values are ambiguous. This is accepted for Phase 3 and does not start Phase 4.

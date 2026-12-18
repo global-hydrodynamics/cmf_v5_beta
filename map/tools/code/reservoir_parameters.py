@@ -3,9 +3,9 @@
 Inputs: river allocations, keyed discharge estimates, and keyed storage estimates.
 Outputs: model-parameter candidate CSV and a separate selection/exclusion report.
 Calculation: retain the v4 Qf and 37% storage fallback rules, then select one
-reservoir per map cell by total and flood-storage capacity. Remaining ties are
-reported as ambiguous. The current count-prefixed Fortran reader cannot yet read
-the header-first output; Phase 4 adds that interface.
+reservoir per map cell by total capacity, flood storage, and input drainage area.
+Remaining ties are reported as ambiguous. The current count-prefixed Fortran
+reader cannot yet read the header-first output; Phase 4 adds that interface.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ PARAMETER_FIELDS = (
 )
 SELECTION_FIELDS = (
     "GRAND_ID", "DamName", "DamIX", "DamIY", "Status", "Reason",
-    "TotalStorage_mcm", "FloodStorage_mcm",
+    "TotalStorage_mcm", "FloodStorage_mcm", "AreaInput_km2",
 )
 
 
@@ -87,6 +87,8 @@ def assemble_parameters(allocation_path: Path, flow_path: Path, storage_path: Pa
 
         qf = q100 * 0.3
         if qf < qn:
+            # v4 PR #105 raised this fallback from 1.1*Qn to 2.0*Qn because
+            # the smaller value could invert the effective storage-outflow curve.
             qf = q100 * 0.4 if q100 * 0.4 >= qn else qn * 2.0
         record = {
             "allocation": item,
@@ -106,27 +108,69 @@ def assemble_parameters(allocation_path: Path, flow_path: Path, storage_path: Pa
     selected_ids = set()
     for cell_records in by_cell.values():
         if len(cell_records) == 1:
-            selected_ids.add(cell_records[0]["allocation"].grand_id)
+            item = cell_records[0]["allocation"]
+            selected_ids.add(item.grand_id)
+            _set_decision(decisions, item.grand_id, "selected", "unique_in_cell")
             continue
         max_total = max(r["TotalStorage_mcm"] for r in cell_records)
         tied = [r for r in cell_records if r["TotalStorage_mcm"] == max_total]
+        criterion = "highest_total_storage"
         if len(tied) > 1:
             max_flood = max(r["FloodStorage_mcm"] for r in tied)
+            total_tied = tied
             tied = [r for r in tied if r["FloodStorage_mcm"] == max_flood]
+            for record in total_tied:
+                if record not in tied:
+                    _set_decision(decisions, record["allocation"].grand_id,
+                                  "excluded", "lower_flood_storage")
+            criterion = "highest_flood_storage"
+        if len(tied) > 1:
+            # area_Input is a practical proxy for downstream position within a
+            # shared model cell; it does not establish tributary connectivity.
+            if any(not np.isfinite(r["allocation"].input_area_km2) for r in tied):
+                for record in tied:
+                    item = record["allocation"]
+                    _set_decision(decisions, item.grand_id, "ambiguous",
+                                  "same_cell_tie_input_area_missing_or_invalid")
+                for record in cell_records:
+                    item = record["allocation"]
+                    if record not in tied and _decision_status(decisions, item.grand_id) != "excluded":
+                        _set_decision(decisions, item.grand_id, "excluded", "lower_selection_priority")
+            else:
+                max_input_area = max(r["allocation"].input_area_km2 for r in tied)
+                area_tied = [r for r in tied if r["allocation"].input_area_km2 == max_input_area]
+                for record in tied:
+                    if record not in area_tied:
+                        _set_decision(decisions, record["allocation"].grand_id,
+                                      "excluded", "lower_input_upstream_area")
+                tied = area_tied
+                criterion = "largest_input_upstream_area"
         if len(tied) == 1:
             selected_ids.add(tied[0]["allocation"].grand_id)
+            _set_decision(decisions, tied[0]["allocation"].grand_id,
+                          "selected", criterion)
             for record in cell_records:
                 if record is not tied[0]:
                     item = record["allocation"]
-                    _set_decision(decisions, item.grand_id, "excluded", "same_cell_lower_storage")
-        else:
+                    if _decision_status(decisions, item.grand_id) != "excluded":
+                        if record["TotalStorage_mcm"] < max_total:
+                            reason = "lower_total_storage"
+                        elif record["FloodStorage_mcm"] < max_flood:
+                            reason = "lower_flood_storage"
+                        else:
+                            reason = "lower_input_upstream_area"
+                        _set_decision(decisions, item.grand_id, "excluded", reason)
+        elif all(_decision_status(decisions, record["allocation"].grand_id) != "ambiguous"
+                 for record in tied):
             for record in tied:
                 item = record["allocation"]
-                _set_decision(decisions, item.grand_id, "ambiguous", "same_cell_total_and_flood_storage_tie")
+                _set_decision(decisions, item.grand_id, "ambiguous",
+                              "same_cell_total_flood_and_input_area_tie")
             for record in cell_records:
                 if record not in tied:
                     item = record["allocation"]
-                    _set_decision(decisions, item.grand_id, "excluded", "same_cell_lower_storage")
+                    if _decision_status(decisions, item.grand_id) != "excluded":
+                        _set_decision(decisions, item.grand_id, "excluded", "lower_selection_priority")
 
     parameter_rows = []
     for record in eligible:
@@ -148,7 +192,6 @@ def assemble_parameters(allocation_path: Path, flow_path: Path, storage_path: Pa
             "Qf_m3s": csv_number(record["Qf_m3s"]),
             "ConstructionYear": item.construction_year,
         })
-        _set_decision(decisions, item.grand_id, "selected", "unique_or_highest_storage_in_cell")
     return parameter_rows, decisions
 
 
@@ -162,6 +205,7 @@ def _decision(item, status, reason, storage):
         "Reason": reason,
         "TotalStorage_mcm": storage.get("TotalStorage_mcm", "") if storage else "",
         "FloodStorage_mcm": storage.get("FloodStorage_mcm", "") if storage else "",
+        "AreaInput_km2": csv_number(item.input_area_km2),
     }
 
 
@@ -171,6 +215,10 @@ def _set_decision(decisions, grand_id, status, reason):
             row["Status"] = status
             row["Reason"] = reason
             return
+
+
+def _decision_status(decisions, grand_id):
+    return next(row["Status"] for row in decisions if row["GRAND_ID"] == grand_id)
 
 
 def main() -> int:

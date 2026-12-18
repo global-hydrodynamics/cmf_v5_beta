@@ -13,3 +13,5 @@
 {"request_hash": "3341d48b13202b7b0f0176eb3b2cc873680b033148d6f426e8cdaedfe807012a", "request_id": "dt0305-qf-manual-code-discrepancy", "results": [{"event_id": "EV-1122", "gap_id": "KG-0049"}]}
 {"request_hash": "efd45f91b756d84127bf327bd74bf8092c47cff91cee62e2e7b543d030ec1298", "request_id": "dt0305-phase3-validation", "results": [{"event_id": "EV-1123", "validation_id": "VR-0351"}]}
 {"request_hash": "2c9c8a2f19b9a856e2da6f7354c6960f41b2f1039e32aba4ed1ed03af2d24aa1", "request_id": "dt0305-phase3-finish", "results": [{"event_id": "EV-1124", "task_id": "DT-0305"}]}
+{"request_hash": "4f222ec11a07d2e44f7480df7024408fe40da67f44aaa3f036ebfd161f410d25", "request_id": "dt0306-phase3-followup-start", "results": [{"event_id": "EV-1125", "task_id": "DT-0306"}]}
+{"request_hash": "e09c5b44a004eb82dd17003f8f838fc2ac3e6f5a94c8dcfde896a6a5843e7aba", "request_id": "dt0306-kg0049-resolution", "results": [{"event_id": "EV-1128", "gap_id": "KG-0049"}]}

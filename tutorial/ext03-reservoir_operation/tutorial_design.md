@@ -86,20 +86,37 @@ generated products remain under the ignored
 | --- | --- |
 | `discharge_statistics.nc` | GRanD IDs, simulation years, annual selected peaks, annual mean flow, long-term mean flow, and valid daily counts. Annual-file names define year membership; interval-end timestamps are not regrouped by their calendar year. |
 | `return_period_discharge.csv` | Header-first Q100 estimates, Qn, valid year count, status, and invalid-estimate reason, keyed by GRanD ID. |
-| `storage_estimates.csv` | GRSAD/ReGeom flood-storage estimates, total capacity, method, and fallback reason, keyed by GRanD ID. |
+| `storage_estimates.csv` | Keyed GRSAD/ReGeom diagnostics: unscaled `ObservedArea75_km2`, ReGeom-scaled `ScaledArea75_km2`, flood and total storage, method, fallback reason, and `RepeatedAreaRegularized`. Missing area diagnostics are blank; negative flood-storage values are documented fallback sentinels consumed by s05. |
 | `dam_params.csv` | Header-first model-parameter candidate table, with explicit units and one-based map indices. |
 | `selection_report.csv` | Selected, excluded, and ambiguous same-cell allocations with reasons. |
 
-The calculations preserve the legacy 56-day-order local peak selection,
-Gumbel L-moment Q100 estimator, GRSAD 75th-percentile area and ReGeom storage
-curve procedure, 37% capacity fallback, and Qf thresholds. The same-cell rule
-selects greatest total capacity and then greatest flood storage; any remaining
-tie is reported as ambiguous instead of choosing by drainage area. The final
-table is ready for the named-column reader planned for Phase 4; the current
-Fortran reader still uses its existing legacy format, so this file is not yet a
-supported model input. A 100-year estimate based on this 30-year series is an
-extrapolation and is not evidence of hydrological reliability. The local
-GRSAD edition provenance limitation recorded in Phase 0 also remains.
+The calculations use the legacy 56-day-order local peak selection, Gumbel
+L-moment Q100 estimator, GRSAD 75th-percentile area and ReGeom storage curve,
+37% capacity fallback, and Qf thresholds. GRSAD area is scaled to the ReGeom
+maximum-area range before one linear interpolation. The interpolated ReGeom
+storage is then scaled once to GRanD total capacity; flood-control storage is
+the remainder. Duplicate ReGeom area coordinates receive a tiny in-memory
+strictly increasing adjustment proportional to storage increments (with a
+small row-order component only to resolve equal storage values). Source depth,
+storage, row ordering, and distinct area values are retained. The adjustment
+span is one-millionth of the smaller of the documented 0.01 km² source area
+precision and neighboring distinct-area gap, and does not modify the source
+files. It is a numerical regularization of an underdetermined area-storage
+curve, not additional observational information.
+
+For same-cell selection, the workflow prefers greatest total storage, then
+greatest flood-control storage, then greatest valid `area_Input`. Input drainage
+area is a practical proxy for downstream position within a cell, but does not
+prove river-network connectivity across tributaries. Missing/invalid or equal
+values leave candidates ambiguous. The final `UpArea_km2` remains the allocated
+CaMa `area_CaMa`. The Qf fallback is `2*Qn` if `0.4*Q100` remains below Qn,
+following the historical v4 correction documented in PR #105.
+
+The final table is ready for the named-column reader planned for Phase 4; the
+current Fortran reader still uses its existing legacy format, so this file is
+not yet a supported model input. A 100-year estimate based on this 30-year
+series is an extrapolation and is not evidence of hydrological reliability. The
+local GRSAD edition provenance limitation recorded in Phase 0 also remains.
 
 ## Later tutorial phases
 

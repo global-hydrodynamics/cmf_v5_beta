@@ -7,6 +7,7 @@ import os
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Optional
 
 import numpy as np
 
@@ -19,6 +20,7 @@ class ReservoirAllocation:
     latitude: float
     longitude: float
     upstream_area_km2: float
+    input_area_km2: float
     ix: int
     iy: int
     total_storage_mcm: float
@@ -47,6 +49,7 @@ def read_allocations(path: Path) -> list[ReservoirAllocation]:
                     latitude=float(row["lat"]),
                     longitude=float(row["lon"]),
                     upstream_area_km2=float(row["area_CaMa"]),
+                    input_area_km2=_optional_positive_float(row.get("area_Input")),
                     ix=int(row["ix"]),
                     iy=int(row["iy"]),
                     total_storage_mcm=float(row["cap_mcm"]),
@@ -71,6 +74,15 @@ def read_allocations(path: Path) -> list[ReservoirAllocation]:
     if not records:
         raise ValueError(f"{path}: no river allocations found")
     return records
+
+
+def _optional_positive_float(value: Optional[str]) -> float:
+    """Return a valid positive input drainage area, or NaN when unavailable."""
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return float("nan")
+    return number if np.isfinite(number) and number > 0.0 else float("nan")
 
 
 def write_csv_atomic(path: Path, fieldnames: tuple[str, ...], rows: list[dict]) -> None:

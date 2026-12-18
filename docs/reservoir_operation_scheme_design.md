@@ -2,8 +2,8 @@
 
 **Project:** CaMa-Flood v5 β04 reservoir operation refactoring
 **Maintained branch:** `feature/package-builder`
-**Current phase:** Phase 3 — reservoir parameter estimation complete; Phase 4 model-reader integration is next
-**Previous phases:** Phases 0–3 are complete; model operation integration and later diagnostics remain separate gates.
+**Current phase:** Phase 3 follow-up complete; Phase 4 model-reader integration is next
+**Previous phases:** Phases 0–3 and the focused Phase 3 follow-up are complete; model operation integration and later diagnostics remain separate gates.
 
 ## 1. Purpose and scope
 
@@ -28,7 +28,9 @@ The phases are gated. Completion of a design decision does not imply implementat
 ### Parameter and allocation interfaces
 
 - The target reservoir parameter interface is header-first `dam_params.csv`; do not retain the legacy leading record-count line. Use stable GRanD IDs, explicit units, and one-based map `IX/IY`. Internal sequence indices are runtime-derived and are not persistent identifiers.
-- Preserve the existing estimator formulas, data filters, and missing-value behavior until reviewed scientifically. For competing reservoirs in one model cell, select in this order: greatest total storage, greatest flood storage, then downstream position when established by the river network. If connectivity cannot determine tributary ordering, report ambiguity rather than infer from drainage area.
+- Preserve the GRSAD filters, percentile, Qf branches, and 37% storage fallback. For competing reservoirs in one model cell, select in this order: greatest total storage, greatest flood storage, then greatest valid `area_Input` from the allocation table. The maintainer accepts input drainage area as a practical proxy for downstream position within a cell. It does not prove strict upstream/downstream connectivity for reservoirs on different tributaries; missing/invalid values or remaining ties are reported as ambiguous. `area_CaMa` remains the final `UpArea_km2` value.
+- For the GRSAD/ReGeom estimate, retain the original observed percentile area, scale it to the ReGeom maximum area, interpolate once, scale the interpolated storage once from the ReGeom maximum storage to GRanD total capacity, and derive flood storage as total minus conservation storage. Repeated ReGeom area values are regularized in memory only: original rows, depths, storage values, and order are preserved; only duplicate area coordinates receive a small strictly increasing offset bounded by neighboring distinct areas. The source area precision is 0.01 km²; the default offset span is one-millionth of the smaller of that precision and adjacent spacing. This is numerical regularization, not evidence that a repeated-area storage value is uniquely observed.
+- Retain the v4 executable's `Qf=2*Qn` fallback when `0.4*Q100` remains below `Qn`. v4 PR #105 changed the former `1.1*Qn` value because it could fall below the scheme's effective normal-flow threshold and invert the storage–outflow relationship. This records the historical rationale; it is not a claim of universal operation-scheme validity.
 
 ### Temporal operation and MPI
 
@@ -60,7 +62,7 @@ The execution workflow distinguishes a fresh run from resume, protects existing 
 | 0 — Survey and design | Inspect legacy science, local source data, v5 interfaces, package policy, and candidate inputs. | Complete; historical survey and Work Report linked below. |
 | 1 — Data and preprocessing organization | Centralize shared reservoir sources, register package selections, remove only byte-identical GRSAD duplicates, and separate the allocation workflow. | Complete; DT-0301/VR-0347. The external store was not synchronized. |
 | 2 — Naturalized discharge simulation | Confirm forcing coverage and matrix compatibility; choose spin-up and estimation dates; run annual daily `outflw` with NetCDF Restarts. | Workflow and safe resume implemented; full 1979–2010 annual NetCDF `outflw`/Restart series generated and validated. The 1981–2010 statistical input contains 10,957 daily records. No hydrological or estimator validation is claimed. See the [Phase 2 Work Report](reservoir_operation_phase2_work_report.md). |
-| 3 — Parameter-estimation refactor | Port v4 estimation steps, preserve current calculations, create header-first `dam_params.csv`, apply the approved tie-break. | Complete; all 30 Mekong estimation years processed. Controlled legacy comparison reproduced annual peaks, storage estimates and selected IDs; modest Qn/Qf differences reflect float32 legacy intermediates. See the [Phase 3 Work Report](reservoir_operation_phase3_work_report.md). |
+| 3 — Parameter-estimation refactor | Port v4 estimation steps, preserve current calculations, create header-first `dam_params.csv`, apply the approved tie-break. | Complete with focused follow-up corrections; all 30 Mekong estimation years processed and corrected storage/selection outputs regenerated. See the [Phase 3 Work Report](reservoir_operation_phase3_work_report.md) and [follow-up Work Report](reservoir_operation_phase3_followup_work_report.md). |
 | 4 — Model parameter interface | Read named CSV columns; validate units, ranges, missing data, IDs, and one-based indices; preserve both operation schemes. | Future; focused parser and representative serial/OpenMP runtime checks. |
 | 5 — Reservoir diagnostics | Add reservoir-specific CSV/NetCDF output under the approved contract. | Future; verify dimensions, timestamps, units, values, and layouts. |
 | 6 — Annual activation and bounded parallel support | Implement approved continuous year activation and verify Restart/storage; retain rank-local MPI. | Future; test year boundaries, conservation, Restart, and representative ownership. |
@@ -70,11 +72,11 @@ The execution workflow distinguishes a fresh run from resume, protects existing 
 ## 5. Open technical details
 
 - The Phase 3 Q100 estimate extrapolates a 30-year record to 100 years. Compatibility with the legacy estimator does not establish the statistical reliability of this return period or hydrological validity.
-- The v4 executable's Qf fallback (`2*Qn`) differs from the Reservoir Operation manual (`1.1*Qn`). Phase 3 follows the executable for compatibility; the scientific specification remains open in [KG-0049](../research/records/knowledge_gaps/KG-0049.md).
+- The regularization resolves an interpolation-coordinate ambiguity numerically but cannot make repeated-area storage uniquely observable. No current Mekong GRSAD percentile target exactly coincided with a repeated source area; targets near such groups remain dependent on this explicit regularization convention.
 - The Phase 3 header-first `dam_params.csv` is a future Phase 4 interface contract; the current Fortran reader still expects the legacy count-prefixed positional format. Do not pass the Phase 3 file to the existing model reader.
-- The Phase 3 same-cell screen resolved all Mekong candidates by total capacity and then flood storage. Exact ties remaining after those criteria are reported as ambiguous; no order is inferred from drainage area.
+- The Phase 3 follow-up selection screen applies total storage, flood storage, then valid `area_Input`. The Mekong sample selected the same 234 IDs; the third criterion remains covered by controlled cases because the actual sample's same-cell candidates were already resolved by total storage.
 - The local GRSAD README’s record/date description differs from the retained local inventory; the exact local edition remains unmatched. Preserve this provenance limitation even though redistribution approval is recorded.
-- GRSAD cloud-fraction scale and the treatment of single-point ReGeom curves require explicit downstream handling if those fields affect estimation.
+- GRSAD cloud-fraction scale remains uncertain. Single-row or otherwise invalid ReGeom curves are explicitly unavailable estimates and use the existing 37%-of-total fallback in final assembly.
 - Final reservoir-output option names, filenames, and CSV segmentation limits are implementation details for Phase 5.
 - Year activation, Restart storage conservation across construction dates, and MPI ownership remain unverified until their respective implementation phases.
 
@@ -86,5 +88,6 @@ The execution workflow distinguishes a fresh run from resume, protects existing 
 - [Phase 3 survey](reservoir_operation_phase3_survey.md) and [Phase 3 Work Report](reservoir_operation_phase3_work_report.md)
 - [Phase 1 design decisions, ADR-0019](../research/records/decisions/ADR-0019-reservoir-phase-1-decisions.md)
 - [Phase 1 data contract](../map/data/reservoir/README.md)
+- [Phase 3 follow-up task DT-0306](../research/records/DT-0306.md), [decision ADR-0020](../research/records/decisions/ADR-0020-reservoir-phase-3-follow-up-scientific-and-numerical-corrections.md), and [validation VR-0352](../research/records/validation_runs/VR-0352.md)
 - [Package Additional Data policy](../package/PACKAGE_DATA_README.md)
 - [Phase 0 task DT-0300](../research/records/DT-0300.md), [Phase 1 task DT-0301](../research/records/DT-0301.md), and [Phase 1 validation VR-0347](../research/records/validation_runs/VR-0347.md), [Phase 2 task DT-0302](../research/records/DT-0302.md) and historical [VR-0348](../research/records/validation_runs/VR-0348.md); [forcing correction DT-0303](../research/records/DT-0303.md) and [VR-0349](../research/records/validation_runs/VR-0349.md)
