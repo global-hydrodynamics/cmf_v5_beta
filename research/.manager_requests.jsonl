@@ -15,3 +15,6 @@
 {"request_hash": "2c9c8a2f19b9a856e2da6f7354c6960f41b2f1039e32aba4ed1ed03af2d24aa1", "request_id": "dt0305-phase3-finish", "results": [{"event_id": "EV-1124", "task_id": "DT-0305"}]}
 {"request_hash": "4f222ec11a07d2e44f7480df7024408fe40da67f44aaa3f036ebfd161f410d25", "request_id": "dt0306-phase3-followup-start", "results": [{"event_id": "EV-1125", "task_id": "DT-0306"}]}
 {"request_hash": "e09c5b44a004eb82dd17003f8f838fc2ac3e6f5a94c8dcfde896a6a5843e7aba", "request_id": "dt0306-kg0049-resolution", "results": [{"event_id": "EV-1128", "gap_id": "KG-0049"}]}
+{"request_hash": "f589e7585124a9751670c27b412a1f1f02b51c90ac07a5a75eb5db431b4a8343", "request_id": "reservoir-phase4-start-20261218", "results": [{"event_id": "EV-1130", "task_id": "DT-0307"}]}
+{"request_hash": "789f4982c60a3ab997a8e81edd18049931e4bd831a94a844a54373976935a9cf", "request_id": "dt0307-vr0353", "results": [{"event_id": "EV-1131", "validation_id": "VR-0353"}]}
+{"request_hash": "7434eaf320049749a59ded4845457c54905376ecc08ec0a9db39c242d7105611", "request_id": "dt0307-finish", "results": [{"event_id": "EV-1132", "task_id": "DT-0307"}]}

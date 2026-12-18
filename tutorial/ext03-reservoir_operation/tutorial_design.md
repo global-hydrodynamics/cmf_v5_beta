@@ -1,6 +1,6 @@
 # ext03 — Reservoir Operation Scheme: Tutorial Design
 
-**Status:** Phase 2 naturalized-flow series and Phase 3 reservoir parameter estimates are generated and structurally validated; model operation experiments are later phases.
+**Status:** Phases 2–4 are implemented and focused Mekong checks pass. Phases 5–6 add reservoir-specific diagnostics and continuous annual activation.
 
 ## Purpose
 
@@ -112,12 +112,25 @@ values leave candidates ambiguous. The final `UpArea_km2` remains the allocated
 CaMa `area_CaMa`. The Qf fallback is `2*Qn` if `0.4*Q100` remains below Qn,
 following the historical v4 correction documented in PR #105.
 
-The final table is ready for the named-column reader planned for Phase 4; the
-current Fortran reader still uses its existing legacy format, so this file is
-not yet a supported model input. A 100-year estimate based on this 30-year
+The final table is read directly by the maintained Fortran header-first reader.
+It validates the schema and values, converts MCM to m³ once, and keeps the
+input Qn separate from the effective Yamazaki–Funato threshold. All 234 rows
+are parsed; three Mekong terminal cells lack a downstream river link and are
+excluded from operation, leaving 231 operable reservoirs. A 100-year estimate based on this 30-year
 series is an extrapolation and is not evidence of hydrological reliability. The
 local GRSAD edition provenance limitation recorded in Phase 0 also remains.
 
-## Later tutorial phases
+## Phase 4 fixed-reservoir simulation
 
-Phase 2 prepares ordinary daily `outflw` data; Phase 3 samples the allocated reservoir cells and estimates parameter candidates. The header-first `dam_params.csv` is not yet consumed by the existing Fortran reader. Named-column model input, reservoir-specific CSV/NetCDF diagnostics, continuous Year-by-Year activation, and MPI behavior belong to later approved phases. See the [authoritative reservoir scheme design](../../docs/reservoir_operation_scheme_design.md).
+Run `s06-reservoir_simulation.sh` after completing Phase 3. It uses the
+generated parameter table, the same Mekong map and runoff as the naturalized
+experiment, and fixed-reservoir initialization (`LDAMYBY=.FALSE.`). Select
+`SCHEME=yamazaki_funato` or `SCHEME=hanazaki_2022`; choose an inclusive year
+range with `FIRST_YEAR` and `LAST_YEAR`. Annual NetCDF output and Restart files
+are stored below the Tutorial's ignored `out/reservoir_operation/` directory.
+The initial operation workflow keeps ordinary gridded `outflw`, `rivdph`,
+`damsto`, and `daminf` available. Reservoir-specific diagnostic formats and
+continuous Year-by-Year activation are addressed by the subsequent phases.
+
+See the [Phase 4 Work Report](../../docs/reservoir_operation_phase4_work_report.md)
+and the [authoritative reservoir scheme design](../../docs/reservoir_operation_scheme_design.md).
