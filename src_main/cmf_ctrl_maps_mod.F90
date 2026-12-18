@@ -440,7 +440,7 @@ SUBROUTINE CMF_RIVMAP_INIT
 !+ CALC_REGION    : Assign cells to computational regions
 !+ CALC_1D_SEQ    : Construct the upstream-to-downstream computation sequence
 !+ READ_BIFPARAM  : Read bifurcation pathways and build per-cell pathway lists
-USE YOS_CMF_INPUT,      ONLY: TMPNAM, NX,NY,NLFP, LPTHOUT
+USE YOS_CMF_INPUT,      ONLY: TMPNAM, NX,NY,NLFP, LPTHOUT, LDAMOUT
 USE YOS_CMF_MAP,        ONLY: I2NEXTX,I2NEXTY, I2REGION, REGIONALL,REGIONTHIS, &
                             & I1SEQX, I1SEQY,  I1NEXT,  I2VECTOR, D1LON,    D1LAT,      &
                             & NSEQRIV,NSEQALL, NSEQMAX, NPTHOUT,  NPTHLEV
@@ -512,7 +512,12 @@ IF( LPTHOUT )THEN
   CALL READ_BIFPARAM
 ENDIF
 
-DEALLOCATE( I2NEXTX,I2NEXTY,I2REGION )
+IF(LDAMOUT)THEN
+  ! Keep map ownership labels until the rank-local reservoir list is built.
+  DEALLOCATE(I2NEXTX,I2NEXTY)
+ELSE
+  DEALLOCATE(I2NEXTX,I2NEXTY,I2REGION)
+ENDIF
 
 WRITE(LOGNAM,*) 'CMF::RIVMAP_INIT: END'
 WRITE(LOGNAM,*) "!---------------------!"

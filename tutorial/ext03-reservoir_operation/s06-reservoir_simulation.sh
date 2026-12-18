@@ -7,10 +7,11 @@ set -eu
 
 # -------------------------- User settings ------------------------------
 FIRST_YEAR=${FIRST_YEAR:-2000}                 # First simulation year.
-LAST_YEAR=${LAST_YEAR:-2000}                   # Last simulation year, inclusive.
+LAST_YEAR=${LAST_YEAR:-2010}                   # Last simulation year, inclusive.
 SCHEME=${SCHEME:-yamazaki_funato}              # yamazaki_funato or hanazaki_2022.
 OMP_NUM_THREADS=${OMP_NUM_THREADS:-4}           # Non-MPI OpenMP threads.
 RUN_MODE=${RUN_MODE:-fresh}                    # fresh refuses prior results; resume validates completed years.
+YEAR_BY_YEAR=${YEAR_BY_YEAR:-.TRUE.}            # Activate each reservoir from its construction year.
 WRITE_RESERVOIR_CSV=${WRITE_RESERVOIR_CSV:-.TRUE.} # Write reservoir-specific CSV time series.
 WRITE_RESERVOIR_NETCDF=${WRITE_RESERVOIR_NETCDF:-.TRUE.} # Write reservoir-specific NetCDF time series.
 CSV_LAYOUT=${CSV_LAYOUT:-COMBINED}             # COMBINED or SEPARATE reservoir CSV layout.
@@ -38,12 +39,21 @@ case "$SCHEME" in
     hanazaki_2022) LDAMH22=.TRUE. ;;
     *) printf '[ERROR] SCHEME must be yamazaki_funato or hanazaki_2022.\n' >&2; exit 2 ;;
 esac
+case "$YEAR_BY_YEAR" in .TRUE.|.FALSE.) ;; *) printf '[ERROR] YEAR_BY_YEAR must be .TRUE. or .FALSE.\n' >&2; exit 2 ;; esac
 case "$RUN_MODE" in fresh|resume) ;; *) printf '[ERROR] RUN_MODE must be fresh or resume.\n' >&2; exit 2 ;; esac
 case "$FIRST_YEAR:$LAST_YEAR" in *[!0-9:]*|:*|*:) printf '[ERROR] Year settings must be integers.\n' >&2; exit 2 ;; esac
 if [ "$FIRST_YEAR" -gt "$LAST_YEAR" ]; then printf '[ERROR] FIRST_YEAR must be <= LAST_YEAR.\n' >&2; exit 2; fi
 for REQUIRED in "$EXEC_CMF" "$PARAM_FILE" "$INPMAT" "$DIMINFO" "$HELPER"; do
     [ -f "$REQUIRED" ] || { printf '[ERROR] Required file is missing: %s\n' "$REQUIRED" >&2; exit 1; }
 done
+if command -v sha256sum >/dev/null 2>&1; then
+    PARAM_SHA256=$(sha256sum "$PARAM_FILE" | awk '{print $1}')
+elif command -v shasum >/dev/null 2>&1; then
+    PARAM_SHA256=$(shasum -a 256 "$PARAM_FILE" | awk '{print $1}')
+else
+    printf '[ERROR] A SHA-256 utility (sha256sum or shasum) is required to validate Restart parameters.\n' >&2
+    exit 1
+fi
 
 CONFIG="$RUN_ROOT/run_config.txt"
 EXPECTED="map=$MAPDIR
@@ -52,7 +62,8 @@ scheme=$SCHEME
 first_year=$FIRST_YEAR
 last_year=$LAST_YEAR
 omp_threads=$OMP_NUM_THREADS
-year_by_year_activation=false
+year_by_year_activation=$YEAR_BY_YEAR
+parameter_sha256=$PARAM_SHA256
 reservoir_csv=$WRITE_RESERVOIR_CSV
 reservoir_netcdf=$WRITE_RESERVOIR_NETCDF
 csv_layout=$CSV_LAYOUT
@@ -66,7 +77,7 @@ if [ "$RUN_MODE" = fresh ]; then
     printf '%s' "$EXPECTED" > "$CONFIG"
 else
     [ -f "$CONFIG" ] || { printf '[ERROR] Resume requires %s\n' "$CONFIG" >&2; exit 1; }
-    [ "$(cat "$CONFIG")" = "$EXPECTED" ] || { printf '[ERROR] Resume settings differ from the saved configuration.\n' >&2; exit 1; }
+    printf '%s' "$EXPECTED" | cmp -s - "$CONFIG" || { printf '[ERROR] Resume settings differ from the saved configuration.\n' >&2; exit 1; }
 fi
 
 TOTAL=$((LAST_YEAR-FIRST_YEAR+1))
@@ -167,7 +178,7 @@ LDAMCDF=$WRITE_RESERVOIR_NETCDF
 CDAMOUTDIR="$OUT_DIR/"
 CDAMCSV_LAYOUT="$CSV_LAYOUT"
 LDAMH22=$LDAMH22
-LDAMYBY=.FALSE.
+LDAMYBY=$YEAR_BY_YEAR
 LiVnorm=.FALSE.
 /
 &NOUTPUT

@@ -26,7 +26,7 @@ USE YOS_CMF_MAP,             ONLY: NPTHOUT, NPTHLEV, PTH_UPST, PTH_DOWN, PTH_ELV
 USE YOS_CMF_MAP,             ONLY: I2REGION, REGIONALL, REGIONTHIS
 USE YOS_CMF_PROG,            ONLY: D2RIVOUT, D2FLDOUT, P2RIVSTO, P2FLDSTO, P2DAMSTO, P2DAMINF, D2RUNOFF
 USE YOS_CMF_DIAG,            ONLY: D2RIVINF, D2FLDINF
-USE YOS_CMF_TIME,            ONLY: ISYYYY, JYYYYMMDD, JHHMM
+USE YOS_CMF_TIME,            ONLY: ISYYYY, IYYYYMMDD, JYYYYMMDD, JHHMM, KSTEP, NSTEPS
 USE YOS_CMF_DIAG,            ONLY: D2RIVOUT_oAVG, D2FLDOUT_oAVG, D2DAMINF_oAVG, NADD_out
 USE CMF_UTILS_MOD,           ONLY: DATE2MIN
 !============================
@@ -138,9 +138,10 @@ SUBROUTINE CMF_DAMOUT_INIT
 ! Initialize reservoir parameters, map ownership, operation state, and storage.
 USE YOS_CMF_TIME, ONLY: ISYYYY
 IMPLICIT NONE
-INTEGER(KIND=JPIM) :: ISEQ, JSEQ, IX, IY, IPTH, ILEV, ISEQP, JSEQP
+INTEGER(KIND=JPIM) :: ISEQ, IX, IY
 INTEGER(KIND=JPIM) :: IREGION
 REAL(KIND=JPRB) :: Vyr, Qsto
+REAL(KIND=JPRD) :: LiVnormAdjustment
 WRITE(LOGNAM,*) "CMF::DAMOUT_INIT: START ",TRIM(CDAMFILE)
 
 CALL CMF_DAMOUT_READ_PARAMS
@@ -153,6 +154,7 @@ DamStat=IMIS
 I1DAM=0
 DamPhysicalInflowSum=0._JPRD
 NDAMX=0
+LiVnormAdjustment=0._JPRD
 
 !*** 1. Assign each valid reservoir to the local model sequence.
 DO IDAM=1,NDAM
@@ -196,18 +198,9 @@ DO IDAM=1,NDAM
   IF(LDAMYBY .AND. DamYear(IDAM)>0)THEN
     IF(ISYYYY<DamYear(IDAM))THEN
       DamStat(IDAM)=-1
-      I1DAM(ISEQ)=-1
     ELSEIF(ISYYYY==DamYear(IDAM))THEN
       DamStat(IDAM)=1
-      I1DAM(ISEQ)=1
-      I2MASK(ISEQ,1)=2
-    ELSE
-      I1DAM(ISEQ)=1
-      I2MASK(ISEQ,1)=2
     ENDIF
-  ELSE
-    I1DAM(ISEQ)=1
-    I2MASK(ISEQ,1)=2
   ENDIF
 ENDDO
 
@@ -217,7 +210,48 @@ IF(NDAMX==0 .AND. REGIONALL==1)THEN
   STOP 1
 ENDIF
 
-!*** 2. Mark active reservoir upstream cells for the kinematic inflow treatment.
+!*** 2. Build the active reservoir and upstream mask from current statuses.
+CALL DAMOUT_REBUILD_ACTIVE_MAP
+
+!*** 3. Initialize reservoir accounting, preserving the established LiVnorm behavior.
+IF(.NOT.LRESTART) P2DAMSTO(:,1)=0._JPRD
+DO IDAM=1,NDAM
+  IF(DamStat(IDAM)<=0) CYCLE
+  ISEQ=DamSeq(IDAM)
+  IF(.NOT.LRESTART .OR. DamStat(IDAM)==1)THEN
+    P2DAMSTO(ISEQ,1)=P2RIVSTO(ISEQ,1)+P2FLDSTO(ISEQ,1)
+    IF(LiVnorm .AND. .NOT.LRESTART .AND. P2DAMSTO(ISEQ,1)<ConVol(IDAM))THEN
+      LiVnormAdjustment=LiVnormAdjustment+ConVol(IDAM)-P2DAMSTO(ISEQ,1)
+      P2DAMSTO(ISEQ,1)=ConVol(IDAM)
+      P2RIVSTO(ISEQ,1)=ConVol(IDAM)
+      P2FLDSTO(ISEQ,1)=0._JPRD
+    ENDIF
+  ENDIF
+ENDDO
+P2DAMINF(1:NSEQALL,1)=0._JPRD
+IF(LiVnormAdjustment>0._JPRD) WRITE(LOGNAM,*) &
+  "CMF::DAMOUT_INIT: LiVnorm cold-start initialization adjustment [m3] (not physical inflow): ",LiVnormAdjustment
+
+!*** 3. Suppress bifurcations intersecting currently active reservoirs.
+CALL DAMOUT_SUPPRESS_ACTIVE_BIFURCATIONS
+IF(ALLOCATED(I2REGION)) DEALLOCATE(I2REGION)
+IF(LDAMCSV .OR. LDAMCDF) CALL DAMOUT_OUTPUT_INIT
+WRITE(LOGNAM,*) "CMF::DAMOUT_INIT: END"
+END SUBROUTINE CMF_DAMOUT_INIT
+!####################################################################
+
+SUBROUTINE DAMOUT_REBUILD_ACTIVE_MAP
+IMPLICIT NONE
+INTEGER(KIND=JPIM) :: ISEQ,JSEQ,ID
+DO ISEQ=1,NSEQALL
+  IF(I1DAM(ISEQ)>0) I2MASK(ISEQ,1)=0
+ENDDO
+I1DAM=0
+DO ID=1,NDAM
+  IF(DamSeq(ID)<=0 .OR. DamStat(ID)<=0) CYCLE
+  I1DAM(DamSeq(ID))=1
+  I2MASK(DamSeq(ID),1)=2
+ENDDO
 DO ISEQ=1,NSEQALL
   IF(I1DAM(ISEQ)<=0 .AND. I1NEXT(ISEQ)>0)THEN
     JSEQ=I1NEXT(ISEQ)
@@ -234,42 +268,23 @@ DO ISEQ=1,NSEQALL
     ENDIF
   ENDIF
 ENDDO
+END SUBROUTINE DAMOUT_REBUILD_ACTIVE_MAP
 
-!*** 3. Initialize reservoir accounting, preserving the established LiVnorm behavior.
-IF(.NOT.LRESTART) P2DAMSTO(:,1)=0._JPRD
-DO IDAM=1,NDAM
-  IF(DamStat(IDAM)==IMIS) CYCLE
-  ISEQ=DamSeq(IDAM)
-  IF(DamStat(IDAM)==-1)THEN
-    IF(.NOT.LRESTART) P2DAMSTO(ISEQ,1)=P2RIVSTO(ISEQ,1)+P2FLDSTO(ISEQ,1)
-  ELSEIF(.NOT.LRESTART .OR. DamStat(IDAM)==1)THEN
-    P2DAMSTO(ISEQ,1)=P2RIVSTO(ISEQ,1)+P2FLDSTO(ISEQ,1)
-    IF(LiVnorm .AND. P2DAMSTO(ISEQ,1)<ConVol(IDAM))THEN
-      P2DAMSTO(ISEQ,1)=ConVol(IDAM)
-      P2RIVSTO(ISEQ,1)=ConVol(IDAM)
-      P2FLDSTO(ISEQ,1)=0._JPRD
-    ENDIF
+SUBROUTINE DAMOUT_SUPPRESS_ACTIVE_BIFURCATIONS
+IMPLICIT NONE
+INTEGER(KIND=JPIM) :: IPTH,ISEQP,JSEQP,ILEV
+IF(.NOT.LPTHOUT) RETURN
+DO IPTH=1,NPTHOUT
+  ISEQP=PTH_UPST(IPTH)
+  JSEQP=PTH_DOWN(IPTH)
+  IF(ISEQP<=0 .OR. JSEQP<=0) CYCLE
+  IF(I1DAM(ISEQP)>0 .OR. I1DAM(JSEQP)>0)THEN
+    DO ILEV=1,NPTHLEV
+      PTH_ELV(IPTH,ILEV)=1.E20
+    ENDDO
   ENDIF
 ENDDO
-P2DAMINF(1:NSEQALL,1)=0._JPRD
-
-!*** 4. Suppress bifurcations that intersect currently active reservoirs.
-IF(LPTHOUT)THEN
-  DO IPTH=1,NPTHOUT
-    ISEQP=PTH_UPST(IPTH)
-    JSEQP=PTH_DOWN(IPTH)
-    IF(ISEQP<=0 .OR. JSEQP<=0) CYCLE
-    IF(I1DAM(ISEQP)>0 .OR. I1DAM(JSEQP)>0)THEN
-      DO ILEV=1,NPTHLEV
-        PTH_ELV(IPTH,ILEV)=1.E20
-      ENDDO
-    ENDIF
-  ENDDO
-ENDIF
-IF(LDAMCSV .OR. LDAMCDF) CALL DAMOUT_OUTPUT_INIT
-WRITE(LOGNAM,*) "CMF::DAMOUT_INIT: END"
-END SUBROUTINE CMF_DAMOUT_INIT
-!####################################################################
+END SUBROUTINE DAMOUT_SUPPRESS_ACTIVE_BIFURCATIONS
 
 
 
@@ -695,7 +710,7 @@ GlbDAMOUT    = 0._JPRB
 
 !$OMP PARALLEL DO REDUCTION(+:GlbDAMSTO, GlbDAMSTONXT, GlbDAMINF, GlbDAMOUT)
 DO IDAM=1, NDAM
-  IF( DamStat(IDAM)==IMIS ) CYCLE  !! do not calculate for dams outside of calculation domain
+  IF( DamStat(IDAM)<=0 ) CYCLE  !! inactive/future and out-of-domain rows have no reservoir balance
   ISEQD = DamSeq(IDAM)
 
   DamInflow = D2RIVINF(ISEQD,1) + D2FLDINF(ISEQD,1) + D2RUNOFF(ISEQD,1)
@@ -717,6 +732,39 @@ DamMiss = GlbDAMSTO-GlbDAMSTONXT+GlbDAMINF-GlbDAMOUT
 WRITE(LOGNAM,*) "CMF::DAM_CALC: DamMiss at all dams:", DamMiss*1.D-9
 
 END SUBROUTINE CMF_DAMOUT_WATBAL
+!####################################################################
+
+SUBROUTINE CMF_DAMOUT_INSTALL_NEW_DAM
+IMPLICIT NONE
+INTEGER(KIND=JPIM) :: CURRENT_YEAR, ID, ISEQ, INSTALLED
+REAL(KIND=JPRD) :: REBASE_CHANGE, CELL_STORAGE
+IF(.NOT.LDAMOUT) RETURN
+IF(.NOT.LDAMYBY) RETURN
+IF(MOD(IYYYYMMDD,10000)/=101) RETURN
+! Leave a terminal boundary to Restart initialization when no later model step exists.
+IF(KSTEP>=NSTEPS) RETURN
+CURRENT_YEAR=IYYYYMMDD/10000
+INSTALLED=0
+REBASE_CHANGE=0._JPRD
+DO ID=1,NDAM
+  IF(DamStat(ID)/=-1 .OR. DamYear(ID)/=CURRENT_YEAR) CYCLE
+  ISEQ=DamSeq(ID)
+  IF(ISEQ<=0) CYCLE
+  CELL_STORAGE=P2RIVSTO(ISEQ,1)+P2FLDSTO(ISEQ,1)
+  REBASE_CHANGE=REBASE_CHANGE+CELL_STORAGE-P2DAMSTO(ISEQ,1)
+  ! Reinterpret existing cell water as the operation ledger; the hydraulic
+  ! river/floodplain state is not modified at activation.
+  P2DAMSTO(ISEQ,1)=CELL_STORAGE
+  DamPhysicalInflowSum(ID)=0._JPRD
+  DamStat(ID)=2
+  INSTALLED=INSTALLED+1
+ENDDO
+IF(INSTALLED<=0) RETURN
+CALL DAMOUT_REBUILD_ACTIVE_MAP
+CALL DAMOUT_SUPPRESS_ACTIVE_BIFURCATIONS
+WRITE(LOGNAM,*) "CMF::DAMOUT_INSTALL_NEW_DAM: year/count/reconciled ledger difference [m3]: ", &
+  CURRENT_YEAR,INSTALLED,REBASE_CHANGE
+END SUBROUTINE CMF_DAMOUT_INSTALL_NEW_DAM
 !####################################################################
 !
 !

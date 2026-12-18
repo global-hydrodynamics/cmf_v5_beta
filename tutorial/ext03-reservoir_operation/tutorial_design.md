@@ -1,6 +1,6 @@
 # ext03 — Reservoir Operation Scheme: Tutorial Design
 
-**Status:** Phases 2–4 are implemented and focused Mekong checks pass. Phases 5–6 add reservoir-specific diagnostics and continuous annual activation.
+**Status:** Phases 2–6 are implemented and focused Mekong checks pass. Phase 7 Tutorial visualization and learner-facing manual remain future work.
 
 ## Purpose
 
@@ -144,12 +144,35 @@ column limit; select SEPARATE for larger tables. Dedicated reservoir
 diagnostics are serial-only; ordinary gridded output and standard Restarts
 remain supported in MPI runs.
 
-Phase 6 is implementing continuous Year-by-Year activation at January 1
-construction boundaries without annual model restarts. Annual Restart
-segmentation is supported; use the same parameter content and operation
-settings across all segments. This workflow demonstrates execution and
-interface behavior, not hydrological validation of the reservoir operation
-schemes.
+With `YEAR_BY_YEAR=.TRUE.`, reservoirs whose construction year is later than
+the simulation start remain inactive and use ordinary river routing until
+January 1 of their construction year. Their reservoir accounting ledger is
+then initialized from the river and floodplain water already present in the
+cell; activation does not alter those hydraulic storage arrays. This supports
+continuous runs crossing multiple construction years and annual NetCDF
+Restart segments. A restart segment must use the same parameter-file content
+and operation settings as the preceding segment; the workflow checks this
+using the parameter file's SHA-256 and recorded settings.
+
+The maintained reference experiment defaults to 2000–2010, with
+`YEAR_BY_YEAR=.TRUE.` and 2000 serving as a reservoir-operation spin-up year;
+2001–2010 are the comparison years. It writes annual gridded NetCDF outputs,
+reservoir-specific CSV and NetCDF diagnostics, and annual NetCDF Restarts under
+the Tutorial-owned ignored output directory. Reproduce it with:
+
+```sh
+CMF_V50_ROOT="$PWD" PYTHON_CMD="$PWD/.venv/bin/python" \
+  sh "$PWD/tutorial/ext03-reservoir_operation/s06-reservoir_simulation.sh"
+```
+
+The phase-6 Mekong run and focused Restart/MPI checks demonstrate workflow and
+interface behavior, not hydrological validation of either reservoir
+operation scheme. Reservoir-specific CSV/NetCDF diagnostics are serial-only;
+ordinary gridded output and standard Restart remain supported in MPI. At
+activation, the ledger is reconciled to existing hydraulic cell storage; the
+logged reconciliation amount is bookkeeping and is not physical inflow. The
+legacy `LiVnorm` cold-start adjustment, when enabled, remains an explicit
+external initialization adjustment.
 
 See the [Phase 4 Work Report](../../docs/reservoir_operation_phase4_work_report.md),
 [Phase 5 Work Report](../../docs/reservoir_operation_phase5_work_report.md),

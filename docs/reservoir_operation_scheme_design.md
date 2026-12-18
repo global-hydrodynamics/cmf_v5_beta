@@ -2,8 +2,8 @@
 
 **Project:** CaMa-Flood v5 β04 reservoir operation refactoring
 **Maintained branch:** `feature/package-builder`
-**Current phase:** Phase 5 diagnostics complete; Phase 6 annual activation and integration is in progress
-**Previous phases:** Phases 0–5 and the focused Phase 3 follow-up are complete; Phase 6 validation remains in progress.
+**Current phase:** Phases 0–6 implementation and focused integration are complete; Phase 7 is future work.
+**Previous phases:** Phases 0–6 and the focused Phase 3 follow-up are complete; Phase 6 evidence and limits are recorded below.
 
 ## 1. Purpose and scope
 
@@ -34,8 +34,8 @@ The phases are gated. Completion of a design decision does not imply implementat
 
 ### Temporal operation and MPI
 
-- Continuous Year-by-Year reservoir activation is approved for Phase 6. Implement a dedicated annual activation routine and keep initialization, annual activation, and ordinary operation as distinct responsibilities. Continuous transitions must preserve storage and water balance; implementation and boundary/Restart validation remain pending.
-- Retain rank-local reservoir operation and current map ownership, standard map output, and Restart. The maintainer confirms that cells within a river basin belong to one MPI region. Do not add reservoir-specific MPI communication without evidence of cross-region dependencies. Reservoir-specific CSV/NetCDF output need not support MPI in this project. Focused runtime confirmation of these assumptions remains required.
+- Continuous Year-by-Year reservoir activation uses the `ConstructionYear` field and occurs at January 1 boundaries without requiring a model restart at each boundary, provided another integration step remains. Not-yet-active dams retain ordinary river behavior; activation initializes the reservoir accounting ledger from the water already present in the river and floodplain cell and leaves those hydraulic storage arrays unchanged. The terminal boundary is left for a subsequent Restart segment to reconstruct. Cold-start `LiVnorm` remains a separate external initialization adjustment and is not counted as physical inflow.
+- Reservoir operation remains rank-local under the existing MPI ownership map. Reservoirs outside a rank's region are skipped; active reservoir cells are assigned to one owning rank. Standard gridded output and Restart remain supported in MPI. Dedicated reservoir CSV/NetCDF diagnostics are serial-only and fail fast if requested in MPI.
 
 ### Diagnostic contract
 
@@ -65,7 +65,7 @@ The execution workflow distinguishes a fresh run from resume, protects existing 
 | 3 — Parameter-estimation refactor | Port v4 estimation steps, preserve current calculations, create header-first `dam_params.csv`, apply the approved tie-break. | Complete with focused follow-up corrections; all 30 Mekong estimation years processed and corrected storage/selection outputs regenerated. See the [Phase 3 Work Report](reservoir_operation_phase3_work_report.md) and [follow-up Work Report](reservoir_operation_phase3_followup_work_report.md). |
 | 4 — Model parameter interface | Read named CSV columns; validate units, ranges, missing data, IDs, and one-based indices; preserve both operation schemes. | Complete for the serial Mekong fixed-reservoir workflow: all 234 rows parse, 231 rows have a downstream river link and are operable, both schemes and the disabled path ran. See the [Phase 4 Work Report](reservoir_operation_phase4_work_report.md). |
 | 5 — Reservoir diagnostics | Add reservoir-specific CSV/NetCDF output under the approved contract. | Complete: COMBINED/SEPARATE CSV and NetCDF agreed for 234 reservoirs × 366 daily records, with six-hour bounds checked; disabling dedicated files left ordinary gridded output available. See the [Phase 5 Work Report](reservoir_operation_phase5_work_report.md). |
-| 6 — Annual activation and bounded parallel support | Implement approved continuous year activation and verify Restart/storage; retain rank-local MPI. | In progress; the integrated historical run and focused activation, conservation, Restart, and representative MPI checks are the current gates. |
+| 6 — Annual activation and bounded parallel support | Implement approved continuous year activation and verify Restart/storage; retain rank-local MPI. | Complete for focused Mekong evidence: 2000–2010 annual Restart workflow; 2000–2002 continuous and split outputs matched; storage-balance residuals were within Float32 diagnostic precision; four-rank ownership and Restart continuation passed. See the [Phase 6 Work Report](reservoir_operation_phase6_work_report.md). |
 | 7 — Mekong Extension Tutorial | Document allocation, simulation, estimation, operation, outputs, Restart, and limits. | Future; validate the documented user workflow after preceding phases. |
 | 8 — Integration and package | Integrate completed phases and prepare source datasets through the separate Additional Data store. | Future; L2 integration and L3 distribution checks are separate gates. |
 
@@ -79,7 +79,7 @@ The execution workflow distinguishes a fresh run from resume, protects existing 
 - GRSAD cloud-fraction scale remains uncertain. Single-row or otherwise invalid ReGeom curves are explicitly unavailable estimates and use the existing 37%-of-total fallback in final assembly.
 - The dedicated reservoir diagnostics use `LDAMCSV`, `LDAMCDF`, `CDAMOUTDIR`, and `CDAMCSV_LAYOUT` in `&NDAMOUT`. The files are `reservoir_info.csv`, `reservoir.nc`, and either `reservoir_combined.csv` or the five `reservoir_<variable>.csv` files. Combined CSV is limited to 16,384 columns (one time column plus five values per reservoir); use Separate beyond that limit. Dedicated diagnostics reject MPI runs to avoid conflicting writers; ordinary gridded output and Restart remain supported.
 - Restart segments must use the same reservoir parameter content and operation settings. The Tutorial wrapper records the parameter-file digest in its run configuration and refuses to resume a run with changed settings.
-- Year activation and restart continuity are under focused validation; see the Phase 6 Work Report for the evidence boundary and any remaining limitations.
+- Year activation and Restart consistency were checked on the representative Mekong case; this does not establish hydrological validity of either operation scheme. The storage ledger reconciliation at activation records a difference between prior ledger state and current hydraulic cell storage; it does not add or remove water from the hydraulic model state. Float32 diagnostic output limits the precision of calculated storage-balance residuals. See the Phase 6 Work Report for scope and limitations.
 
 ## References
 

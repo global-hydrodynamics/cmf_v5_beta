@@ -75,6 +75,29 @@ New model output files and Restart files use lossless NetCDF-4 deflate level 3 w
 
 `cmf_ctrl_forcing_mod.F90` keeps the six principal `CMF_FORCING_*` procedures together: `NMLIST` exposes defaults and the model-time-origin update, `INIT` selects source and input-matrix initialization, `GET` reads and bounds runoff values, `COM` gathers flood fraction and maps it back to the runoff grid, `PUT` shows the runoff/subsurface/evaporation array associations, and `END` closes forcing resources. Private `FORCING_UTIL_*` procedures hold Namelist validation, Binary/NetCDF I/O, input-matrix handling, and interpolation details. Evaporation retains its existing weighted mapping path. This organization is a readability refactor; it does not define a new forcing format or alter the file and unit contracts. See [the runoff input guide](../inp/README.md) for `CROFFREQ`, supported formats, temporal alignment, and `DROFUNIT`.
 
+## Reservoir operation and Year-by-Year activation
+
+`LDAMOUT` enables reservoir operation and the standard Restart state. The
+`&NDAMOUT` namelist selects `CDAMFILE`, the operation scheme, and optional
+reservoir-specific CSV/NetCDF diagnostics. With `LDAMYBY=.TRUE.`, the model
+uses each parameter row's `ConstructionYear`: reservoirs constructed after
+the run start remain inactive under ordinary river routing until January 1
+of that year, provided another model step remains. A terminal boundary is
+reconstructed when a later Restart segment starts. The activation routine
+rebuilds the reservoir and upstream masks and initializes its accounting
+storage from the cell's existing river and floodplain water without changing
+that hydraulic state.
+
+An annual Restart segment starting at a construction year reconstructs the
+same activation state from the Restart date and parameter file. Continue a
+run only with the same reservoir parameter content and operation settings;
+the Tutorial wrapper records those settings and the parameter-file SHA-256
+before allowing resume. `LiVnorm` applies only during cold-start
+initialization; any volume adjustment is an external initialization amount,
+not physical inflow. Dedicated reservoir CSV/NetCDF diagnostics are
+serial-only. In MPI mode, leave `LDAMCSV` and `LDAMCDF` false; ordinary
+gridded output and standard Restart remain supported.
+
 ## Restart files
 
 `LRESTART` controls whether the model reads an initial state from `CRESTSTO`. `LRESTCDF=.FALSE.` selects the direct-access Binary format; `LRESTCDF=.TRUE.` selects NetCDF. Binary files use the `.bin` suffix and NetCDF files use `.nc`. `LRESTDBL` selects Float64 (`.TRUE.`) or Float32 (`.FALSE.`) only for Binary Restart. NetCDF Restart variables are written as Float64 regardless of `LRESTDBL`. These file precisions are independent of internal kinds: storage arrays use `JPRD`, while previous-step flow/depth arrays use `JPRB`, which is 4-byte with `SinglePrec_CMF` and 8-byte otherwise.
