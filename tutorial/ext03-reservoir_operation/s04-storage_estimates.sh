@@ -1,4 +1,7 @@
 #!/bin/sh
+# Estimate reservoir storage using the distributed GRSAD and ReGeom NetCDF
+# datasets. Run after s03; the estimator writes an intermediate CSV for s05.
+# Run from the repository root: sh tutorial/ext03-reservoir_operation/s04-storage_estimates.sh
 set -eu
 
 # CaMa-Flood general setting (check CMF root, import CMF common shell functions)
@@ -9,9 +12,9 @@ PYTHON_CMD="python3"
 # ----------------------------------------------------------------------
 # User settings
 # ----------------------------------------------------------------------
-INPUT_DIR="out/reservoir_parameters"
-AREA_PERCENTILE=75     # GRSAD enhanced-area percentile used for normal storage.
-REPEAT_VALUE_LIMIT=12  # Remove area values occurring more than this many times.
+INPUT_DIR="out/reservoir_parameters"  # Shared parameter-estimation products.
+AREA_PERCENTILE=75  # GRSAD enhanced-area percentile used for normal storage [%].
+REPEAT_VALUE_LIMIT=12  # Ignore repeated curve areas above this occurrence count.
 # ----------------------------------------------------------------------
 # User settings end here. Program paths and processing steps follow.
 # ----------------------------------------------------------------------

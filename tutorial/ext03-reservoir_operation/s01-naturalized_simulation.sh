@@ -1,22 +1,31 @@
 #!/bin/sh
-# Produce annual naturalized Mekong discharge records with chained NetCDF Restarts.
-# Run from any directory with CMF_V50_ROOT set: sh tutorial/ext03-reservoir_operation/s01-naturalized_simulation.sh
+# Run the 1979–2010 naturalized Mekong experiment as annual segments linked by
+# NetCDF Restarts. Spin-up years initialize the model; only 1981–2010 are used
+# for reservoir discharge statistics. Resume continues a matching interrupted run.
+# Run from the repository root: sh tutorial/ext03-reservoir_operation/s01-naturalized_simulation.sh
 set -eu
 
 # CaMa-Flood general setting (check CMF root, import CMF common shell functions)
+PYTHON_CMD=${PYTHON_CMD:-python3}
 : "${CMF_V50_ROOT:?CMF_V50_ROOT is not set. Run s00-configure_cama_root.sh first.}"
 . "$CMF_V50_ROOT/tools/cmf_shell_functions.sh"
 
-# -------------------------- User settings ------------------------------
-RUN_MODE=${RUN_MODE:-fresh}  # fresh refuses prior results; resume validates and continues them.
-RUN_ROOT=${RUN_ROOT:-"${CMF_V50_ROOT}/tutorial/ext03-reservoir_operation/out/naturalized"}  # Tutorial-owned results; never points into shared map/input data.
-RUNOFF_DIR=${RUNOFF_DIR:-"${CMF_V50_ROOT}/inp/repo-mek_1deg"}  # Tracked annual NetCDF runoff; override only for an equivalent dataset.
-FIRST_YEAR=${FIRST_YEAR:-1979}  # First available simulation year; begins without a Restart.
-SPINUP_END_YEAR=${SPINUP_END_YEAR:-1980}  # Years through this value are excluded from discharge statistics.
-ESTIMATION_START_YEAR=${ESTIMATION_START_YEAR:-1981}  # First year retained for later discharge statistics.
-LAST_YEAR=${LAST_YEAR:-2010}  # Last available year; reduce for focused validation.
-OMP_NUM_THREADS=${OMP_NUM_THREADS:-4}  # OpenMP threads for non-MPI execution.
-PYTHON_CMD=${PYTHON_CMD:-python3}  # Python with netCDF4 for focused forcing/output validation.
+# ----------------------------------------------------------------------
+# User settings
+# ----------------------------------------------------------------------
+# Periods and restart policy.
+RUN_MODE=${RUN_MODE:-fresh}  # fresh protects prior results; resume continues a matching run.
+FIRST_YEAR=${FIRST_YEAR:-1979}  # First simulated year; begins without a Restart.
+SPINUP_END_YEAR=${SPINUP_END_YEAR:-1980}  # Spin-up end year; these years are excluded from statistics.
+ESTIMATION_START_YEAR=${ESTIMATION_START_YEAR:-1981}  # First year used by the flow-statistics step.
+LAST_YEAR=${LAST_YEAR:-2010}  # Inclusive final year; may be shortened for a focused run.
+
+# Inputs, execution, and Tutorial-owned outputs.
+RUNOFF_DIR=${RUNOFF_DIR:-"$CMF_V50_ROOT/inp/repo-mek_1deg"}  # Annual NetCDF runoff paired with the Mekong input matrix.
+OMP_NUM_THREADS=${OMP_NUM_THREADS:-4}  # OpenMP threads for this non-MPI experiment.
+RUN_ROOT=${RUN_ROOT:-"$CMF_V50_ROOT/tutorial/ext03-reservoir_operation/out/naturalized"}  # Holds outputs, Restarts, Namelists, and logs.
+# ----------------------------------------------------------------------
+# User settings end here. Map paths and run-directory layout follow.
 # ----------------------------------------------------------------------
 
 TUTORIAL_DIR="${CMF_V50_ROOT}/tutorial/ext03-reservoir_operation"
@@ -64,7 +73,7 @@ case "$FIRST_YEAR:$SPINUP_END_YEAR:$ESTIMATION_START_YEAR:$LAST_YEAR" in
     *[!0-9:]*|:*|*:) printf '[ERROR] Year settings must be integers.\n' >&2; exit 2 ;;
 esac
 if [ "$FIRST_YEAR" -gt "$LAST_YEAR" ] || [ "$SPINUP_END_YEAR" -lt "$FIRST_YEAR" ] || \
-   [ "$ESTIMATION_START_YEAR" -ne "$((SPINUP_END_YEAR + 1))" ] || [ "$LAST_YEAR" -lt "$FIRST_YEAR" ]; then
+   [ "$ESTIMATION_START_YEAR" -ne "$((SPINUP_END_YEAR + 1))" ]; then
     printf '[ERROR] Require FIRST_YEAR <= SPINUP_END_YEAR, ESTIMATION_START_YEAR = SPINUP_END_YEAR + 1, and LAST_YEAR >= FIRST_YEAR.\n' >&2
     exit 2
 fi
@@ -124,7 +133,6 @@ STEP_NUMBER=1
 cmf_check_step "$STEP_NUMBER" "$TOTAL_STEPS" "Prepare tutorial-owned annual run directories"
 mkdir -p "$WORK_DIR" "$RESTART_DIR" "$SPINUP_DIR" "$ESTIMATION_DIR"
 cp "$EXEC_CMF" "$WORK_DIR/MAIN_cmf"
-PREVIOUS_RESTART=""
 YEAR=$FIRST_YEAR
 while [ "$YEAR" -le "$LAST_YEAR" ]; do
     NEXT_YEAR=$((YEAR + 1))
@@ -199,74 +207,74 @@ while [ "$YEAR" -le "$LAST_YEAR" ]; do
     fi
     cat > "$ACTIVE_NAMELIST" <<EOF
 &NRUNVER
-LADPSTP = .TRUE.
-LPTHOUT = .TRUE.
-LDAMOUT = .FALSE.
-LRESTART = ${LRESTART}
+LADPSTP = .TRUE.               ! Use adaptive substeps under the configured base timestep.
+LPTHOUT = .TRUE.               ! Route flow through the standard bifurcation network.
+LDAMOUT = .FALSE.              ! Disable reservoir operation for naturalized-flow statistics.
+LRESTART = ${LRESTART}         ! Initialize the first year; continue later years from the prior Restart.
 /
 &NDIMTIME
-CDIMINFO = "${DIMINFO}"
-DT = 3600
-IFRQ_INP = 24
+CDIMINFO = "${DIMINFO}"       ! Map and runoff-grid dimensions for the input matrix.
+DT = 3600                     ! Base model timestep [s].
+IFRQ_INP = 24                  ! Update the daily runoff forcing every 24 hours.
 /
 &NPARAM
-PMANRIV = 0.03D0
-PMANFLD = 0.10D0
-PDSTMTH = 10000.D0
-PCADP = 0.7D0
+PMANRIV = 0.03D0              ! River Manning roughness [s m-1/3].
+PMANFLD = 0.10D0              ! Floodplain Manning roughness [s m-1/3].
+PDSTMTH = 10000.D0             ! Downstream distance at the river mouth [m].
+PCADP = 0.7D0                 ! CFL coefficient for adaptive timestep control [-].
 /
 &NSIMTIME
-SYEAR = ${YEAR}
-SMON = 1
-SDAY = 1
-SHOUR = 0
-EYEAR = ${NEXT_YEAR}
-EMON = 1
-EDAY = 1
-EHOUR = 0
+SYEAR = ${YEAR}               ! Calendar year for this annual segment.
+SMON = 1                      ! Start on January 1.
+SDAY = 1                    ! Simulation start day.
+SHOUR = 0                   ! Simulation start hour [0-23].
+EYEAR = ${NEXT_YEAR}          ! End at the next January 1 (exclusive).
+EMON = 1                    ! Simulation end month (end time is exclusive).
+EDAY = 1                    ! Simulation end day (end time is exclusive).
+EHOUR = 0                   ! Simulation end hour (end time is exclusive).
 /
 &NMAP
-LMAPCDF = .FALSE.
-CNEXTXY = "${MAPDIR}/nextxy.nc"
-CGRAREA = "${MAPDIR}/ctmare.nc"
-CELEVTN = "${MAPDIR}/elevtn.nc"
-CNXTDST = "${MAPDIR}/nxtdst.nc"
-CRIVLEN = "${MAPDIR}/rivlen.nc"
-CFLDHGT = "${MAPDIR}/fldhgt.nc"
-CRIVWTH = "${MAPDIR}/rivwth_merit.nc"
-CRIVHGT = "${MAPDIR}/rivhgt.nc"
-CRIVMAN = "${MAPDIR}/rivman.nc"
-CPTHOUT = "${MAPDIR}/bifprm.nc"
+LMAPCDF = .FALSE.              ! Read the standard individual NetCDF map files.
+CNEXTXY = "${MAPDIR}/nextxy.nc" ! River-network downstream connectivity.
+CGRAREA = "${MAPDIR}/ctmare.nc" ! Unit-catchment area [m2].
+CELEVTN = "${MAPDIR}/elevtn.nc" ! River-bank elevation [m].
+CNXTDST = "${MAPDIR}/nxtdst.nc" ! Distance to downstream outlet [m].
+CRIVLEN = "${MAPDIR}/rivlen.nc" ! River-channel length [m].
+CFLDHGT = "${MAPDIR}/fldhgt.nc" ! Floodplain elevation profile [m].
+CRIVWTH = "${MAPDIR}/rivwth_merit.nc" ! MERIT-based river width [m].
+CRIVHGT = "${MAPDIR}/rivhgt.nc" ! River-channel depth [m].
+CRIVMAN = "${MAPDIR}/rivman.nc" ! River Manning roughness [s m-1/3].
+CPTHOUT = "${MAPDIR}/bifprm.nc" ! Bifurcation-routing parameters.
 /
 &NRESTART
-CRESTSTO = "${CRESTSTO}"
-CRESTDIR = "${RESTART_DIR}/"
-CVNREST = "restart"
-LRESTCDF = .TRUE.
-IFRQ_RST = 0
+CRESTSTO = "${CRESTSTO}"     ! Previous annual Restart; NONE for the first year.
+CRESTDIR = "${RESTART_DIR}/"  ! Directory for annual NetCDF Restart files.
+CVNREST = "restart"           ! Restart filename prefix.
+LRESTCDF = .TRUE.              ! Use NetCDF Restart files.
+IFRQ_RST = 0                   ! Write Restart only at the end of this segment.
 /
 &NFORCE
-LINPCDF = .TRUE.
-CROFFREQ = "YEAR"
-LINTERP = .TRUE.
-LITRPCDF = .TRUE.
-CINPMAT = "${INPMAT}"
-DROFUNIT = 86400000
-CROFDIR = "${RUNOFF_DIR}"
-CROFPRE = "runoff"
-CROFSUF = ".nc"
-CVNROF = "runoff"
-CVNTIME = "time"
+LINPCDF = .TRUE.               ! Read annual NetCDF runoff files.
+CROFFREQ = "YEAR"              ! One input file per calendar year.
+LINTERP = .TRUE.               ! Map runoff with the prepared input matrix.
+LITRPCDF = .TRUE.              ! Read the input matrix from NetCDF.
+CINPMAT = "${INPMAT}"         ! Matrix paired with the Mekong map and forcing grid.
+DROFUNIT = 86400000            ! Convert source runoff from mm/day to mm/s.
+CROFDIR = "${RUNOFF_DIR}"     ! Directory containing runoffYYYY.nc.
+CROFPRE = "runoff"             ! Annual runoff filename prefix.
+CROFSUF = ".nc"                ! Annual runoff filename suffix.
+CVNROF = "runoff"              ! Runoff variable name in each NetCDF file.
+CVNTIME = "time"               ! CF time-coordinate variable name.
 /
 &NOUTPUT
-CMF_BASE = "${CMF_V50_ROOT}"
-COUTVAR_TABLE = ""
-COUTDIR = "${OUTPUT_DIR}/"
-CVARSOUT = "outflw"
-COUTTAG = "${YEAR}"
-LOUTVEC = .FALSE.
-LOUTCDF = .TRUE.
-IFRQ_OUT = 24
+CMF_BASE = "${CMF_V50_ROOT}"  ! Repository root used to resolve shared model resources.
+COUTVAR_TABLE = ""            ! Use CMF_BASE/variable_table/output_variables.csv.
+COUTDIR = "${OUTPUT_DIR}/"    ! Spin-up or estimation output directory for this year.
+CVARSOUT = "outflw"            ! Daily river discharge used by later estimation steps.
+COUTTAG = "${YEAR}"           ! Identify the annual segment in output filenames.
+LOUTVEC = .FALSE.              ! Write gridded output, not vector output.
+LOUTCDF = .TRUE.               ! Write NetCDF output.
+IFRQ_OUT = 24                  ! Save daily output [hours].
 /
 EOF
     cp "$ACTIVE_NAMELIST" "$YEAR_NAMELIST"

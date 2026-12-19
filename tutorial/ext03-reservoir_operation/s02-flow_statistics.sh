@@ -1,4 +1,7 @@
 #!/bin/sh
+# Calculate annual naturalized-flow statistics at the allocated Mekong
+# reservoir cells. Run after s01 has produced the 1981–2010 daily discharge.
+# Run from the repository root: sh tutorial/ext03-reservoir_operation/s02-flow_statistics.sh
 set -eu
 
 # CaMa-Flood general setting (check CMF root, import CMF common shell functions)
@@ -9,11 +12,11 @@ PYTHON_CMD="python3"
 # ----------------------------------------------------------------------
 # User settings
 # ----------------------------------------------------------------------
-START_YEAR=1981
-END_YEAR=2010
-NX=80
-NY=120
-OUTPUT_PREFIX="o_outflw"
+START_YEAR=1981       # First annual output retained for parameter estimation.
+END_YEAR=2010         # Last annual output retained for parameter estimation.
+NX=80                 # Mekong model-map width [cells].
+NY=120                # Mekong model-map height [cells].
+OUTPUT_PREFIX="o_outflw"  # Annual naturalized discharge filename prefix.
 PEAK_ORDER_DAYS=56  # Legacy strict local-peak neighborhood order [days].
 # ----------------------------------------------------------------------
 # User settings end here. Program paths and processing steps follow.

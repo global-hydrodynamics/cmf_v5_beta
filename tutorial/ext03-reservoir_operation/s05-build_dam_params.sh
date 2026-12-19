@@ -1,4 +1,7 @@
 #!/bin/sh
+# Combine discharge and storage estimates with the allocated dam table, then
+# apply the established same-cell reservoir selection for the model input.
+# Run from the repository root: sh tutorial/ext03-reservoir_operation/s05-build_dam_params.sh
 set -eu
 
 # CaMa-Flood general setting (check CMF root, import CMF common shell functions)
@@ -9,8 +12,8 @@ PYTHON_CMD="python3"
 # ----------------------------------------------------------------------
 # User settings
 # ----------------------------------------------------------------------
-INPUT_DIR="out/reservoir_parameters"
-MIN_UPSTREAM_AREA_KM2=0  # Exclude allocations below this CaMa upstream area.
+INPUT_DIR="out/reservoir_parameters"  # Inputs and outputs for the estimation workflow.
+MIN_UPSTREAM_AREA_KM2=0  # Minimum CaMa upstream area [km2]; zero keeps all eligible records.
 # ----------------------------------------------------------------------
 # User settings end here. Program paths and processing steps follow.
 # ----------------------------------------------------------------------
