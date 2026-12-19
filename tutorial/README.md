@@ -17,6 +17,11 @@ checks. Omit irrelevant defaults only after confirming model behavior. The
 implementation guidance; each Tutorial's design remains authoritative for its
 experiment conditions and required outputs.
 
+The same source-code readability principles apply to Basic, Extension,
+Research Workflow, and Large-scale Tutorials. Their purpose and execution
+scale may call for different settings and technical detail, but the scripts
+should make their experiments understandable as well as executable.
+
 ### 2. Specification-Driven Development
 
 Tutorial-specific specifications define what to execute and what participants should learn or investigate, according to the Tutorial's purpose. Shared guides define how people and AI agents develop, verify, review, and maintain Tutorial materials. Learner manuals, where intended, are derived from their specifications and checked against actual repository behavior and execution evidence.

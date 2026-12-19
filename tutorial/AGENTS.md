@@ -11,6 +11,10 @@ tutorial's design specification. For learner-facing manuals, also read
 [`agent_manual_authoring.md`](agent_manual_authoring.md). The human workflow is
 [`how_to_develop_tutorials.md`](how_to_develop_tutorials.md).
 
+The shared implementation and source-readability guidance applies to all four
+series (`tutorialNN`, `extNN`, `workflowNN`, and `largeNN`); follow each
+Tutorial's purpose-specific design without lowering those shared standards.
+
 For tutorial figures, consult the Visualization Gallery and catalog for
 scientifically suitable existing methods, and apply the
 [`cama-visualization` Skill](../.agents/skills/cama-visualization/SKILL.md).

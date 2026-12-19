@@ -64,7 +64,7 @@ Use this sequence as a practical guide. In real projects it is iterative: source
 6. Implement or update the executable workflow and other materials required by the approved Tutorial design, preserving the approved scientific setup and existing interfaces.
 7. Execute and verify applicable workflows where the environment and data permit. Record the actual revision, environment, commands, results, and limitations; do not require model execution when the Tutorial's purpose does not include an executable workflow.
 8. Generate or update the learner manual from the specifications and verified evidence when a manual is in scope; otherwise prepare the research or reference materials appropriate to the Tutorial.
-9. Review scientific fidelity, purpose-appropriate instructional/research quality, links, and generated artifacts. Review Learning Checks when a learner manual is in scope. Distinguish operational execution evidence from scientific validation.
+9. Review scientific fidelity, purpose-appropriate instructional/research quality, source readability, links, and generated artifacts. Check whether settings and workflow are understandable to intended users and whether execution-management logic is justified. Review Learning Checks when a learner manual is in scope. Distinguish operational execution evidence from scientific validation.
 10. Feed stable lessons into the appropriate specification or shared guide, then regenerate and recheck affected outputs.
 
 ### Learner activities and distribution checks

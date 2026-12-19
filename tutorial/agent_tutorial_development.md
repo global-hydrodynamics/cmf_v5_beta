@@ -2,6 +2,14 @@
 
 These evolving instructions implement the framework principles in the [tutorial README](README.md); the human-facing process is in [How to develop tutorials](how_to_develop_tutorials.md). Tutorial-specific experiment and learning requirements belong in that tutorial's specifications. Agents investigate and fill minor implementation gaps from evidence, while scientific decisions remain with the human domain expert. For repository authorization, branch coordination, research records, and commit rules, follow the root [`AGENTS.md`](../AGENTS.md).
 
+These shared development and source-readability principles apply to all four
+series: `tutorialNN`, `extNN`, `workflowNN`, and `largeNN`. Series describe
+purpose, participants, data scale, and execution environment; they do not set
+different readability standards. Basic and Extension Tutorials follow the
+same core coding and educational principles. Research Workflows and
+Large-scale Tutorials may need more technical detail, while keeping their
+scientific workflow understandable.
+
 ## Inspect and plan
 
 - Read the tutorial's `tutorial_design.md` and inspect relevant scripts, model interfaces, bundled data, metadata, and existing tools before editing.
@@ -20,13 +28,36 @@ These evolving instructions implement the framework principles in the [tutorial 
 - In beginner-tutorial designs and manuals, use `make all` from `src_main/` as the standard model build/update command. Do not assume the executable is absent, and do not change the Makefile's default target to make the tutorial command work.
 - For multiple experiments, keep generated files in project-specific subdirectories such as `out/${PROJ}/`. A rerun may replace that project's documented products but must preserve sibling projects and their outputs.
 - Preserve scientific settings, model behavior, file formats, and established interfaces unless an approved design explicitly requires a change.
-- A tutorial script should make its scientific experiment understandable, not merely executable:
-  - **Settings:** Foreground controls relevant to learning and experimentation; separate user settings from processing. Omit model defaults only after confirming initialization and dependencies; retain explicit conditions needed for reproducibility.
-  - **Comments:** Explain non-obvious scientific and technical intent (WHY), including important units, choices, and dependencies. Keep generated Namelists self-explanatory.
-  - **Comparison:** Make meaningful experiment differences visible while holding unrelated scientific conditions consistent.
-  - **Abstraction:** Reuse shared tools to handle technical complexity, but keep scientific settings and learner-facing workflows visible.
-  - **Data flow:** Identify prerequisites, working directories, major inputs and outputs, and dependencies between tutorial steps.
-  - **Outputs and checks:** Choose variables, frequency, and period for learning, analysis, and scientific checks. Retain required Restart files; avoid unnecessary I/O and duplicate validation. Distinguish successful execution from learning and scientific evaluation.
+- Treat Tutorial source code as a scientific learning resource: researchers
+  should be able to understand the experiment from its scripts without relying
+  on the complete learner manual. Apply the shared principles below across all
+  four series; follow the local Shell, GOSH, Python, and visualization guides
+  for language-specific conventions.
+  - **Settings:** Put commonly inspected or edited experiment settings near
+    the beginning and group them by purpose. Make scientific differences
+    between experiments visible; do not expose every internal parameter.
+    Omit settings equal to effective model defaults only after checking
+    initialization and dependencies. Retain dataset-dependent, reproducibility,
+    downstream, and learning-critical settings. Put fixed workflow values
+    directly where used when a Shell variable would add needless indirection.
+  - **Comments and formatting:** Explain physical meaning, units, choices,
+    assumptions, experiment differences, major stages, and input/output
+    relationships. Prefer WHY to restating syntax, and keep generated
+    Namelists understandable on their own.
+  - **Comparison:** Make meaningful experiment differences visible while
+    holding unrelated scientific conditions consistent.
+  - **Abstraction and complexity:** Reuse maintained tools when useful, but
+    keep scientific choices and processing visible. Prefer simple sequential
+    workflows; avoid unnecessary frameworks, duplicate checks, manifests,
+    recovery, or configuration indirection. Preserve scientifically required
+    Restart continuity. Add execution management only for concrete needs such
+    as long runs or HPC, and do not hide complexity in another helper.
+  - **Data flow:** Identify prerequisites, working directories, major inputs
+    and outputs, and dependencies between tutorial steps.
+  - **Outputs and checks:** Choose variables, frequency, and period for
+    learning, analysis, and scientific checks. Retain required Restart files;
+    avoid unnecessary I/O and duplicate validation. Distinguish successful
+    execution from learning and scientific evaluation.
 - Keep filenames concise: use the required step or figure identifier plus a short, distinct subject. Avoid repeating context already clear from the parent directory or using long chains of near-synonyms.
 - For learner-manual filenames and existing README migration, follow the canonical convention in [How to develop tutorials](how_to_develop_tutorials.md); do not create a separate `manual_*.md` learner manual.
 - Keep runtime outputs and build products in tutorial-specific ignored locations. Track only intentional deliverables called for by the design, such as reviewed reference figures.
@@ -39,6 +70,12 @@ These evolving instructions implement the framework principles in the [tutorial 
 ## Execute and verify
 
 - Run the documented workflow when the required environment and data are available. Use a disposable checkout when validation requires destructive cleanup or could overwrite valuable results.
+- After implementation and proportionate functional checks, review the source
+  from the intended user's perspective: are the scientific settings, workflow,
+  data relationships, comments, conventions, and execution-management logic
+  understandable and appropriately simple? Functional success alone does not
+  establish source readability. Include this review in the existing completion
+  review; it is not a separate phase, report, or functional test gate.
 - Verify project isolation by placing an unrelated sentinel output beside the selected project, exercising the run/reset in a disposable checkout, and confirming that the sibling output and shared inputs/configuration survive.
 - Check exit status and tutorial-specific contracts such as output files, dimensions, records, metadata, and paths in proportion to risk.
 - Distinguish operational success from scientific validation. Do not invent tolerances or claim scientific correctness from a successful run.
