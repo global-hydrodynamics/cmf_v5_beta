@@ -1,0 +1,36 @@
+variable_name,dataset,dimensions,data_type,units,source_field,description,missing_value
+grand_id,GRSAD,reservoir,int32,1,filename_without_suffix,Stable GRanD reservoir identifier; numeric ascending order,not allowed
+time,GRSAD,time,int32,days since 1984-03-01 00:00:00,1month,CF standard-calendar monthly source date label; no interval bounds or averaging semantics asserted,not allowed
+cloud_pct,GRSAD,"reservoir,time",float64,not established,2cloud_pct,Source contamination-percentage field; local values are 0–1 and interpretation is unresolved,blank source values stored as _FillValue
+water_enh,GRSAD,"reservoir,time",float64,km2,3water_enh,Interpolated enhanced area identified by the source README as the final area series,blank source values stored as _FillValue
+water_noenh,GRSAD,"reservoir,time",float64,km2,4water_noenh,Interpolated raw area,blank source values stored as _FillValue
+water_enh_raw,GRSAD,"reservoir,time",float64,km2,5water_enh_raw,Enhanced area before monthly interpolation,blank source values stored as _FillValue
+water_noenh_raw,GRSAD,"reservoir,time",float64,km2,6water_noenh_raw,Raw area extracted from the source surface-water product,blank source values stored as _FillValue
+grand_id,ReGeom,reservoir,int32,1,GRAND_ID,Stable GRanD reservoir identifier shared with the source curve filename,not allowed
+npoints,ReGeom,reservoir,int32,1,source curve row count,Number of original curve data rows including rows with missing values,not allowed
+depth,ReGeom,"reservoir,curve_point",float64,m,Depth(m),Water depth in source geometry curve; original row order retained,source NaN remains NaN; cells after npoints are _FillValue
+area,ReGeom,"reservoir,curve_point",float64,km2,Area(skm),Surface area in source geometry curve; repeated values retained,source NaN remains NaN; cells after npoints are _FillValue
+storage,ReGeom,"reservoir,curve_point",float64,million m3,Storage(mcm),Storage in source geometry curve; original row order retained,source NaN remains NaN; cells after npoints are _FillValue
+RES_NAME,ReGeom,reservoir,string,not applicable,RES_NAME,Reservoir name according to the dataset-wide source table,source text retained including blank/padded values
+DAM_NAME,ReGeom,reservoir,string,not applicable,DAM_NAME,Dam name according to the dataset-wide source table,source text retained including blank/padded values
+COUNTRY,ReGeom,reservoir,string,not applicable,COUNTRY,Country according to the dataset-wide source table,not allowed
+shape,ReGeom,reservoir,string,not applicable,shape,Approximated reservoir geometry class,not allowed
+DAM_H_m,ReGeom,reservoir,float64,m,DAM_H_m,Dam height field in the dataset-wide source table; distinct from curve-header dam height,not allowed
+Mean_L_km,ReGeom,reservoir,float64,km,Mean_L_km,Estimated reservoir length; matches the per-curve header,not allowed
+Mean_W_km,ReGeom,reservoir,float64,km,Mean_W_km,Estimated reservoir width; matches the per-curve header,not allowed
+V_error,ReGeom,reservoir,float64,%,V_error,Total-storage error,not allowed
+Ar_error,ReGeom,reservoir,float64,%,Ar_error,Surface-area error,not allowed
+coeff_v,ReGeom,reservoir,float64,1,coeff_v,Storage adjustment coefficient,not allowed
+coeff_a,ReGeom,reservoir,float64,1,coeff_a,Surface-area adjustment coefficient,not allowed
+V_est_mcm,ReGeom,reservoir,float64,million m3,V_est_mcm,Estimated total storage,not allowed
+A_est_skm,ReGeom,reservoir,float64,km2,A_est_skm,Estimated surface area,not allowed
+V_diff_mcm,ReGeom,reservoir,float64,million m3,V_diff_mcm,Storage difference from GRanD data,not allowed
+A_diff_skm,ReGeom,reservoir,float64,km2,A_diff_skm,Surface-area difference from GRanD data,not allowed
+Longitude,ReGeom,reservoir,float64,degrees_east,Longitude,Longitude according to GRanD,not allowed
+Latitude,ReGeom,reservoir,float64,degrees_north,Latitude according to GRanD,not allowed
+V_GRanD_mcm,ReGeom,reservoir,float64,million m3,V_GRanD_mcm,Reservoir storage according to GRanD,not allowed
+A_GRanD_skm,ReGeom,reservoir,float64,km2,A_GRanD_skm,Reservoir surface area according to GRanD,not allowed
+Remark,ReGeom,reservoir,string,not applicable,Remark,Source table remark,source text retained including blanks
+curve_name,ReGeom,reservoir,string,not applicable,Dam/Reservoir Name,Per-curve header name; retained separately because it is not text-identical to the dataset-wide names,not allowed
+curve_mean_depth_m,ReGeom,reservoir,float64,m,Mean Depth (m),Additional per-curve mean-depth header value,not allowed
+curve_dam_height_m,ReGeom,reservoir,float64,m,Dam Height (m),Per-curve header dam height; not substituted by dataset-wide DAM_H_m,not allowed

@@ -71,6 +71,15 @@ The Phase 3 workflow uses only the 1981–2010 annual estimation outputs and the
 existing Mekong river-reservoir allocation table. It runs these Tutorial-local
 wrappers in order:
 
+Before s04, the distributed `GRSAD.nc` and `ReGeom.nc` must be available under
+`map/data/reservoir/` from Package Additional Data. The Tutorial reads these
+ready-to-use datasets directly; it does not require the learner to run a
+conversion script. Maintainers regenerating the data can use
+`sh "$CMF_V50_ROOT/map/data/reservoir/s01-convert_to_netcdf.sh"` from the
+repository root after obtaining the source archives. This conversion is
+independent of the Mekong map and does not change parameter-estimation
+algorithms.
+
 ```sh
 sh "$CMF_V50_ROOT/tutorial/ext03-reservoir_operation/s02-flow_statistics.sh"
 sh "$CMF_V50_ROOT/tutorial/ext03-reservoir_operation/s03-return_period_discharge.sh"

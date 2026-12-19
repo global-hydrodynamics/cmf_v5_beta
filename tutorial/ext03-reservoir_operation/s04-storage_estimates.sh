@@ -18,13 +18,13 @@ REPEAT_VALUE_LIMIT=12  # Remove area values occurring more than this many times.
 SCRIPT_DIR=$(CDPATH= cd "$(dirname "$0")" && pwd -P)
 CODE_DIR="$CMF_V50_ROOT/map/tools/code"
 ALLOCATION="$CMF_V50_ROOT/map/mekong_15min/GRanD_river.csv"
-GRSAD_DIR="$CMF_V50_ROOT/map/data/reservoir/GRSAD/GRSAD_timeseries"
-REGEOM_DIR="$CMF_V50_ROOT/map/data/reservoir/ReGeom/Area_Strg_Dp"
+GRSAD_NETCDF="$CMF_V50_ROOT/map/data/reservoir/GRSAD.nc"
+REGEOM_NETCDF="$CMF_V50_ROOT/map/data/reservoir/ReGeom.nc"
 cmf_check_init "Estimate Mekong reservoir storage parameters"
-cmf_check_step 1 1 "Use GRSAD surface area and ReGeom storage curves"
+cmf_check_step 1 1 "Use standard GRSAD and ReGeom NetCDF datasets"
 "$PYTHON_CMD" "$CODE_DIR/reservoir_storage.py" \
     --allocation "$ALLOCATION" \
-    --grsad-dir "$GRSAD_DIR" --regeom-dir "$REGEOM_DIR" \
+    --grsad-netcdf "$GRSAD_NETCDF" --regeom-netcdf "$REGEOM_NETCDF" \
     --output "$SCRIPT_DIR/$INPUT_DIR/storage_estimates.csv" \
     --area-percentile "$AREA_PERCENTILE" --repeat-value-limit "$REPEAT_VALUE_LIMIT"
 cmf_check_success

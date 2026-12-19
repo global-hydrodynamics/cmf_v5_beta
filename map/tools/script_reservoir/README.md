@@ -19,8 +19,11 @@ estimators. Run them from a map-local `script_reservoir/` copy, in order:
    `reservoir_parameters/discharge_statistics.nc`.
 2. `s03-return_period_discharge.sh` writes the keyed
    `return_period_discharge.csv` using the legacy Gumbel L-moment estimator.
-3. `s04-storage_estimates.sh` reads the original shared GRSAD/ReGeom source
-   files and writes `storage_estimates.csv`.
+3. `s04-storage_estimates.sh` reads the shared ready-to-use
+   `map/data/reservoir/GRSAD.nc` and `ReGeom.nc` datasets and writes
+   `storage_estimates.csv`. It does not run conversion; if either file is
+   missing, prepare the source archives with
+   `map/data/reservoir/s01-convert_to_netcdf.sh`.
 4. `s05-build_dam_params.sh` writes header-first `dam_params.csv` to the map
    root by default and writes a candidate/exclusion/tie report under the
    intermediate output directory. Its allocation, naturalized-output, year,

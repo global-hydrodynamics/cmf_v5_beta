@@ -27,7 +27,7 @@ class PackageDataTest(unittest.TestCase):
         self.repo.mkdir()
         self.source.mkdir()
         subprocess.run(["git", "init", "-q", str(self.repo)], check=True)
-        (self.repo / ".gitignore").write_text("/map/glb_15min/\n/map/TE-Japan_01min/\n/inp/ELSE_GPCC/\n/map/data/reservoir/GRSAD/\n/map/data/reservoir/ReGeom/\n")
+        (self.repo / ".gitignore").write_text("/map/glb_15min/\n/map/TE-Japan_01min/\n/inp/ELSE_GPCC/\n/map/data/reservoir/GRSAD.tar.gz\n/map/data/reservoir/ReGeom.tar.gz\n/map/data/reservoir/GRSAD.nc\n/map/data/reservoir/ReGeom.nc\n")
         (self.repo / "package").mkdir()
         self.catalog = self.repo / "package/package_data.csv"
         shutil.copyfile(data.CATALOG, self.catalog)
@@ -47,17 +47,11 @@ class PackageDataTest(unittest.TestCase):
             for excluded in ["__pycache__/cache.pyc", ".git/config",
                              "build.o", "model.mod", "run.log", "temp.tmp", ".DS_Store"]:
                 self.put(self.source, root + excluded, b"excluded")
-        self.put(self.source, "map/data/reservoir/GRSAD/GRSAD_timeseries/1000_intp", b"series")
-        self.put(self.source, "map/data/reservoir/GRSAD/GRSAD_timeseries/archive.tgz", b"excluded archive")
-        self.put(self.source, "map/data/reservoir/GRSAD/README_GRSAD_area_time_series.txt", b"source README")
-        self.put(self.source, "map/data/reservoir/GRSAD/README.txt", b"unselected note")
-        self.put(self.source, "map/data/reservoir/GRSAD/fig/plot.png", b"unselected figure")
-        self.put(self.source, "map/data/reservoir/GRSAD/pyscripts/helper.py", b"unselected helper")
-        self.put(self.source, "map/data/reservoir/ReGeom/Area_Strg_Dp/1000.csv", b"curve")
-        self.put(self.source, "map/data/reservoir/ReGeom/Area_Strg_Dp/1001.csv", b"curve")
-        self.put(self.source, "map/data/reservoir/ReGeom/README.txt", b"attribution")
-        self.put(self.source, "map/data/reservoir/ReGeom/static.csv", b"metadata")
-        self.put(self.source, "map/data/reservoir/ReGeom/.DS_Store", b"excluded OS metadata")
+        for name, content in (("GRSAD.tar.gz", b"source archive"),
+                              ("ReGeom.tar.gz", b"source archive"),
+                              ("GRSAD.nc", b"ready-to-use data"),
+                              ("ReGeom.nc", b"ready-to-use data")):
+            self.put(self.source, f"map/data/reservoir/{name}", content)
         self.put(self.source, "inp/ELSE_GPCC/convert.py", b"excluded by include")
 
     @staticmethod
@@ -100,18 +94,11 @@ class PackageDataTest(unittest.TestCase):
         before = source_file.read_bytes()
         self.assertEqual(self.run_tool(), 0)
         rows = self.compare()
-        self.assertEqual(len(rows), 41)
+        self.assertEqual(len(rows), 39)
         self.assertTrue(all(d.status == "IDENTICAL" for d in rows))
         selected = {d.path.as_posix() for d in rows}
-        self.assertIn("map/data/reservoir/GRSAD/GRSAD_timeseries/1000_intp", selected)
-        self.assertIn("map/data/reservoir/GRSAD/README_GRSAD_area_time_series.txt", selected)
-        self.assertIn("map/data/reservoir/ReGeom/Area_Strg_Dp/1000.csv", selected)
-        self.assertIn("map/data/reservoir/ReGeom/README.txt", selected)
-        self.assertNotIn("map/data/reservoir/GRSAD/GRSAD_timeseries/archive.tgz", selected)
-        self.assertNotIn("map/data/reservoir/GRSAD/README.txt", selected)
-        self.assertNotIn("map/data/reservoir/GRSAD/fig/plot.png", selected)
-        self.assertNotIn("map/data/reservoir/GRSAD/pyscripts/helper.py", selected)
-        self.assertNotIn("map/data/reservoir/ReGeom/.DS_Store", selected)
+        for name in ("GRSAD.tar.gz", "ReGeom.tar.gz", "GRSAD.nc", "ReGeom.nc"):
+            self.assertIn(f"map/data/reservoir/{name}", selected)
         self.assertTrue((self.repo / "map/glb_15min/params.txt").stat().st_mode & 0o200)
         self.assertFalse((self.repo / "map/glb_15min/params.txt").is_symlink())
         with patch.object(data, "copy_verified", side_effect=AssertionError("must skip identical")):
@@ -155,7 +142,7 @@ class PackageDataTest(unittest.TestCase):
             self.put(self.repo, root + "/binary/" + hires + "/local.bin", b"raw")
             self.put(self.repo, root + "/local.py", b"source")
         rows = self.compare()
-        self.assertEqual(len(rows), 47)  # 41 selected source files plus six local-only files.
+        self.assertEqual(len(rows), 45)  # 39 selected source files plus six local-only files.
         names = {d.path.as_posix() for d in rows}
         for name in ("glb_15min", "TE-Japan_01min"):
             for relative in ("COG/river.tif", "script_params/run.sh", "script_format_conv/convert.sh",
@@ -180,6 +167,21 @@ class PackageDataTest(unittest.TestCase):
         self.assertEqual((self.repo / "map/glb_15min/binary/1min/local.bin").read_bytes(), b"raw")
         self.assertFalse((self.repo / "inp/ELSE_GPCC/convert.py").exists())
         self.assertEqual((self.repo / "map/glb_15min/script_local/user.sh").read_bytes(), b"tracked-workflow-like")
+
+    def test_reservoir_archives_and_ready_to_use_files_are_independently_selectable(self):
+        expected = {
+            "reservoir_GRSAD_archive": "GRSAD.tar.gz",
+            "reservoir_ReGeom_archive": "ReGeom.tar.gz",
+            "reservoir_GRSAD_netcdf": "GRSAD.nc",
+            "reservoir_ReGeom_netcdf": "ReGeom.nc",
+        }
+        for identity, filename in expected.items():
+            with self.subTest(identity=identity):
+                dataset, = data.load_catalog(self.catalog, identities=[identity])
+                self.assertEqual(dataset.target.as_posix(), "map/data/reservoir")
+                self.assertEqual(dataset.pattern, filename)
+                selected = data.files_for(self.source, dataset.source, dataset, required=True)
+                self.assertEqual([path.name for path in selected.values()], [filename])
 
     def test_root_anchored_exclusions_reject_nested_or_file_rules(self):
         original = self.catalog_rows()
@@ -372,7 +374,7 @@ class PackageDataTest(unittest.TestCase):
         self.assertEqual(self.run_tool(command="diff", output=str(report)), 0)
         with report.open(newline="") as stream:
             rows = list(csv.DictReader(stream))
-        self.assertEqual(len(rows), 41)
+        self.assertEqual(len(rows), 39)
         self.assertEqual({r["status"] for r in rows}, {"SOURCE_ONLY"})
         blocked = [self.source / "report.csv", self.repo / "map/glb_15min/report.csv", self.repo / ".git/config"]
         for path in blocked:

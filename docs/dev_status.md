@@ -8,6 +8,20 @@ proposals until published to main. V4 maintenance is separate.
 
 ## Current v5 work
 
+### Reservoir source-data NetCDF integration (DT-0310; implementation complete, package sync pending)
+
+GRSAD and ReGeom source archives and ready-to-use NetCDF products are
+registered as four separately selectable Package Additional Data files.
+Git-managed converters read archive members directly; reservoir s04 uses the
+NetCDF products, and the Tutorial does not require learners to run conversion.
+Full source-value/missing-mask checks and the existing Mekong s04/s05 workflow
+passed; output CSVs matched the preserved CSV-based reference records exactly
+(244 storage estimates, 234 selected parameter rows). All four large data
+files remain ignored by Git. The external Package Additional Data store was
+not changed; synchronization and package installation/distribution checks
+remain pending. See the [survey](reservoir_source_netcdf_survey.md), [work
+report](reservoir_source_netcdf_work_report.md), [DT-0310](../research/records/DT-0310.md), and VR-0356 in [validation records](../research/validation_runs.csv).
+
 Dated entries identified as historical snapshots below report the state at
 their milestone; they do not mean publication is still pending.
 

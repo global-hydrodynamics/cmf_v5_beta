@@ -12,7 +12,7 @@ import argparse
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
+import netCDF4
 
 from reservoir_common import read_allocations, write_csv_atomic
 
@@ -145,26 +145,52 @@ def scale_storage_to_total(regeom_storage_mcm: float, maximum_regeom_storage_mcm
     return normal_storage, float(total_storage_mcm) - normal_storage
 
 
-def estimate_storage(allocation, grsad_dir: Path, regeom_dir: Path,
+def read_source_netcdf(grsad_path: Path, regeom_path: Path, reservoir_ids: set[int]):
+    """Load source series and curves by stable GRanD ID without changing values."""
+    grsad = {}
+    regeom = {}
+    with netCDF4.Dataset(grsad_path, "r") as dataset:
+        ids = np.asarray(dataset.variables["grand_id"][:], dtype=np.int64)
+        lookup = {int(reservoir_id): index for index, reservoir_id in enumerate(ids)}
+        for reservoir_id in reservoir_ids.intersection(lookup):
+            index = lookup[reservoir_id]
+            columns = [
+                np.ma.filled(dataset.variables[name][index, :], np.nan).astype(np.float64)
+                for name in ("cloud_pct", "water_enh", "water_noenh", "water_enh_raw", "water_noenh_raw")
+            ]
+            complete = np.logical_and.reduce([np.isfinite(column) for column in columns])
+            grsad[reservoir_id] = (columns[1], complete)
+    with netCDF4.Dataset(regeom_path, "r") as dataset:
+        ids = np.asarray(dataset.variables["grand_id"][:], dtype=np.int64)
+        lookup = {int(reservoir_id): index for index, reservoir_id in enumerate(ids)}
+        for reservoir_id in reservoir_ids.intersection(lookup):
+            index = lookup[reservoir_id]
+            count = int(dataset.variables["npoints"][index])
+            values = [
+                np.ma.filled(dataset.variables[name][index, :count], np.nan).astype(np.float64)
+                for name in ("depth", "area", "storage")
+            ]
+            regeom[reservoir_id] = (values[0], values[1], values[2])
+    return grsad, regeom
+
+
+def estimate_storage(allocation, grsad: dict, regeom: dict,
                      area_percentile: float = 75.0,
                      repeat_value_limit: int = 12) -> dict[str, str]:
     """Estimate flood storage from the filtered observed area and ReGeom curve."""
-    grsad_path = grsad_dir / f"{allocation.grand_id}_intp"
-    if not grsad_path.is_file():
+    if allocation.grand_id not in grsad:
         return _row(allocation, np.nan, np.nan, -998.0, "fallback", "missing_grsad")
     try:
-        source = pd.read_table(grsad_path, index_col=0, parse_dates=True)
-        if "3water_enh" not in source:
-            raise ValueError("missing 3water_enh column")
-        filtered = source.dropna()
-        values = filtered["3water_enh"].astype(np.float64)
-        repeated = values.value_counts()
-        remove = repeated[repeated > repeat_value_limit].index
-        values = values[~values.isin(remove)].dropna()
-    except (OSError, ValueError, pd.errors.ParserError) as error:
+        enhanced_area, complete = grsad[allocation.grand_id]
+        value_array = enhanced_area[complete]
+        if value_array.size == 0:
+            raise ValueError("no complete source rows")
+        unique, counts = np.unique(value_array, return_counts=True)
+        remove = unique[counts > repeat_value_limit]
+        value_array = value_array[~np.isin(value_array, remove)]
+    except (OSError, ValueError) as error:
         return _row(allocation, np.nan, np.nan, -997.0, "fallback", f"invalid_grsad:{error}")
-    value_array = values.to_numpy(dtype=np.float64)
-    if (values.size < 2 or not np.all(np.isfinite(value_array))
+    if (value_array.size < 2 or not np.all(np.isfinite(value_array))
             or np.any(value_array < 0.0)):
         return _row(allocation, np.nan, np.nan, -997.0, "fallback", "insufficient_or_invalid_grsad")
     observed_area = float(np.percentile(value_array, area_percentile))
@@ -172,21 +198,13 @@ def estimate_storage(allocation, grsad_dir: Path, regeom_dir: Path,
     if maximum_observed_area <= 0.0:
         return _row(allocation, observed_area, np.nan, -997.0, "fallback", "nonpositive_grsad_max_area")
 
-    regeom_path = regeom_dir / f"{allocation.grand_id}.csv"
-    if not regeom_path.is_file():
+    if allocation.grand_id not in regeom:
         return _row(allocation, observed_area, np.nan, -996.0, "fallback", "missing_regeom")
     try:
-        curve = pd.read_csv(regeom_path, header=7)
-        if curve.shape[1] < 3:
-            raise ValueError("expected depth, area and storage columns")
-        curve = curve.iloc[:, :3].copy()
-        curve.columns = ["Depth", "Area", "Storage"]
-        curve = curve.apply(pd.to_numeric, errors="coerce")
-        curve_values = curve.to_numpy(dtype=np.float64)
-        if len(curve) < 2 or not np.all(np.isfinite(curve_values)):
+        depths, areas, storages = regeom[allocation.grand_id]
+        curve_values = np.column_stack((depths, areas, storages))
+        if len(depths) < 2 or not np.all(np.isfinite(curve_values)):
             raise ValueError("curve requires at least two complete finite rows")
-        areas = curve["Area"].to_numpy(dtype=np.float64)
-        storages = curve["Storage"].to_numpy(dtype=np.float64)
         if np.any(areas < 0.0) or np.any(storages < 0.0):
             raise ValueError("area and storage values must be nonnegative")
         if np.any(np.diff(areas) < 0.0) or np.any(np.diff(storages) < 0.0):
@@ -195,7 +213,7 @@ def estimate_storage(allocation, grsad_dir: Path, regeom_dir: Path,
         maximum_regeom_storage = float(np.max(storages))
         if maximum_regeom_area <= 0.0 or maximum_regeom_storage <= 0.0:
             raise ValueError("nonpositive ReGeom area or storage scaling denominator")
-    except (OSError, ValueError, pd.errors.ParserError) as error:
+    except (OSError, ValueError) as error:
         return _row(allocation, observed_area, np.nan, -999.0, "fallback", f"invalid_regeom:{error}")
 
     scaled_area = observed_area * maximum_regeom_area / maximum_observed_area
@@ -238,8 +256,8 @@ def _fmt(value: float) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--allocation", type=Path, required=True)
-    parser.add_argument("--grsad-dir", type=Path, required=True)
-    parser.add_argument("--regeom-dir", type=Path, required=True)
+    parser.add_argument("--grsad-netcdf", type=Path, required=True)
+    parser.add_argument("--regeom-netcdf", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--area-percentile", type=float, default=75.0)
     parser.add_argument("--repeat-value-limit", type=int, default=12)
@@ -248,8 +266,17 @@ def main() -> int:
         parser.error("--area-percentile must be between 0 and 100")
     if args.repeat_value_limit < 0:
         parser.error("--repeat-value-limit must be nonnegative")
+    for path, label in ((args.grsad_netcdf, "GRSAD"), (args.regeom_netcdf, "ReGeom")):
+        if not path.is_file():
+            parser.error(
+                f"{label} NetCDF not found: {path}; obtain the source archive and run "
+                "map/data/reservoir/s01-convert_to_netcdf.sh first"
+            )
     allocations = read_allocations(args.allocation)
-    rows = [estimate_storage(item, args.grsad_dir, args.regeom_dir,
+    grsad, regeom = read_source_netcdf(
+        args.grsad_netcdf, args.regeom_netcdf, {item.grand_id for item in allocations}
+    )
+    rows = [estimate_storage(item, grsad, regeom,
                              args.area_percentile, args.repeat_value_limit)
             for item in allocations]
     write_csv_atomic(args.output, FIELDS, rows)

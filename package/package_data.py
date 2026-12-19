@@ -106,6 +106,16 @@ def load_catalog(path, identities=None):
     # Ambiguous ownership must not depend on row order, even for a filtered run.
     for index, a in enumerate(datasets):
         for b in datasets[index + 1:]:
+            if a.target == b.target and a.source == b.source:
+                # Several independently selectable files may share one
+                # destination directory when their catalog selectors are
+                # explicit literal paths. Globs retain exclusive ownership.
+                a_patterns = a.pattern.split(";")
+                b_patterns = b.pattern.split(";")
+                a_literal = all(not any(char in pattern for char in "*?[") for pattern in a_patterns)
+                b_literal = all(not any(char in pattern for char in "*?[") for pattern in b_patterns)
+                if a_literal and b_literal and set(a_patterns).isdisjoint(b_patterns):
+                    continue
             if within(a.target, b.target) or within(b.target, a.target):
                 raise DataError(f"Overlapping catalog targets: {a.identity}, {b.identity}")
     if identities:

@@ -175,16 +175,25 @@ remain open for the listed datasets.
 
 ## Reservoir source datasets
 
-The catalog selects two global reservoir datasets independently of individual
-model maps: `map/data/reservoir/GRSAD/` and
-`map/data/reservoir/ReGeom/`. They are installed once under
-`map/data/reservoir/` in the package. GRSAD selection includes the extracted
-`GRSAD_timeseries/*_intp` files and the original
-`README_GRSAD_area_time_series.txt`; figures and helper scripts are excluded. Redistribution of the locally supplied files is
-approved by the maintainer under CC0. The supplied local README differs from
-the observed 7,246-file ISO-date tree, so its exact edition has not been
-independently matched. ReGeom selection includes its source curves and useful
-metadata, excluding `.DS_Store`; attribution under CC BY 4.0 is required. The
-package catalog descriptions and `map/data/reservoir/README.md` retain the
-source notes. The external `cmf_v5_package_data` store must be populated
-separately; this repository change does not copy data into that store.
+The catalog exposes four independent files at the shared destination
+`map/data/reservoir/`: `GRSAD.tar.gz`, `ReGeom.tar.gz`, `GRSAD.nc`, and
+`ReGeom.nc`. Each has a separate catalog ID, so a package-data selection can
+choose the source archives and ready-to-use NetCDF datasets independently.
+The reservoir Tutorial uses NetCDF directly; users do not need to run the
+conversion workflow.
+
+The source archives preserve the selected source files and README/provenance
+notices. GRSAD contains the 7,246 local time-series files and its original
+README; maintainer-approved CC0 redistribution applies to this local edition,
+whose README inventory/date description differs from the inspected data and
+whose exact published edition remains unmatched. ReGeom contains the source
+curves, CSV/XLSX metadata tables, and original README; CC BY 4.0 attribution
+is required. The NetCDF products are converted from those archives and retain
+the source values and metadata. The GRSAD cloud-field interpretation remains
+unresolved. Extracted source directories, figures, and helper scripts are not
+package selections. See
+[`map/data/reservoir/README.md`](../map/data/reservoir/README.md) and
+[`variable_table/reservoir_source_variables.csv`](../variable_table/reservoir_source_variables.csv)
+for the data contracts. The external `cmf_v5_package_data` store is unchanged
+by this repository update and must be synchronized separately with the four
+registered files at the destination above.

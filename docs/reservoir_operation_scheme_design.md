@@ -19,6 +19,37 @@ The phases are gated. Completion of a design decision does not imply implementat
 - Package Additional Data selects GRSAD time-series source files plus its original README and selects ReGeom source curves/metadata. GRSAD redistribution for the locally supplied edition is maintainer-approved under CC0; ReGeom requires CC BY 4.0 attribution. The supplied local GRSAD edition has not been independently matched to a published edition. Do not modify the external data store without a separately assigned task.
 - Keep map-specific allocations and derived `dam_params.csv` with their map. The shared allocation workflow is `map/tools/script_reservoir/s01-allocate_dams.sh`. The Mekong extension remains separate at `map/mekong_15min/data/GRanD_alloc+Mekong.csv`; it is not merged with the allocator-compatible global input.
 
+### Standard source-data representation
+
+The local GRSAD and ReGeom editions are preserved in separate `GRSAD.tar.gz`
+and `ReGeom.tar.gz` source archives. CaMa-Flood users and the reservoir
+parameter-estimation workflow use `GRSAD.nc` and `ReGeom.nc` directly. The
+archives and NetCDF products are four independently selectable Package
+Additional Data files at `map/data/reservoir/`; extracted source directories
+are not distributed. Their external store is synchronized separately and is
+not modified by the Git-managed workflow. The conversion entry point is
+`map/data/reservoir/s01-convert_to_netcdf.sh`; it reads archive members
+directly and is independent of map resolution and scientific estimation.
+
+`GRSAD.nc` has `reservoir` and `time` dimensions, stable `grand_id`, the 418
+monthly source date labels, and five Float64 source fields. Blank numeric
+observations are NetCDF missing values; zero is retained. The CF time coordinate
+does not assert time bounds or monthly averaging semantics. The source
+`cloud_pct` values are preserved (observed local range 0–1) without conversion;
+their precise meaning remains unresolved. `ReGeom.nc` has `reservoir` and
+`curve_point` dimensions, stable `grand_id`, source-row `npoints`, Float64
+depth/area/storage curves, and all 21 dataset-wide metadata fields. Original
+curve row order and repeated areas are preserved. Source missing values within
+`npoints` remain distinguishable from padding after `npoints`. Per-curve name,
+mean depth, and dam-height header values are retained; `DAM_H_m` in the
+dataset-wide table remains a separate field. Variable metadata is defined in
+[`variable_table/reservoir_source_variables.csv`](../variable_table/reservoir_source_variables.csv).
+
+The estimator reads these NetCDF products as its standard inputs and does not
+trigger conversion automatically. Conversion changes representation only;
+the GRSAD filtering, ReGeom repeated-area regularization, interpolation,
+scaling, fallbacks, and final parameter schema remain unchanged.
+
 ### Scientific behavior to preserve
 
 - Preserve the current Hanazaki et al. (2022) and Yamazaki–Funato operation branches and the existing v4 parameter-estimation formulas, thresholds, and fallbacks during the interface refactor. These are compatibility requirements, not a claim of universal scientific calibration.
@@ -67,7 +98,7 @@ The execution workflow distinguishes a fresh run from resume, protects existing 
 | 5 — Reservoir diagnostics | Add reservoir-specific CSV/NetCDF output under the approved contract. | Complete: COMBINED/SEPARATE CSV and NetCDF agreed for 234 reservoirs × 366 daily records, with six-hour bounds checked; disabling dedicated files left ordinary gridded output available. See the [Phase 5 Work Report](reservoir_operation_phase5_work_report.md). |
 | 6 — Annual activation and bounded parallel support | Implement approved continuous year activation and verify Restart/storage; retain rank-local MPI. | Complete for focused Mekong evidence: 2000–2010 annual Restart workflow; 2000–2002 continuous and split outputs matched; storage-balance residuals were within Float32 diagnostic precision; four-rank ownership and Restart continuation passed. See the [Phase 6 Work Report](reservoir_operation_phase6_work_report.md). |
 | 7 — Mekong Extension Tutorial | Document allocation, simulation, estimation, operation, outputs, Restart, and limits. | Future; validate the documented user workflow after preceding phases. |
-| 8 — Integration and package | Integrate completed phases and prepare source datasets through the separate Additional Data store. | Future; L2 integration and L3 distribution checks are separate gates. |
+| 8 — Integration and package | Integrate completed phases and synchronize the registered reservoir archives and NetCDF products through the separate Additional Data store. | Conversion and catalog integration complete; external-store synchronization, L2 integration, and L3 distribution checks remain future gates. |
 
 ## 5. Open technical details
 

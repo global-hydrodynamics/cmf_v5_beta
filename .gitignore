@@ -29,6 +29,10 @@ out/
 !/map/data/reservoir/GRanD_allocated.csv
 /map/data/reservoir/GRSAD/
 /map/data/reservoir/ReGeom/
+/map/data/reservoir/GRSAD.tar.gz
+/map/data/reservoir/ReGeom.tar.gz
+/map/data/reservoir/GRSAD.nc
+/map/data/reservoir/ReGeom.nc
 !/map/data/MLIT_LevelGauge_allocated.csv
 !/map/data/MLIT_FlowGauge_alloc_final.csv
 # The complete Mekong reference map is unignored in map/.gitignore.
