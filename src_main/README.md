@@ -77,6 +77,14 @@ New model output files and Restart files use lossless NetCDF-4 deflate level 3 w
 
 ## Reservoir operation and Year-by-Year activation
 
+The optional reservoir-operation extension is implemented in
+[`cmf_ext_damout_mod.F90`](cmf_ext_damout_mod.F90). Its public procedures
+make the model lifecycle visible: namelist reading, initialization, annual
+reservoir activation, operation calculation, water-balance accounting, and
+diagnostic writing. CSV/map and output-format details are handled by private
+`DAMOUT_UTIL_*` helpers. See the [maintained design specification](../docs/reservoir_operation_scheme_design.md)
+for the approved scientific and data contracts.
+
 `LDAMOUT` enables reservoir operation and the standard Restart state. The
 `&NDAMOUT` namelist selects `CDAMFILE`, the operation scheme, and optional
 reservoir-specific CSV/NetCDF diagnostics. With `LDAMYBY=.TRUE.`, the model

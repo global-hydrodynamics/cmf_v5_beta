@@ -56,7 +56,7 @@ CALC_OBJS = \
 
 CTRL_OBJS = \
 	cmf_ctrl_mpi_mod.o      \
-	cmf_ctrl_damout_mod.o   \
+	cmf_ext_damout_mod.o   \
 	cmf_ctrl_tracer_mod.o   \
 	cmf_ctrl_levee_mod.o    \
 	cmf_ctrl_maps_mod.o     \
@@ -98,6 +98,9 @@ cmf_ctrl_mpi_mod.o: yos_cmf_input.o yos_cmf_map.o parkind1.o
 cmf_utils_mod.o: cmf_ctrl_mpi_mod.o
 cmf_ctrl_maps_mod.o: cmf_ctrl_mpi_mod.o
 cmf_ctrl_output_mod.o cmf_ctrl_restart_mod.o cmf_ctrl_forcing_mod.o cmf_ctrl_tracer_mod.o: cmf_ctrl_mpi_mod.o
+
+# Reservoir-operation extension imports are built before its callers.
+cmf_ctrl_physics_mod.o cmf_drv_control_mod.o cmf_drv_advance_mod.o: cmf_ext_damout_mod.o
 
 # Driver sources import the optional upstream-inflow extension module.
 cmf_drv_control_mod.o cmf_drv_advance_mod.o: %.o: %.F90 cmf_ext_upsinf_mod.o

@@ -22,6 +22,22 @@ not changed; synchronization and package installation/distribution checks
 remain pending. See the [survey](reservoir_source_netcdf_survey.md), [work
 report](reservoir_source_netcdf_work_report.md), [DT-0310](../research/records/DT-0310.md), and VR-0356 in [validation records](../research/validation_runs.csv).
 
+### Reservoir operation source organization and documentation (DT-0311; implementation complete)
+
+The reservoir-operation module was renamed to `CMF_EXT_DAMOUT_MOD` in
+`src_main/cmf_ext_damout_mod.F90` to identify it as an optional extension.
+Its six public lifecycle procedures are grouped before private
+`DAMOUT_UTIL_*` input, routing-mask, and diagnostic helpers. Module and
+procedure comments now document scientific purpose, units, state coupling,
+Restart behavior, and diagnostic meaning. The NetCDF-enabled model build
+passed, and a focused 48-hour Mekong run matched the saved pre-refactor
+executable exactly for gridded outputs, reservoir CSV/NetCDF diagnostics, and
+NetCDF Restart values. This is source-organization and runtime-equivalence
+evidence for one representative setup, not new scientific validation. See
+the [work report](reservoir_operation_code_quality_work_report.md),
+[DT-0311](../research/records/DT-0311.md), and its validation record in
+[validation_runs.csv](../research/validation_runs.csv).
+
 Dated entries identified as historical snapshots below report the state at
 their milestone; they do not mean publication is still pending.
 

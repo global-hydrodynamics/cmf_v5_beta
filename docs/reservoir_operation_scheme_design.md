@@ -56,6 +56,17 @@ scaling, fallbacks, and final parameter schema remain unchanged.
 - Reservoir operation is disabled in the naturalized-flow simulation used to estimate discharge statistics. Use ordinary daily gridded `outflw`, not a custom reservoir-site-only model output.
 - Use standard v5 NetCDF map, forcing, output, and Restart interfaces. Annual output products remain in a tutorial-owned directory and are not written into shared inputs or maps.
 
+### Runtime module organization
+
+The optional model-side reservoir operation extension is implemented in
+[`src_main/cmf_ext_damout_mod.F90`](../src_main/cmf_ext_damout_mod.F90)
+(`CMF_EXT_DAMOUT_MOD`). Its six public procedures expose namelist reading,
+initialization, annual activation, operation calculation, water-balance
+accounting, and configured diagnostics. CSV/map preparation and CSV/NetCDF
+diagnostic helpers are private `DAMOUT_UTIL_*` procedures grouped after that
+principal workflow. This organization documents the existing interfaces; it
+does not change the approved science or runtime contract.
+
 ### Parameter and allocation interfaces
 
 - The target reservoir parameter interface is header-first `dam_params.csv`; do not retain the legacy leading record-count line. Use stable GRanD IDs, explicit units, and one-based map `IX/IY`. Internal sequence indices are runtime-derived and are not persistent identifiers.

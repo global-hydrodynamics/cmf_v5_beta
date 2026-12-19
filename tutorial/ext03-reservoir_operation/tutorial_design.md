@@ -140,6 +140,10 @@ local GRSAD edition provenance limitation recorded in Phase 0 also remains.
 
 ## Phase 5 reservoir diagnostics and Phase 6 operation
 
+The model-side optional reservoir-operation implementation is
+`src_main/cmf_ext_damout_mod.F90`. Its public workflow and private diagnostic
+helpers are summarized in the [maintained reservoir design](../../docs/reservoir_operation_scheme_design.md).
+
 Run `s06-reservoir_simulation.sh` after completing Phase 3. It uses the
 generated parameter table, the same Mekong map and runoff as the naturalized
 experiment, and annual NetCDF Restarts. Select `SCHEME=yamazaki_funato` or
