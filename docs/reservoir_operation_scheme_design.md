@@ -84,7 +84,13 @@ Use 1979–1980 for spin-up and retain 1981–2010 as the 30-year interval for s
 
 Run non-MPI with OpenMP, `LDAMOUT=.FALSE.`, standard daily NetCDF `outflw`, and standard annual NetCDF Restarts. Annual runs must be continuous, use the prior year’s final Restart, respect leap years, and emit one correctly dated daily output file per year. Keep annual namelists and logs. The generated full-period products and annual work logs remain in the ignored Tutorial output directory.
 
-The execution workflow distinguishes a fresh run from resume, protects existing results, rejects missing/incomplete outputs or Restarts, and retains completed years after interruption. Do not add a general scheduler or checkpoint framework.
+The Tutorial Shell workflow is a simple sequential annual run. It passes each
+year's final Restart to the following year and refuses to use an existing run
+directory, preserving earlier and partial results. It does not provide
+automatic resume, recovery, run manifests, or completion markers. To rerun or
+change an experiment, select a new Tutorial-owned output directory. Keep the
+Namelist and model's own failure reporting visible; do not add a general
+scheduler or checkpoint framework.
 
 ## 4. Phased implementation and evidence
 
@@ -92,7 +98,7 @@ The execution workflow distinguishes a fresh run from resume, protects existing 
 | --- | --- | --- |
 | 0 — Survey and design | Inspect legacy science, local source data, v5 interfaces, package policy, and candidate inputs. | Complete; historical survey and Work Report linked below. |
 | 1 — Data and preprocessing organization | Centralize shared reservoir sources, register package selections, remove only byte-identical GRSAD duplicates, and separate the allocation workflow. | Complete; DT-0301/VR-0347. The external store was not synchronized. |
-| 2 — Naturalized discharge simulation | Confirm forcing coverage and matrix compatibility; choose spin-up and estimation dates; run annual daily `outflw` with NetCDF Restarts. | Workflow and safe resume implemented; full 1979–2010 annual NetCDF `outflw`/Restart series generated and validated. The 1981–2010 statistical input contains 10,957 daily records. No hydrological or estimator validation is claimed. See the [Phase 2 Work Report](reservoir_operation_phase2_work_report.md). |
+| 2 — Naturalized discharge simulation | Confirm forcing coverage and matrix compatibility; choose spin-up and estimation dates; run annual daily `outflw` with NetCDF Restarts. | Simple sequential annual workflow implemented; the full 1979–2010 annual NetCDF `outflw`/Restart series was previously generated and validated. The 1981–2010 statistical input contains 10,957 daily records. The current wrapper refuses an existing output root and has no automatic resume/recovery. No hydrological or estimator validation is claimed. See the [Phase 2 Work Report](reservoir_operation_phase2_work_report.md). |
 | 3 — Parameter-estimation refactor | Port v4 estimation steps, preserve current calculations, create header-first `dam_params.csv`, apply the approved tie-break. | Complete with focused follow-up corrections; all 30 Mekong estimation years processed and corrected storage/selection outputs regenerated. See the [Phase 3 Work Report](reservoir_operation_phase3_work_report.md) and [follow-up Work Report](reservoir_operation_phase3_followup_work_report.md). |
 | 4 — Model parameter interface | Read named CSV columns; validate units, ranges, missing data, IDs, and one-based indices; preserve both operation schemes. | Complete for the serial Mekong fixed-reservoir workflow: all 234 rows parse, 231 rows have a downstream river link and are operable, both schemes and the disabled path ran. See the [Phase 4 Work Report](reservoir_operation_phase4_work_report.md). |
 | 5 — Reservoir diagnostics | Add reservoir-specific CSV/NetCDF output under the approved contract. | Complete: COMBINED/SEPARATE CSV and NetCDF agreed for 234 reservoirs × 366 daily records, with six-hour bounds checked; disabling dedicated files left ordinary gridded output available. See the [Phase 5 Work Report](reservoir_operation_phase5_work_report.md). |
@@ -109,7 +115,7 @@ The execution workflow distinguishes a fresh run from resume, protects existing 
 - The local GRSAD README’s record/date description differs from the retained local inventory; the exact local edition remains unmatched. Preserve this provenance limitation even though redistribution approval is recorded.
 - GRSAD cloud-fraction scale remains uncertain. Single-row or otherwise invalid ReGeom curves are explicitly unavailable estimates and use the existing 37%-of-total fallback in final assembly.
 - The dedicated reservoir diagnostics use `LDAMCSV`, `LDAMCDF`, `CDAMOUTDIR`, and `CDAMCSV_LAYOUT` in `&NDAMOUT`. The files are `reservoir_info.csv`, `reservoir.nc`, and either `reservoir_combined.csv` or the five `reservoir_<variable>.csv` files. Combined CSV is limited to 16,384 columns (one time column plus five values per reservoir); use Separate beyond that limit. Dedicated diagnostics reject MPI runs to avoid conflicting writers; ordinary gridded output and Restart remain supported.
-- Restart segments must use the same reservoir parameter content and operation settings. The Tutorial wrapper records the parameter-file digest in its run configuration and refuses to resume a run with changed settings.
+- Restart segments must use the same reservoir parameter content and operation settings. The current Tutorial wrapper performs one sequential run and does not resume interrupted runs; separate Restart segments must be configured consistently by the user.
 - Year activation and Restart consistency were checked on the representative Mekong case; this does not establish hydrological validity of either operation scheme. The storage ledger reconciliation at activation records a difference between prior ledger state and current hydraulic cell storage; it does not add or remove water from the hydraulic model state. Float32 diagnostic output limits the precision of calculated storage-balance residuals. See the Phase 6 Work Report for scope and limitations.
 
 ## References

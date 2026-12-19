@@ -31,39 +31,48 @@ The available record supports the planned 32-year naturalized simulation. Defaul
 
 Each model run starts at January 1 00:00 and ends exclusively at January 1 of the next year. From the second year onward, it reads the previous year's final NetCDF Restart. Daily model outputs are labeled at interval ends; therefore output for leap year 2000 has 366 records labeled 2000-01-02 through 2001-01-01. The annual input files use CF bounds to represent their daily intervals.
 
-The first year, spin-up end, estimation start, and last year can be configured in the Shell script. The full 1979–2010 run has been completed: 1979–1980 are spin-up outputs and 1981–2010 are the retained 30-year estimation-period series. A separate 2000–2001 run remains a focused interface and Restart-chain check.
+The first year, spin-up end, and last year can be edited in the Shell script; the estimation period starts automatically in the year after spin-up. The full 1979–2010 run has been completed: 1979–1980 are spin-up outputs and 1981–2010 are the retained 30-year estimation-period series. A separate 2000–2001 run remains a focused interface and Restart-chain check.
 
-## Execution, ownership, and resumption
+## Execution and output ownership
 
-Run from any directory after setting `CMF_V50_ROOT`:
+Run from the repository root after setting `CMF_V50_ROOT`:
 
 ```sh
 # Full configured 1979–2010 naturalized simulation.
 sh "$CMF_V50_ROOT/tutorial/ext03-reservoir_operation/s01-naturalized_simulation.sh"
 
-# Continue a matching run after an interruption.
-RUN_MODE=resume sh "$CMF_V50_ROOT/tutorial/ext03-reservoir_operation/s01-naturalized_simulation.sh"
-
-# Focused 2000–2001 workflow check in a separate output root.
-RUN_MODE=fresh FIRST_YEAR=2000 SPINUP_END_YEAR=2000 ESTIMATION_START_YEAR=2001 LAST_YEAR=2001 \
-  RUN_ROOT="$CMF_V50_ROOT/tutorial/ext03-reservoir_operation/out/smoke_repo-mek_2000_2001" \
-  sh "$CMF_V50_ROOT/tutorial/ext03-reservoir_operation/s01-naturalized_simulation.sh"
 ```
 
-`RUN_MODE=fresh` refuses a nonempty output root and never deletes or replaces prior products. `RUN_MODE=resume` requires a saved run configuration matching the map, forcing path, year range, OpenMP count, and executable. It validates and skips marked years in order, then replaces only the first incomplete year’s exact output, Restart, and year-specific work directory after confirming all earlier years and their Restart handoff are valid. It refuses to proceed if products for any later year exist after a gap. The preceding year must have a valid completion marker, daily output, and following-January-1 Restart. Completion markers are written only after the annual model and output/Restart validation succeed.
+The scripts run years sequentially and pass each year's final NetCDF Restart to
+the next year. They do not resume an interrupted run or replace prior results.
+The default run directories hold the reference experiments; for another run,
+set a new `RUN_ROOT` (in the environment or User settings) and edit the period
+and scientific settings there. An existing run directory is refused, including
+one containing partial products after a failed run. This preserves prior
+results without recovery manifests or completion markers.
+
+The annual simulation Namelists leave model parameters at their Fortran defaults
+unless a setting defines the experiment or its data/output contract. The
+`NPARAM` group remains empty because the current model reader requires the group
+even when no parameter overrides are supplied.
 
 The default output root is `out/naturalized/`, with this layout:
 
 ```text
 out/naturalized/
-  run_config.txt
   spinup/o_outflw1979.nc ... o_outflw1980.nc
   estimation/o_outflw1981.nc ... o_outflw2010.nc
   restart/restart1980010100.nc ... restart2011010100.nc
-  runs/YYYY/{input_cmf_YYYY.nam,console_YYYY.log,log_CaMa_YYYY.txt,year.complete,...}
+  runs/YYYY/{input_cmf.nam,input_cmf_YYYY.nam,console_YYYY.log,log_CaMa_YYYY.txt}
 ```
 
-The generated dataset is in the ignored `out/naturalized/` directory and is not committed. The workflow requires the existing NetCDF-enabled `src_main/MAIN_cmf`, the Mekong map/mapping files, annual NetCDF files for the selected years, and Python with `netCDF4` for forcing and product checks. It does not build the model, download/regenerate runoff, or modify shared inputs.
+The generated dataset is in the ignored `out/naturalized/` directory and is
+not committed. The workflow requires the existing NetCDF-enabled
+`src_main/MAIN_cmf`, the Mekong map/mapping files, and annual NetCDF runoff
+files for the selected years. It does not build the model, download or
+regenerate runoff, or modify shared inputs. The model reports missing or
+invalid input data during execution; the Shell wrapper does not duplicate
+those checks.
 
 ## Phase 3 parameter estimation
 
@@ -134,10 +143,11 @@ local GRSAD edition provenance limitation recorded in Phase 0 also remains.
 Run `s06-reservoir_simulation.sh` after completing Phase 3. It uses the
 generated parameter table, the same Mekong map and runoff as the naturalized
 experiment, and annual NetCDF Restarts. Select `SCHEME=yamazaki_funato` or
-`hanazaki_2022`; choose an inclusive year range with `FIRST_YEAR` and
-`LAST_YEAR`. The script's `RUN_ROOT` defaults below this Tutorial's ignored
-`out/reservoir_operation/` directory. It protects existing output in `fresh`
-mode and checks that parameters and settings match in `resume` mode.
+`hanazaki_2022` and edit the inclusive year range in its User settings. The
+script runs years in order, passing the prior year's Restart into each later
+year. It refuses an existing `RUN_ROOT`; choose a new path for each experiment
+to preserve completed or partial results. It does not automatically resume an
+interrupted run or validate products a second time after the model finishes.
 
 Ordinary gridded `outflw`, `rivdph`, `damsto`, and `daminf` remain available.
 Reservoir-specific CSV and NetCDF diagnostics are independently controlled by
@@ -159,9 +169,10 @@ January 1 of their construction year. Their reservoir accounting ledger is
 then initialized from the river and floodplain water already present in the
 cell; activation does not alter those hydraulic storage arrays. This supports
 continuous runs crossing multiple construction years and annual NetCDF
-Restart segments. A restart segment must use the same parameter-file content
-and operation settings as the preceding segment; the workflow checks this
-using the parameter file's SHA-256 and recorded settings.
+Restart handoffs. Any manually configured continuation segment must use the
+same parameter-file content and operation settings as the preceding segment;
+the Tutorial wrapper runs one experiment from its first year and does not
+resume a prior segment automatically.
 
 The maintained reference experiment defaults to 2000–2010, with
 `YEAR_BY_YEAR=.TRUE.` and 2000 serving as a reservoir-operation spin-up year;
@@ -170,8 +181,7 @@ reservoir-specific CSV and NetCDF diagnostics, and annual NetCDF Restarts under
 the Tutorial-owned ignored output directory. Reproduce it with:
 
 ```sh
-CMF_V50_ROOT="$PWD" PYTHON_CMD="$PWD/.venv/bin/python" \
-  sh "$PWD/tutorial/ext03-reservoir_operation/s06-reservoir_simulation.sh"
+CMF_V50_ROOT="$PWD" sh "$PWD/tutorial/ext03-reservoir_operation/s06-reservoir_simulation.sh"
 ```
 
 The phase-6 Mekong run and focused Restart/MPI checks demonstrate workflow and
