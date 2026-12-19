@@ -1,4 +1,10 @@
-"""Shared input and CSV handling for reservoir-parameter preprocessing tools."""
+"""Shared data contracts and CSV utilities for reservoir parameter estimation.
+
+The estimators join map allocations, naturalized-discharge statistics, and
+GRSAD/ReGeom storage estimates by stable GRanD reservoir ID. This module keeps
+the allocation fields and header-first CSV conventions consistent across
+those independent processing stages.
+"""
 
 from __future__ import annotations
 
@@ -14,7 +20,20 @@ import numpy as np
 
 @dataclass(frozen=True)
 class ReservoirAllocation:
-    """Map allocation plus stable GRanD attributes used by the estimator."""
+    """A GRanD record allocated to one CaMa-Flood map cell.
+
+    ``grand_id`` is the stable external reservoir identifier. ``latitude``
+    and ``longitude`` are the source reservoir coordinates in degrees.
+    ``upstream_area_km2`` is the drainage area represented by the
+    CaMa-Flood river network, while ``input_area_km2`` is the source dataset's
+    drainage area and may be NaN when unavailable; the two values have
+    different provenance and are not interchangeable. ``ix`` and ``iy`` are
+    one-based CaMa-Flood column and row indices. Python raster sampling
+    converts them to zero-based indices. ``total_storage_mcm`` is total
+    reservoir capacity in million cubic metres. ``construction_year`` is the
+    construction year, with -99 retained for an unspecified year. Names are
+    source labels used for reports and model metadata.
+    """
 
     grand_id: int
     latitude: float
@@ -30,7 +49,13 @@ class ReservoirAllocation:
 
 
 def read_allocations(path: Path) -> list[ReservoirAllocation]:
-    """Read river allocations; IX/IY are one-based and area is km2."""
+    """Read and validate map-allocated reservoir records from a CSV.
+
+    ``area_CaMa`` supplies the model-network upstream area in km²;
+    ``area_Input`` is a separate, optional source drainage-area value. ``IX``
+    and ``IY`` are preserved as positive one-based map indices, and capacity
+    is read from ``cap_mcm`` in million cubic metres.
+    """
     required = {
         "ID", "lat", "lon", "area_CaMa", "ix", "iy", "cap_mcm",
         "year", "damname", "rivname",
@@ -77,7 +102,11 @@ def read_allocations(path: Path) -> list[ReservoirAllocation]:
 
 
 def _optional_positive_float(value: Optional[str]) -> float:
-    """Return a valid positive input drainage area, or NaN when unavailable."""
+    """Return a finite positive source drainage area, or NaN if unavailable.
+
+    NaN keeps missing or nonpositive ``area_Input`` distinguishable from a
+    valid value for same-cell tie resolution without changing the CSV schema.
+    """
     try:
         number = float(value)
     except (TypeError, ValueError):
@@ -86,7 +115,11 @@ def _optional_positive_float(value: Optional[str]) -> float:
 
 
 def write_csv_atomic(path: Path, fieldnames: tuple[str, ...], rows: list[dict]) -> None:
-    """Write a header-first CSV and replace the destination only after close."""
+    """Write the established header-first table and atomically replace it.
+
+    Rows retain caller order; the temporary file is placed beside the target
+    so replacement occurs on the same filesystem.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     handle = tempfile.NamedTemporaryFile(
         mode="w", newline="", encoding="utf-8", dir=path.parent,
@@ -105,6 +138,11 @@ def write_csv_atomic(path: Path, fieldnames: tuple[str, ...], rows: list[dict]) 
 
 
 def csv_number(value: float, significant_digits: int = 15) -> str:
-    """Serialize a finite scientific value without arbitrary decimal rounding."""
+    """Serialize finite numeric output with significant-digit precision.
+
+    Non-finite values become blank CSV fields. The default 15 significant
+    digits is shared by the estimation products and avoids fixed-decimal
+    rounding of values with different scales.
+    """
     number = float(value)
     return format(number, f".{significant_digits}g") if np.isfinite(number) else ""

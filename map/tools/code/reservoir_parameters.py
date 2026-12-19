@@ -1,11 +1,18 @@
-"""Assemble the header-first reservoir parameter table for future Phase 4.
+"""Assemble model reservoir parameters from keyed scientific estimates.
 
-Inputs: river allocations, keyed discharge estimates, and keyed storage estimates.
-Outputs: model-parameter candidate CSV and a separate selection/exclusion report.
-Calculation: retain the v4 Qf and 37% storage fallback rules, then select one
-reservoir per map cell by total capacity, flood storage, and input drainage area.
-Remaining ties are reported as ambiguous. The current count-prefixed Fortran
-reader cannot yet read the header-first output; Phase 4 adds that interface.
+Inputs are the CaMa-Flood allocation CSV, the annual-discharge/Q100 CSV, and
+the GRSAD/ReGeom storage-estimate CSV. The workflow joins records by stable
+GRanD ID, screens eligibility and missing values, derives Qf and storage
+capacities using the retained empirical rules, selects one reservoir per
+CaMa-Flood cell, then writes the header-first ``dam_params.csv`` and a separate
+selection/exclusion report. The maintained Fortran reader
+``CMF_EXT_DAMOUT_MOD`` supports this header-first model-input contract.
+
+One reservoir is selected per map cell because the current operation scheme
+assigns a single controlled reservoir state to each model river cell. Same-cell
+selection uses total capacity, flood-control capacity, then source drainage
+area. The final area criterion is a practical proxy for downstream position
+within a cell, not proof of river-network connectivity.
 """
 
 from __future__ import annotations
@@ -32,6 +39,7 @@ SELECTION_FIELDS = (
 
 
 def _read_by_id(path: Path) -> dict[int, dict[str, str]]:
+    """Read a header-first estimate table and require unique GRanD IDs."""
     with path.open(newline="", encoding="utf-8-sig") as stream:
         reader = csv.DictReader(stream)
         if not reader.fieldnames or "GRAND_ID" not in reader.fieldnames:
@@ -47,12 +55,23 @@ def _read_by_id(path: Path) -> dict[int, dict[str, str]]:
 
 def assemble_parameters(allocation_path: Path, flow_path: Path, storage_path: Path,
                          minimum_upstream_area_km2: float):
-    """Join keyed estimates, apply eligibility rules, and screen same-cell dams."""
+    """Join estimates, derive operation parameters, and select map-cell records.
+
+    Qn here is the naturalized long-term mean input used by parameter
+    estimation. The Fortran Yamazaki–Funato scheme later derives its effective
+    Qn from this input and the storage parameters. Storage estimate failures
+    retain their source sentinel in the selection report; the report's reason
+    records the fallback method, while ``dam_params.csv`` contains the
+    effective 37%-of-total flood capacity used by the model.
+    """
+    # 1. Read the allocation and join discharge/storage records by stable ID.
     allocations = read_allocations(allocation_path)
     flows = _read_by_id(flow_path)
     storage = _read_by_id(storage_path)
     eligible = []
     decisions = []
+
+    # 2. Screen each allocation and collect valid candidates.
     for item in allocations:
         reason = ""
         flow = flows.get(item.grand_id)
@@ -85,6 +104,7 @@ def assemble_parameters(allocation_path: Path, flow_path: Path, storage_path: Pa
         flood_storage = min(flood_storage, total_storage)
         conservation = total_storage - flood_storage
 
+        # 3. Derive the preserved discharge threshold and storage split.
         qf = q100 * 0.3
         if qf < qn:
             # v4 PR #105 raised this fallback from 1.1*Qn to 2.0*Qn because
@@ -99,8 +119,45 @@ def assemble_parameters(allocation_path: Path, flow_path: Path, storage_path: Pa
             "ConservationStorage_mcm": conservation,
         }
         eligible.append(record)
-        decisions.append(_decision(item, "candidate", storage_method + (f";{fallback_reason}" if fallback_reason else ""), store))
+        decision_reason = storage_method + (f";{fallback_reason}" if fallback_reason else "")
+        decisions.append(_decision(item, "candidate", decision_reason, store))
 
+    # 4. Keep one representative reservoir per CaMa-Flood map cell.
+    selected_ids = _select_same_cell_reservoirs(eligible, decisions)
+
+    # 5. Assemble selected model rows in allocation order.
+    parameter_rows = []
+    for record in eligible:
+        item = record["allocation"]
+        if item.grand_id not in selected_ids:
+            continue
+        parameter_rows.append({
+            "GRAND_ID": item.grand_id,
+            "DamName": item.name,
+            "DamLat_deg": csv_number(item.latitude),
+            "DamLon_deg": csv_number(item.longitude),
+            "UpArea_km2": csv_number(item.upstream_area_km2),
+            "DamIX": item.ix,
+            "DamIY": item.iy,
+            "FloodStorage_mcm": csv_number(record["FloodStorage_mcm"]),
+            "ConservationStorage_mcm": csv_number(record["ConservationStorage_mcm"]),
+            "TotalStorage_mcm": csv_number(record["TotalStorage_mcm"]),
+            "Qn_m3s": csv_number(record["Qn_m3s"]),
+            "Qf_m3s": csv_number(record["Qf_m3s"]),
+            "ConstructionYear": item.construction_year,
+        })
+    return parameter_rows, decisions
+
+
+def _select_same_cell_reservoirs(eligible: list[dict], decisions: list[dict]) -> set[int]:
+    """Apply the approved capacity and input-area hierarchy within each cell.
+
+    Exact ties remain ambiguous. Input drainage area is used only as the
+    maintainer-approved practical proxy for downstream position; it does not
+    establish connectivity where candidate reservoirs lie on different
+    tributaries. Decision statuses and reasons are updated in place to preserve
+    the selection-report schema and order.
+    """
     by_cell: dict[tuple[int, int], list[dict]] = defaultdict(list)
     for record in eligible:
         item = record["allocation"]
@@ -125,8 +182,7 @@ def assemble_parameters(allocation_path: Path, flow_path: Path, storage_path: Pa
                                   "excluded", "lower_flood_storage")
             criterion = "highest_flood_storage"
         if len(tied) > 1:
-            # area_Input is a practical proxy for downstream position within a
-            # shared model cell; it does not establish tributary connectivity.
+            # Apply source area only after both capacity criteria remain tied.
             if any(not np.isfinite(r["allocation"].input_area_km2) for r in tied):
                 for record in tied:
                     item = record["allocation"]
@@ -172,30 +228,11 @@ def assemble_parameters(allocation_path: Path, flow_path: Path, storage_path: Pa
                     if _decision_status(decisions, item.grand_id) != "excluded":
                         _set_decision(decisions, item.grand_id, "excluded", "lower_selection_priority")
 
-    parameter_rows = []
-    for record in eligible:
-        item = record["allocation"]
-        if item.grand_id not in selected_ids:
-            continue
-        parameter_rows.append({
-            "GRAND_ID": item.grand_id,
-            "DamName": item.name,
-            "DamLat_deg": csv_number(item.latitude),
-            "DamLon_deg": csv_number(item.longitude),
-            "UpArea_km2": csv_number(item.upstream_area_km2),
-            "DamIX": item.ix,
-            "DamIY": item.iy,
-            "FloodStorage_mcm": csv_number(record["FloodStorage_mcm"]),
-            "ConservationStorage_mcm": csv_number(record["ConservationStorage_mcm"]),
-            "TotalStorage_mcm": csv_number(record["TotalStorage_mcm"]),
-            "Qn_m3s": csv_number(record["Qn_m3s"]),
-            "Qf_m3s": csv_number(record["Qf_m3s"]),
-            "ConstructionYear": item.construction_year,
-        })
-    return parameter_rows, decisions
+    return selected_ids
 
 
 def _decision(item, status, reason, storage):
+    """Create one report row using the original storage-estimate fields."""
     return {
         "GRAND_ID": item.grand_id,
         "DamName": item.name,
@@ -210,6 +247,7 @@ def _decision(item, status, reason, storage):
 
 
 def _set_decision(decisions, grand_id, status, reason):
+    """Update the existing allocation-order decision row for one GRanD ID."""
     for row in decisions:
         if row["GRAND_ID"] == grand_id:
             row["Status"] = status
@@ -218,17 +256,24 @@ def _set_decision(decisions, grand_id, status, reason):
 
 
 def _decision_status(decisions, grand_id):
+    """Return the current selection status for a stable GRanD ID."""
     return next(row["Status"] for row in decisions if row["GRAND_ID"] == grand_id)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--allocation", type=Path, required=True)
-    parser.add_argument("--flow-estimates", type=Path, required=True)
-    parser.add_argument("--storage-estimates", type=Path, required=True)
-    parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--selection-report", type=Path, required=True)
-    parser.add_argument("--minimum-upstream-area-km2", type=float, default=0.0)
+    parser.add_argument("--allocation", type=Path, required=True,
+                        help="map allocation CSV with stable IDs and one-based IX/IY")
+    parser.add_argument("--flow-estimates", type=Path, required=True,
+                        help="keyed Qn/Q100 estimates from the return-flow stage")
+    parser.add_argument("--storage-estimates", type=Path, required=True,
+                        help="keyed GRSAD/ReGeom estimates and fallback sentinels")
+    parser.add_argument("--output", type=Path, required=True,
+                        help="destination for header-first model parameters")
+    parser.add_argument("--selection-report", type=Path, required=True,
+                        help="destination for source-estimate selection decisions")
+    parser.add_argument("--minimum-upstream-area-km2", type=float, default=0.0,
+                        help="minimum CaMa-Flood upstream area [km2] (default: 0)")
     args = parser.parse_args()
     parameters, decisions = assemble_parameters(args.allocation, args.flow_estimates,
                                                 args.storage_estimates,

@@ -1,14 +1,24 @@
-"""Extract annual discharge statistics from NetCDF naturalized-flow outputs.
+"""Calculate naturalized discharge statistics at allocated reservoir cells.
 
-Inputs: annual `outflw(time, lat, lon)` files and the map river-allocation CSV.
-Output: a GRanD-ID-keyed NetCDF with annual local peaks, annual means, long-term
-means, and valid daily-record counts.
-Workflow:
-    1. Read one annual grid file at a time and sample one-based IX/IY cells.
-    2. Select the legacy 56-day-order local peak, falling back to annual max.
-    3. Write keyed statistics with explicit units and missing-value metadata.
-Annual filenames define year membership; interval-end timestamps are not
-reassigned by calendar year.
+Inputs are annual NetCDF ``outflw(time, lat, lon)`` grids and the GRanD map
+allocation CSV. One annual grid is loaded at a time and sampled at the
+allocation's one-based ``IX/IY`` cell. Annual mean discharge is the arithmetic
+mean of that year's daily records. Long-term mean discharge is the equally
+weighted mean of annual means, with the legacy lower bound of 1e-10 m³/s.
+Annual selected peak discharge is the largest strict local peak found with
+the legacy 56-day neighborhood order; the ordinary annual maximum is used
+only if no such local peak exists. Thus a selected peak need not be the
+absolute annual maximum, including when a maximum lies near a year boundary
+or a peak is flat.
+
+The output is ``discharge_statistics.nc``, keyed by stable GRanD ID and year,
+with the selected annual peak, annual and long-term means, and finite daily
+record counts. Annual filenames define year membership because interval-end
+timestamps may fall on the first day of the next calendar year. Incomplete
+annual series retain their finite-record count but do not receive annual mean
+or peak statistics. The upstream naturalized workflow supplies validated
+complete daily files; this reader does not independently require a calendar-
+specific expected record count.
 """
 
 from __future__ import annotations
@@ -26,7 +36,14 @@ from reservoir_common import read_allocations
 
 
 def annual_peak(values: np.ndarray, peak_order: int = 56) -> float:
-    """Match the legacy strict local-peak selection, including its fallback."""
+    """Select the highest strict local peak, or the annual maximum if none.
+
+    ``peak_order`` is the number of neighboring samples on each side used by
+    SciPy's strict local-maximum test (56 daily samples in the legacy method).
+    Flat peaks are not strict maxima. When any local peak is found, this
+    function selects the highest among those peaks, even if a larger absolute
+    maximum was not identified as a local peak.
+    """
     data = np.asarray(values, dtype=np.float64)
     if data.ndim != 1 or data.size == 0 or not np.all(np.isfinite(data)):
         return float("nan")
@@ -35,7 +52,12 @@ def annual_peak(values: np.ndarray, peak_order: int = 56) -> float:
 
 
 def read_annual_site_values(path: Path, allocations, nx: int, ny: int) -> np.ndarray:
-    """Read one annual NetCDF outflw file at the one-based allocation cells."""
+    """Sample one annual ``outflw`` grid at one-based allocated map cells.
+
+    Returns float64 values with NetCDF masks, declared fill values, and values
+    at or above the established 1e20 missing sentinel converted to NaN.
+    Discharge is expected in m³/s.
+    """
     with netCDF4.Dataset(path) as dataset:
         if "outflw" not in dataset.variables:
             raise ValueError(f"{path}: missing NetCDF variable 'outflw'")
@@ -62,7 +84,14 @@ def read_annual_site_values(path: Path, allocations, nx: int, ny: int) -> np.nda
 
 def build_statistics(years: list[int], allocation_path: Path, annual_dir: Path,
                      nx: int, ny: int, prefix: str, peak_order_days: int):
-    """Calculate site statistics one annual grid at a time to bound memory."""
+    """Calculate per-reservoir annual and long-term statistics.
+
+    Each grid is released after its year's reservoir samples are reduced.
+    A year receives a mean and selected peak only when every sampled daily
+    value is finite; ``valid_daily_records`` still records the finite count.
+    The long-term mean gives each complete annual mean equal weight rather
+    than weighting years by their number of days.
+    """
     allocations = read_allocations(allocation_path)
     annual_maxima = np.full((len(years), len(allocations)), np.nan, dtype=np.float64)
     annual_means = np.full_like(annual_maxima, np.nan)
@@ -71,15 +100,18 @@ def build_statistics(years: list[int], allocation_path: Path, annual_dir: Path,
         path = annual_dir / f"{prefix}{year}.nc"
         if not path.is_file():
             raise FileNotFoundError(path)
+        # 1. Sample the allocated cells and retain only finite complete years.
         values = read_annual_site_values(path, allocations, nx, ny)
         for column in range(len(allocations)):
             site = values[:, column]
             valid_counts[row, column] = int(np.count_nonzero(np.isfinite(site)))
             if np.all(np.isfinite(site)):
+                # 2. Reduce daily discharge to annual mean and selected peak.
                 annual_means[row, column] = float(np.mean(site))
                 annual_maxima[row, column] = annual_peak(site, peak_order=peak_order_days)
         print(f"Read {year}: {values.shape[0]} daily records")
 
+    # 3. Preserve equal annual weighting and the legacy low-flow floor.
     long_means = np.mean(annual_means, axis=0)
     long_means = np.where(long_means < 1.0e-10, 1.0e-10, long_means)
     return allocations, np.asarray(years, dtype=np.int32), annual_maxima, annual_means, long_means, valid_counts
@@ -88,7 +120,7 @@ def build_statistics(years: list[int], allocation_path: Path, annual_dir: Path,
 def write_statistics(path: Path, years: np.ndarray, allocations, annual_maxima: np.ndarray,
                      annual_means: np.ndarray, long_means: np.ndarray,
                      valid_counts: np.ndarray) -> None:
-    """Write keyed intermediate statistics with explicit IDs, years, and units."""
+    """Write GRanD-keyed annual statistics and their data meanings to NetCDF."""
     path.parent.mkdir(parents=True, exist_ok=True)
     descriptor, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
     os.close(descriptor)
@@ -143,14 +175,20 @@ def _filled(values: np.ndarray) -> np.ndarray:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--allocation", type=Path, required=True)
-    parser.add_argument("--annual-dir", type=Path, required=True)
-    parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--start-year", type=int, required=True)
-    parser.add_argument("--end-year", type=int, required=True)
-    parser.add_argument("--nx", type=int, required=True)
-    parser.add_argument("--ny", type=int, required=True)
-    parser.add_argument("--prefix", default="o_outflw")
+    parser.add_argument("--allocation", type=Path, required=True,
+                        help="GRanD allocation CSV with one-based map IX/IY cells")
+    parser.add_argument("--annual-dir", type=Path, required=True,
+                        help="directory containing one daily outflw NetCDF per year")
+    parser.add_argument("--output", type=Path, required=True,
+                        help="destination for GRanD-keyed annual statistics NetCDF")
+    parser.add_argument("--start-year", type=int, required=True,
+                        help="first annual filename year, inclusive")
+    parser.add_argument("--end-year", type=int, required=True,
+                        help="last annual filename year, inclusive")
+    parser.add_argument("--nx", type=int, required=True, help="map width [cells]")
+    parser.add_argument("--ny", type=int, required=True, help="map height [cells]")
+    parser.add_argument("--prefix", default="o_outflw",
+                        help="annual output filename prefix (default: o_outflw)")
     parser.add_argument("--peak-order-days", type=int, default=56,
                         help="Strict local-peak order in days; legacy default is 56.")
     args = parser.parse_args()

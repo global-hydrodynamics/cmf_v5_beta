@@ -38,6 +38,25 @@ the [work report](reservoir_operation_code_quality_work_report.md),
 [DT-0311](../research/records/DT-0311.md), and its validation record in
 [validation_runs.csv](../research/validation_runs.csv).
 
+### Reservoir parameter-estimation Python readability (DT-0313; implementation complete)
+
+The five shared parameter-estimation modules now document current input/output
+contracts, scientific methods, empirical assumptions, units, and known
+limitations. Same-cell selection was separated from parameter assembly
+without changing tie priorities or report ordering; duplicate numeric CSV
+formatters now use the common formatter. Existing focused tests passed. The
+four CSV products were byte-identical to saved pre-change outputs, and the
+discharge-statistics NetCDF had identical dimensions, variable/global
+attributes, data values, and missing masks. Existing naturalized outputs were
+reused; no model simulation or source dataset was regenerated. The Selection
+Report continues to show source storage estimates while the final parameter
+file contains the effective fallback capacity; this distinction and the
+undocumented rationale for the legacy GRSAD repeat filter are recorded as
+follow-up considerations, not changed by this readability task. See the
+[Work Report](reservoir_parameter_estimation_code_quality_work_report.md),
+[DT-0313](../research/development_tasks.csv), and VR-0358 in
+[validation records](../research/validation_runs.csv).
+
 Dated entries identified as historical snapshots below report the state at
 their milestone; they do not mean publication is still pending.
 
